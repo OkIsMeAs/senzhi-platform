@@ -1,3 +1,4 @@
+<%@ page pageEncoding="UTF-8" %>
 <%@ include file="../common/taglib.jsp" %>
 <jsp:include page="../common/head.jsp"><jsp:param name="title" value="操作日志"/></jsp:include>
 <jsp:include page="../common/sidebar.jsp"><jsp:param name="crumb" value="系统管理 / 操作日志"/></jsp:include>
