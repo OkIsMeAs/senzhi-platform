@@ -29,6 +29,7 @@ import com.senzhi.module.ex.vo.ExQuestionDetailVO;
 import com.senzhi.module.ex.vo.ExQuestionVO;
 import com.senzhi.module.ex.vo.ExReplyVO;
 import com.senzhi.module.sys.pojo.SysUser;
+import com.senzhi.module.sys.service.FileService;
 import com.senzhi.module.sys.service.UserRoleService;
 import com.senzhi.module.sys.service.UserService;
 
@@ -46,6 +47,9 @@ public class ExQuestionServiceImpl implements ExQuestionService {
     private static final String ANSWERED = "ANSWERED";
     private static final String CLOSED = "CLOSED";
 
+    /** 附件绑定的业务类型，与 M1 约定的 file_relation.biz_type 取值。 */
+    private static final String BIZ_TYPE_QUESTION = "EX_QUESTION";
+
     @Autowired
     private ExQuestionMapper questionMapper;
 
@@ -60,6 +64,10 @@ public class ExQuestionServiceImpl implements ExQuestionService {
 
     @Autowired
     private ExBridge exBridge;
+
+    /** M1 文件服务，把提问时上传的附件挂到问题上。required=false：M1 未合并时退化为跳过。 */
+    @Autowired(required = false)
+    private FileService fileService;
 
     // ==================================================================
     // ==================================================================
@@ -163,9 +171,34 @@ public class ExQuestionServiceImpl implements ExQuestionService {
         question.setUpdateBy(operator.getId());
 
         questionMapper.insertQuestion(question);
+        // 附件必须在拿到自增主键之后再绑；绑定抛异常则整次提问回滚，不留半成品
+        bindAttachments(question.getId(), draft.getFileIds(), operator.getId());
         LOG.info("[M7] 新建专家问题 #" + question.getQuestionNo() + " 来源=" + sourceType
                 + " 提问人=" + operator.getId());
         return question.getId();
+    }
+
+    /** 把逗号分隔的文件 ID 逐个绑到问题上，biz_type 固定 EX_QUESTION。 */
+    private void bindAttachments(Long questionId, String fileIds, Long operatorId) {
+        if (isBlank(fileIds) || fileService == null) {
+            return;
+        }
+        String[] parts = fileIds.split(",");
+        int sortNo = 0;
+        for (int i = 0; i < parts.length; i++) {
+            String one = parts[i] == null ? "" : parts[i].trim();
+            if (one.length() == 0) {
+                continue;
+            }
+            Long fileId;
+            try {
+                fileId = Long.valueOf(one);
+            } catch (NumberFormatException e) {
+                LOG.warn("[M7] 附件 ID 非法，已跳过：" + one);
+                continue;
+            }
+            fileService.bind(fileId, BIZ_TYPE_QUESTION, questionId, sortNo++, operatorId);
+        }
     }
 
     /** 管理员分派：WAIT_ASSIGN → WAIT_ACCEPT，并把专家 ID 记到 expert_id。 */

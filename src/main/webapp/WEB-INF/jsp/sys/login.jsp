@@ -48,12 +48,15 @@
                 url: sz.ctx + '/sys/auth/login',
                 data: data.field,
                 success: function (user) {
-                    layer.msg('登录成功');
                     var roles = user.roleCodes || [];
                     if (roles.indexOf('ROLE_SUPER_ADMIN') >= 0 || roles.indexOf('ROLE_ADMIN') >= 0) {
+                        layer.msg('登录成功');
                         location.href = sz.ctx + '/stat/overview';
                     } else {
-                        layer.msg('登录成功，当前角色暂无后台菜单');
+                        // 专家看专家工作台、普通用户看我的提问，都在同一页按角色分流。
+                        // 原来这里只提示「暂无后台菜单」并停在登录页，非管理员等于进不了系统。
+                        layer.msg('登录成功');
+                        location.href = sz.ctx + '/ex/question';
                     }
                 }
             });

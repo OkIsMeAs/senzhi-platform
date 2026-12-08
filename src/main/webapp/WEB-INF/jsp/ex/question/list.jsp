@@ -46,8 +46,9 @@
 
 <script src="${pageContext.request.contextPath}/static/js/module/ex/ex.dict.js"></script>
 <script>
-    layui.use(['table', 'layer', 'form'], function () {
-        var table = layui.table, layer = layui.layer, $ = layui.jquery;
+    layui.use(['table', 'layer', 'form', 'upload'], function () {
+        var table = layui.table, layer = layui.layer, form = layui.form;
+        var upload = layui.upload, $ = layui.jquery;
 
         // 默认范围：专家进来先看自己的任务，其他人看自己的提问
         var scope = '${isExpert ? "expert" : "mine"}';
@@ -156,11 +157,56 @@
                 + '</select></div></div>'
                 + '<div class="layui-form-item layui-form-text"><label class="layui-form-label">问题描述</label>'
                 + '<div class="layui-input-block"><textarea name="content" class="layui-textarea" '
-                + 'style="height:160px" placeholder="描述观察到的现象、时间地点与你已排除了哪些可能"></textarea>'
+                + 'style="height:130px" placeholder="描述观察到的现象、时间地点与你已排除了哪些可能"></textarea>'
+                + '</div></div>'
+                + '<div class="layui-form-item"><label class="layui-form-label">附件</label>'
+                + '<div class="layui-input-block">'
+                + '<button type="button" class="layui-btn layui-btn-primary layui-btn-sm" id="askPickFile">'
+                + '<i class="layui-icon layui-icon-upload"></i> 选择文件</button>'
+                + '<input type="hidden" name="fileIds" id="askFileIds">'
+                + '<div id="askFileList" style="margin-top:6px;font-size:12px;line-height:1.9;"></div>'
                 + '</div></div></form>';
             layer.open({
-                type: 1, title: '我要提问', area: ['640px', '520px'], content: html,
+                type: 1, title: '我要提问', area: ['640px', '580px'], content: html,
                 btn: ['提交', '取消'],
+                success: function (layero) {
+                    // 原生 select 被 layui 隐藏，必须 render 才画得出下拉框
+                    form.render('select');
+                    // 附件走全系统唯一上传入口 /file/upload（M1 提供）
+                    upload.render({
+                        elem: layero.find('#askPickFile'),
+                        url: sz.ctx + '/file/upload',
+                        field: 'file',
+                        multiple: true,
+                        accept: 'file',
+                        done: function (res) {
+                            if (!res || res.code !== 0 || !res.data) {
+                                layer.msg((res && res.msg) ? res.msg : '上传失败', {icon: 2});
+                                return;
+                            }
+                            var fid = res.data.id;
+                            var name = res.data.originName || ('文件' + fid);
+                            var $ids = layero.find('#askFileIds');
+                            var cur = $ids.val();
+                            $ids.val(cur ? cur + ',' + fid : String(fid));
+                            layero.find('#askFileList').append(
+                                '<div class="sz-file-tag" data-id="' + fid + '">· ' + name
+                                + ' <a href="javascript:void(0);" class="sz-file-del">移除</a></div>');
+                        },
+                        error: function () {
+                            layer.msg('上传失败，请重试', {icon: 2});
+                        }
+                    });
+                    layero.on('click', '.sz-file-del', function () {
+                        var fid = String($(this).closest('.sz-file-tag').data('id'));
+                        $(this).closest('.sz-file-tag').remove();
+                        var $ids = layero.find('#askFileIds');
+                        var arr = ($ids.val() || '').split(',').filter(function (x) {
+                            return x !== '' && x !== fid;
+                        });
+                        $ids.val(arr.join(','));
+                    });
+                },
                 yes: function (index, layero) {
                     var data = {sourceType: 'COMMON'};
                     layero.find('#askForm').serializeArray().forEach(function (it) {
@@ -203,6 +249,10 @@
                     layer.open({
                         type: 1, title: '分派专家', area: ['560px', '300px'], content: html,
                         btn: ['确认分派', '取消'],
+                        success: function () {
+                            // 原生 select 被 layui 样式隐藏，不 render 就是一片空白
+                            form.render('select');
+                        },
                         yes: function (index, layero) {
                             sz.ajax({
                                 url: sz.ctx + '/ex/question/assign',

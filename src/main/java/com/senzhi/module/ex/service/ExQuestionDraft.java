@@ -21,6 +21,8 @@ public class ExQuestionDraft implements Serializable {
     private Long orgId;
     /** 是否公开，0 否、1 是，默认 0。 */
     private Integer isPublic;
+    /** 附件文件 ID，逗号分隔，可为空。前端先调 /file/upload 上传，再把 ID 串带回来。 */
+    private String fileIds;
 
     public String getSourceType() {
         return sourceType;
@@ -76,5 +78,13 @@ public class ExQuestionDraft implements Serializable {
 
     public void setIsPublic(Integer isPublic) {
         this.isPublic = isPublic;
+    }
+
+    public String getFileIds() {
+        return fileIds;
+    }
+
+    public void setFileIds(String fileIds) {
+        this.fileIds = fileIds;
     }
 }
