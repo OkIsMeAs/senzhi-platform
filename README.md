@@ -67,6 +67,8 @@ senzhi/
 4. 建库：空库上整段执行 `db/V1.0__schema.sql`（44 张表，必须一次通过），再导入 `db/V1.1__demo_data.sql`，数据库口令统一 `123456`（仅演示环境）。
 5. `mvn clean package`，把 `target/senzhi.war` 部署到 Tomcat 9，访问 `http://localhost:8080/senzhi`。
 
+工程骨架现状：`pom.xml` 与 `WEB-INF/web.xml` 已按标准文档表1、表6 固定，依赖版本全部锁死，`mvn clean package` 可产出 `senzhi.war`。Spring 配置（applicationContext.xml、spring-mvc.xml、mybatis-config.xml、jdbc.properties、log4j.properties）与 Java 代码尚未提交，由 M1 在骨架阶段补齐；在此之前能编译打包、但不能启动服务，属正常中间状态。
+
 ## 六、进度节点
 
 | 日期 | 目标 |
