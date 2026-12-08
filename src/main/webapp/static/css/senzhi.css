@@ -1,0 +1,117 @@
+/* 森知平台公共样式：主题色森系绿 #2E7D32 / #1B5E20。维护人 M1，各模块不得改主色。 */
+* { box-sizing: border-box; }
+
+body.sz-body {
+    margin: 0;
+    font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    background: #f4f6f4;
+    color: #333;
+}
+
+.sz-side {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 220px;
+    background: #1B5E20;
+    color: #e8f5e9;
+    padding: 16px 0;
+    overflow-y: auto;
+}
+
+.sz-logo {
+    font-size: 22px;
+    font-weight: 700;
+    padding: 8px 22px 20px;
+    letter-spacing: 2px;
+}
+.sz-logo span { font-size: 14px; font-weight: 400; opacity: .8; margin-left: 4px; }
+
+.sz-menu { list-style: none; margin: 0; padding: 0; }
+.sz-menu li a {
+    display: block;
+    padding: 11px 22px;
+    color: #dcedc8;
+    text-decoration: none;
+    font-size: 14px;
+}
+.sz-menu li a:hover { background: #2E7D32; color: #fff; }
+.sz-menu-title {
+    padding: 16px 22px 6px;
+    font-size: 12px;
+    color: #9ccc65;
+    letter-spacing: 1px;
+}
+
+.sz-main { margin-left: 220px; padding: 0 24px 40px; }
+
+.sz-topbar {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #e0e6e0;
+    margin-bottom: 18px;
+}
+.sz-crumb { color: #666; font-size: 13px; }
+.sz-user { font-size: 13px; color: #444; }
+.sz-user a { color: #2E7D32; margin-left: 10px; text-decoration: none; }
+
+.sz-panel {
+    background: #fff;
+    border-radius: 6px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+}
+.sz-panel h3 { margin: 4px 0 14px; font-size: 15px; color: #1B5E20; }
+
+.sz-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.sz-input { width: 180px !important; display: inline-block !important; }
+.sz-tip { color: #999; font-size: 12px; }
+
+.sz-btn-primary, .sz-btn-primary:hover { background-color: #2E7D32 !important; border-color: #2E7D32 !important; color: #fff; }
+.sz-link { color: #2E7D32; text-decoration: none; margin-left: 12px; }
+
+.sz-cards { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
+.sz-card {
+    flex: 1 1 150px;
+    background: #fff;
+    border-radius: 6px;
+    padding: 18px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+    border-left: 4px solid #2E7D32;
+}
+.sz-card-num { font-size: 26px; font-weight: 700; color: #1B5E20; }
+.sz-card-label { font-size: 13px; color: #777; margin-top: 6px; }
+
+.sz-charts { display: flex; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+.sz-chart {
+    flex: 1 1 380px;
+    background: #fff;
+    border-radius: 6px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+}
+.sz-chart h3 { margin: 0 0 10px; font-size: 14px; color: #1B5E20; }
+
+.sz-dialog { padding: 16px 16px 0 0; }
+
+.sz-login-body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1B5E20, #4CAF50);
+    font-family: "Microsoft YaHei", Arial, sans-serif;
+}
+.sz-login-box {
+    width: 420px;
+    background: #fff;
+    border-radius: 8px;
+    padding: 32px 36px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .18);
+}
+.sz-register-box { width: 520px; }
+.sz-login-brand h1 { margin: 0; color: #1B5E20; font-size: 26px; letter-spacing: 3px; }
+.sz-login-brand p { margin: 6px 0 22px; color: #888; font-size: 13px; }
+.sz-error-msg { color: #c62828; margin: 12px 0 18px; }

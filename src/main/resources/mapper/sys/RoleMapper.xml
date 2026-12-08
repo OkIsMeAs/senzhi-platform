@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：sys　作者：M1　说明：角色与用户角色关系 -->
+<mapper namespace="com.senzhi.module.sys.mapper.RoleMapper">
+
+    <resultMap id="roleMap" type="com.senzhi.module.sys.pojo.SysRole">
+        <id column="id" property="id"/>
+        <result column="role_name" property="roleName"/>
+        <result column="role_code" property="roleCode"/>
+        <result column="perm_codes" property="permCodes"/>
+        <result column="is_super" property="isSuper"/>
+        <result column="sort_no" property="sortNo"/>
+        <result column="status" property="status"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="roleColumns">
+        id, role_name, role_code, perm_codes, is_super, sort_no, status,
+        create_by, create_time, update_by, update_time, is_deleted
+    </sql>
+
+    <select id="listRole" resultMap="roleMap">
+        SELECT <include refid="roleColumns"/> FROM sys_role
+        <where>
+            is_deleted = 0
+            <if test="keyword != null and keyword != ''">
+                AND (role_name LIKE CONCAT('%', #{keyword}, '%') OR role_code LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+        </where>
+        ORDER BY sort_no ASC, id ASC
+    </select>
+
+    <select id="selectById" resultMap="roleMap">
+        SELECT <include refid="roleColumns"/> FROM sys_role WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="selectByCode" resultMap="roleMap">
+        SELECT <include refid="roleColumns"/> FROM sys_role WHERE role_code = #{roleCode} AND is_deleted = 0
+    </select>
+
+    <insert id="insertRole" parameterType="com.senzhi.module.sys.pojo.SysRole"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_role (role_name, role_code, perm_codes, is_super, sort_no, status, create_by)
+        VALUES (#{roleName}, #{roleCode}, #{permCodes}, #{isSuper}, #{sortNo}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateRole" parameterType="com.senzhi.module.sys.pojo.SysRole">
+        UPDATE sys_role
+        <set>
+            <if test="roleName != null and roleName != ''">role_name = #{roleName},</if>
+            <if test="permCodes != null">perm_codes = #{permCodes},</if>
+            <if test="sortNo != null">sort_no = #{sortNo},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            update_by = #{updateBy},
+        </set>
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE sys_role SET status = #{status}, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="logicDelete">
+        UPDATE sys_role SET is_deleted = 1, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <select id="countUserByRole" resultType="int">
+        SELECT COUNT(1) FROM sys_user_role WHERE role_id = #{roleId}
+    </select>
+
+    <insert id="grantRole">
+        INSERT INTO sys_user_role (user_id, role_id, grant_by, grant_time, create_by)
+        VALUES (#{userId}, #{roleId}, #{grantBy}, NOW(), #{createBy})
+    </insert>
+
+    <delete id="deleteUserRole">
+        DELETE FROM sys_user_role WHERE user_id = #{userId}
+    </delete>
+
+    <delete id="deleteUserRoleOne">
+        DELETE FROM sys_user_role WHERE user_id = #{userId} AND role_id = #{roleId}
+    </delete>
+
+    <select id="countUserRole" resultType="int">
+        SELECT COUNT(1) FROM sys_user_role WHERE user_id = #{userId} AND role_id = #{roleId}
+    </select>
+
+</mapper>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 模块：stat　作者：M1　说明：概览只读聚合，统计口径全组统一 -->
+<mapper namespace="com.senzhi.module.stat.mapper.StatMapper">
+
+    <select id="countUser" resultType="int">
+        SELECT COUNT(1) FROM sys_user WHERE is_deleted = 0
+    </select>
+
+    <select id="countSpecies" resultType="int">
+        SELECT COUNT(1) FROM kn_species WHERE is_deleted = 0
+    </select>
+
+    <select id="countIdentify" resultType="int">
+        SELECT COUNT(1) FROM idt_task WHERE is_deleted = 0
+    </select>
+
+    <select id="countObservation" resultType="int">
+        SELECT COUNT(1) FROM obs_observation WHERE is_deleted = 0
+    </select>
+
+    <select id="countTask" resultType="int">
+        SELECT COUNT(1) FROM wk_task WHERE is_deleted = 0
+    </select>
+
+    <select id="countPost" resultType="int">
+        SELECT COUNT(1) FROM cm_post WHERE is_deleted = 0
+    </select>
+
+    <select id="listUserMonth" resultType="java.util.Map">
+        SELECT DATE_FORMAT(create_time, '%Y-%m') AS ym, COUNT(1) AS cnt
+        FROM sys_user
+        WHERE is_deleted = 0
+        GROUP BY DATE_FORMAT(create_time, '%Y-%m')
+        ORDER BY ym ASC
+        LIMIT 12
+    </select>
+
+    <select id="listSpeciesCategory" resultType="java.util.Map">
+        SELECT category AS name, COUNT(1) AS cnt
+        FROM kn_species
+        WHERE is_deleted = 0
+        GROUP BY category
+        ORDER BY cnt DESC
+    </select>
+
+    <select id="listRecentNotice" resultType="java.util.Map">
+        SELECT id AS id, title AS title, publish_time AS publishTime
+        FROM sys_notice
+        WHERE is_deleted = 0 AND status = 'PUBLISHED'
+        ORDER BY is_top DESC, publish_time DESC
+        LIMIT 5
+    </select>
+
+</mapper>

@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：sys　作者：M1　说明：用户与用户角色，字段与 sys_user 一一对应，禁止 select * -->
+<mapper namespace="com.senzhi.module.sys.mapper.UserMapper">
+
+    <resultMap id="userMap" type="com.senzhi.module.sys.pojo.SysUser">
+        <id column="id" property="id"/>
+        <result column="user_no" property="userNo"/>
+        <result column="username" property="username"/>
+        <result column="password" property="password"/>
+        <result column="salt" property="salt"/>
+        <result column="real_name" property="realName"/>
+        <result column="email" property="email"/>
+        <result column="phone" property="phone"/>
+        <result column="avatar_file_id" property="avatarFileId"/>
+        <result column="org_id" property="orgId"/>
+        <result column="status" property="status"/>
+        <result column="secret_question" property="secretQuestion"/>
+        <result column="secret_answer" property="secretAnswer"/>
+        <result column="last_login_time" property="lastLoginTime"/>
+        <result column="last_login_ip" property="lastLoginIp"/>
+        <result column="remark" property="remark"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <resultMap id="roleMap" type="com.senzhi.module.sys.pojo.SysRole">
+        <id column="role_id" property="id"/>
+        <result column="role_name" property="roleName"/>
+        <result column="role_code" property="roleCode"/>
+        <result column="perm_codes" property="permCodes"/>
+        <result column="is_super" property="isSuper"/>
+        <result column="sort_no" property="sortNo"/>
+        <result column="status" property="status"/>
+    </resultMap>
+
+    <sql id="userColumns">
+        id, user_no, username, password, salt, real_name, email, phone, avatar_file_id,
+        org_id, status, secret_question, secret_answer, last_login_time, last_login_ip, remark,
+        create_by, create_time, update_by, update_time, is_deleted
+    </sql>
+
+    <sql id="userWhere">
+        <where>
+            is_deleted = 0
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (username LIKE CONCAT('%', #{q.keyword}, '%')
+                OR real_name LIKE CONCAT('%', #{q.keyword}, '%')
+                OR user_no LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+            <if test="q.status != null and q.status != ''">
+                AND status = #{q.status}
+            </if>
+            <if test="q.orgId != null">
+                AND org_id = #{q.orgId}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectById" resultMap="userMap">
+        SELECT <include refid="userColumns"/> FROM sys_user WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="selectByUsername" resultMap="userMap">
+        SELECT <include refid="userColumns"/> FROM sys_user WHERE username = #{username} AND is_deleted = 0
+    </select>
+
+    <select id="selectByUserNo" resultMap="userMap">
+        SELECT <include refid="userColumns"/> FROM sys_user WHERE user_no = #{userNo} AND is_deleted = 0
+    </select>
+
+    <select id="pageUser" resultMap="userMap">
+        SELECT <include refid="userColumns"/> FROM sys_user
+        <include refid="userWhere"/>
+        ORDER BY id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countUser" resultType="int">
+        SELECT COUNT(1) FROM sys_user
+        <include refid="userWhere"/>
+    </select>
+
+    <select id="listForExport" resultMap="userMap">
+        SELECT <include refid="userColumns"/> FROM sys_user
+        <include refid="userWhere"/>
+        ORDER BY id DESC
+        LIMIT 1000
+    </select>
+
+    <insert id="insertUser" parameterType="com.senzhi.module.sys.pojo.SysUser"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_user (user_no, username, password, salt, real_name, email, phone, org_id,
+                              status, secret_question, secret_answer, remark, create_by)
+        VALUES (#{userNo}, #{username}, #{password}, #{salt}, #{realName}, #{email}, #{phone}, #{orgId},
+                #{status}, #{secretQuestion}, #{secretAnswer}, #{remark}, #{createBy})
+    </insert>
+
+    <update id="updateUser" parameterType="com.senzhi.module.sys.pojo.SysUser">
+        UPDATE sys_user
+        <set>
+            <if test="userNo != null and userNo != ''">user_no = #{userNo},</if>
+            <if test="username != null and username != ''">username = #{username},</if>
+            <if test="realName != null">real_name = #{realName},</if>
+            <if test="email != null">email = #{email},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="orgId != null">org_id = #{orgId},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            <if test="secretQuestion != null">secret_question = #{secretQuestion},</if>
+            <if test="secretAnswer != null">secret_answer = #{secretAnswer},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            update_by = #{updateBy},
+        </set>
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE sys_user SET status = #{status}, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="logicDelete">
+        UPDATE sys_user SET is_deleted = 1, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="batchLogicDelete">
+        UPDATE sys_user SET is_deleted = 1, update_by = #{updateBy}
+        WHERE is_deleted = 0 AND id IN
+        <foreach collection="ids" item="item" open="(" separator="," close=")">#{item}</foreach>
+    </update>
+
+    <update id="updateLoginInfo">
+        UPDATE sys_user SET last_login_time = NOW(), last_login_ip = #{ip} WHERE id = #{id}
+    </update>
+
+    <update id="updatePassword">
+        UPDATE sys_user SET password = #{password}, salt = #{salt} WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <select id="selectRoleCodes" resultType="java.lang.String">
+        SELECT r.role_code
+        FROM sys_user_role ur
+        INNER JOIN sys_role r ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId} AND r.is_deleted = 0 AND r.status = 'ENABLED'
+    </select>
+
+    <select id="selectRolesByUser" resultMap="roleMap">
+        SELECT r.id AS role_id, r.role_name, r.role_code, r.perm_codes, r.is_super, r.sort_no, r.status
+        FROM sys_user_role ur
+        INNER JOIN sys_role r ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId} AND r.is_deleted = 0
+        ORDER BY r.sort_no ASC, r.id ASC
+    </select>
+
+    <select id="countEnabledSuperAdmin" resultType="int">
+        SELECT COUNT(DISTINCT u.id)
+        FROM sys_user u
+        INNER JOIN sys_user_role ur ON ur.user_id = u.id
+        INNER JOIN sys_role r ON r.id = ur.role_id
+        WHERE u.is_deleted = 0 AND u.status = 'ENABLED' AND r.is_deleted = 0 AND r.is_super = 1
+    </select>
+
+    <select id="countSuperAdminOfUser" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_user_role ur
+        INNER JOIN sys_role r ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId} AND r.is_deleted = 0 AND r.is_super = 1
+    </select>
+
+</mapper>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：sys　作者：M1　说明：文件与文件关联 -->
+<mapper namespace="com.senzhi.module.sys.mapper.FileMapper">
+
+    <resultMap id="fileMap" type="com.senzhi.module.sys.pojo.FileInfo">
+        <id column="id" property="id"/>
+        <result column="origin_name" property="originName"/>
+        <result column="stored_path" property="storedPath"/>
+        <result column="ext" property="ext"/>
+        <result column="mime" property="mime"/>
+        <result column="size_bytes" property="sizeBytes"/>
+        <result column="md5" property="md5"/>
+        <result column="uploader_id" property="uploaderId"/>
+        <result column="image_width" property="imageWidth"/>
+        <result column="image_height" property="imageHeight"/>
+        <result column="duration_sec" property="durationSec"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="fileColumns">
+        id, origin_name, stored_path, ext, mime, size_bytes, md5, uploader_id, image_width,
+        image_height, duration_sec, create_by, create_time, update_by, update_time, is_deleted
+    </sql>
+
+    <insert id="insertFile" parameterType="com.senzhi.module.sys.pojo.FileInfo"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO file_info (origin_name, stored_path, ext, mime, size_bytes, md5, uploader_id, create_by)
+        VALUES (#{originName}, #{storedPath}, #{ext}, #{mime}, #{sizeBytes}, #{md5}, #{uploaderId}, #{createBy})
+    </insert>
+
+    <select id="selectById" resultMap="fileMap">
+        SELECT <include refid="fileColumns"/> FROM file_info WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="selectByMd5" resultMap="fileMap">
+        SELECT <include refid="fileColumns"/> FROM file_info
+        WHERE md5 = #{md5} AND uploader_id = #{uploaderId} AND is_deleted = 0
+        ORDER BY id DESC LIMIT 1
+    </select>
+
+    <update id="logicDelete">
+        UPDATE file_info SET is_deleted = 1, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <insert id="insertRelation">
+        INSERT INTO file_relation (file_id, biz_type, biz_id, sort_no, create_by)
+        VALUES (#{fileId}, #{bizType}, #{bizId}, #{sortNo}, #{createBy})
+    </insert>
+
+</mapper>

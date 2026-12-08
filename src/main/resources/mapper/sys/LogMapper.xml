@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：sys　作者：M1　说明：操作日志，只增不删 -->
+<mapper namespace="com.senzhi.module.sys.mapper.LogMapper">
+
+    <resultMap id="logMap" type="com.senzhi.module.sys.pojo.SysOperationLog">
+        <id column="id" property="id"/>
+        <result column="module_code" property="moduleCode"/>
+        <result column="action" property="action"/>
+        <result column="target_type" property="targetType"/>
+        <result column="target_id" property="targetId"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="operator_name" property="operatorName"/>
+        <result column="role_code" property="roleCode"/>
+        <result column="request_uri" property="requestUri"/>
+        <result column="request_method" property="requestMethod"/>
+        <result column="params_json" property="paramsJson"/>
+        <result column="result" property="result"/>
+        <result column="error_msg" property="errorMsg"/>
+        <result column="cost_ms" property="costMs"/>
+        <result column="ip" property="ip"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="logColumns">
+        id, module_code, action, target_type, target_id, operator_id, operator_name, role_code,
+        request_uri, request_method, params_json, result, error_msg, cost_ms, ip, create_by, create_time
+    </sql>
+
+    <insert id="insertLog" parameterType="com.senzhi.module.sys.pojo.SysOperationLog"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_operation_log (module_code, action, target_type, target_id, operator_id,
+                                       operator_name, role_code, request_uri, request_method,
+                                       params_json, result, error_msg, cost_ms, ip)
+        VALUES (#{moduleCode}, #{action}, #{targetType}, #{targetId}, #{operatorId},
+                #{operatorName}, #{roleCode}, #{requestUri}, #{requestMethod},
+                #{paramsJson}, #{result}, #{errorMsg}, #{costMs}, #{ip})
+    </insert>
+
+    <select id="pageLog" resultMap="logMap">
+        SELECT <include refid="logColumns"/> FROM sys_operation_log
+        <where>
+            <if test="q.moduleCode != null and q.moduleCode != ''">AND module_code = #{q.moduleCode}</if>
+            <if test="q.action != null and q.action != ''">AND action = #{q.action}</if>
+            <if test="q.result != null and q.result != ''">AND result = #{q.result}</if>
+            <if test="q.operatorName != null and q.operatorName != ''">
+                AND operator_name LIKE CONCAT('%', #{q.operatorName}, '%')
+            </if>
+        </where>
+        ORDER BY id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countLog" resultType="int">
+        SELECT COUNT(1) FROM sys_operation_log
+        <where>
+            <if test="q.moduleCode != null and q.moduleCode != ''">AND module_code = #{q.moduleCode}</if>
+            <if test="q.action != null and q.action != ''">AND action = #{q.action}</if>
+            <if test="q.result != null and q.result != ''">AND result = #{q.result}</if>
+            <if test="q.operatorName != null and q.operatorName != ''">
+                AND operator_name LIKE CONCAT('%', #{q.operatorName}, '%')
+            </if>
+        </where>
+    </select>
+
+</mapper>

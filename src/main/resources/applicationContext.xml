@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:tx="http://www.springframework.org/schema/tx"
+       xmlns:aop="http://www.springframework.org/schema/aop"
+       xsi:schemaLocation="
+        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+        http://www.springframework.org/schema/context http://www.springframework.org/schema/context/spring-context.xsd
+        http://www.springframework.org/schema/tx http://www.springframework.org/schema/tx/spring-tx.xsd
+        http://www.springframework.org/schema/aop http://www.springframework.org/schema/aop/spring-aop.xsd">
+
+    <!-- 森知 SSE 根容器：数据源、MyBatis、事务、AOP 日志。维护人 M1，其他成员不得修改。 -->
+    <context:property-placeholder location="classpath:jdbc.properties" ignore-unresolvable="true"/>
+
+    <!-- 业务 Bean：扫描除 Controller 外的全部组件 -->
+    <context:component-scan base-package="com.senzhi">
+        <context:exclude-filter type="annotation" expression="org.springframework.stereotype.Controller"/>
+        <context:exclude-filter type="annotation" expression="org.springframework.web.bind.annotation.ControllerAdvice"/>
+    </context:component-scan>
+
+    <!-- Druid 数据源 -->
+    <bean id="dataSource" class="com.alibaba.druid.pool.DruidDataSource" init-method="init" destroy-method="close">
+        <property name="driverClassName" value="${jdbc.driverClassName}"/>
+        <property name="url" value="${jdbc.url}"/>
+        <property name="username" value="${jdbc.username}"/>
+        <property name="password" value="${jdbc.password}"/>
+        <property name="initialSize" value="${jdbc.initialSize}"/>
+        <property name="minIdle" value="${jdbc.minIdle}"/>
+        <property name="maxActive" value="${jdbc.maxActive}"/>
+        <property name="maxWait" value="${jdbc.maxWait}"/>
+        <property name="validationQuery" value="${jdbc.validationQuery}"/>
+        <property name="testWhileIdle" value="true"/>
+        <property name="timeBetweenEvictionRunsMillis" value="60000"/>
+        <property name="filters" value="stat"/>
+    </bean>
+
+    <!-- MyBatis 会话工厂 -->
+    <bean id="sqlSessionFactory" class="org.mybatis.spring.SqlSessionFactoryBean">
+        <property name="dataSource" ref="dataSource"/>
+        <property name="configLocation" value="classpath:mybatis-config.xml"/>
+        <property name="mapperLocations" value="classpath*:mapper/**/*.xml"/>
+        <property name="typeAliasesPackage" value="com.senzhi.module"/>
+    </bean>
+
+    <!-- Mapper 代理：只扫描带 @Mapper 的接口，Service 接口不会被误注册 -->
+    <bean class="org.mybatis.spring.mapper.MapperScannerConfigurer">
+        <property name="basePackage" value="com.senzhi"/>
+        <property name="annotationClass" value="org.apache.ibatis.annotations.Mapper"/>
+        <property name="sqlSessionFactoryBeanName" value="sqlSessionFactory"/>
+    </bean>
+
+    <!-- 事务管理器 -->
+    <bean id="transactionManager" class="org.springframework.jdbc.datasource.DataSourceTransactionManager">
+        <property name="dataSource" ref="dataSource"/>
+    </bean>
+
+    <!-- 声明式事务：切点为各模块 Service 实现，写方法 REQUIRED，其余只读 -->
+    <bean id="logInterceptor" class="com.senzhi.common.LogInterceptor"/>
+
+    <tx:advice id="txAdvice" transaction-manager="transactionManager">
+        <tx:attributes>
+            <tx:method name="save*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="add*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="insert*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="update*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="remove*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="delete*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="batch*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="audit*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="assign*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="publish*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="submit*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="check*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="grant*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="revoke*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="register*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="reset*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="change*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="login*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="bind*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="upload*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="record*" propagation="REQUIRED" rollback-for="java.lang.Exception"/>
+            <tx:method name="*" read-only="true"/>
+        </tx:attributes>
+    </tx:advice>
+
+    <aop:config proxy-target-class="true">
+        <aop:pointcut id="servicePointcut" expression="execution(* com.senzhi.module..service.impl.*.*(..))"/>
+        <aop:advisor advice-ref="txAdvice" pointcut-ref="servicePointcut" order="2"/>
+        <!-- AOP 操作日志：切写方法，实现 MethodInterceptor，与课件一致 -->
+        <aop:advisor advice-ref="logInterceptor" pointcut="execution(* com.senzhi.module..service.impl.*.save*(..))
+            or execution(* com.senzhi.module..service.impl.*.remove*(..))
+            or execution(* com.senzhi.module..service.impl.*.update*(..))
+            or execution(* com.senzhi.module..service.impl.*.batch*(..))
+            or execution(* com.senzhi.module..service.impl.*.grant*(..))
+            or execution(* com.senzhi.module..service.impl.*.revoke*(..))" order="1"/>
+    </aop:config>
+
+</beans>

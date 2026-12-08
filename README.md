@@ -64,10 +64,26 @@ senzhi/
 1. 安装 JDK 8、Tomcat 9、MySQL 5.7、Maven 3.6，配置 `JAVA_HOME` 与 `M2_HOME`。
 2. MyEclipse：`File → Import → Maven → Existing Maven Projects` 导入根目录。
 3. `Preferences → Java → Installed JREs` 只保留 JDK 1.8；`Compiler compliance level` 设为 1.8。
-4. 建库：空库上整段执行 `db/V1.0__schema.sql`（44 张表，必须一次通过），再导入 `db/V1.1__demo_data.sql`，数据库口令统一 `123456`（仅演示环境）。
+4. 建库：空库上整段执行 `db/V1.0__schema.sql`（44 张表，必须一次通过），再导入 `db/V1.1__init_data.sql`（6 角色 / 5 演示账号，口令均 123456），数据库口令统一 `123456`（仅演示环境）。
 5. `mvn clean package`，把 `target/senzhi.war` 部署到 Tomcat 9，访问 `http://localhost:8080/senzhi`。
 
-工程骨架现状：`pom.xml` 与 `WEB-INF/web.xml` 已按标准文档表1、表6 固定，依赖版本全部锁死，`mvn clean package` 可产出 `senzhi.war`。Spring 配置（applicationContext.xml、spring-mvc.xml、mybatis-config.xml、jdbc.properties、log4j.properties）与 Java 代码尚未提交，由 M1 在骨架阶段补齐；在此之前能编译打包、但不能启动服务，属正常中间状态。
+工程骨架现状：`pom.xml` 与 `WEB-INF/web.xml` 已按标准文档表1、表6 固定，依赖版本全部锁死，`mvn clean package` 可产出 `senzhi.war`。M1 已交付平台公共层与账号权限模块（见下节），war 可独立部署启动。
+
+### M1 已交付内容（2026-12-08）
+
+| 层 | 内容 |
+| --- | --- |
+| 配置 | `applicationContext.xml`（Druid + SqlSessionFactory + 事务 advice + AOP 日志）、`spring-mvc.xml`（Jackson、视图、静态资源、双拦截器）、`mybatis-config.xml`、`jdbc.properties`、`log4j.properties` |
+| 公共层 | `Result`、`PageQuery`、`PageResult`、`ErrorCode`、`BusinessException`、`LoginUser`、`SessionKeys`、`PasswordUtil`、`IpUtil`、`TokenUtil`、`JsonUtil`、`RequireRole`、`LoginInterceptor`、`PermissionInterceptor`、`LogInterceptor`、`GlobalExceptionHandler` |
+| 账号权限 | 登录/注册/退出/密保重置/改密、用户增删改查与导出、角色与授权、公告、操作日志、接口配置、文件上传预览下载 |
+| 统计 | `/stat/overview` 概览页与 `/stat/overview/data` 卡片+图表数据 |
+| 前端 | `sys/{login,register,user,role,notice,log,config}.jsp`、`stat/overview.jsp`、公共片段 `common/*.jsp`、`static/css/senzhi.css`、`static/js/sz.core.js`、layui 2.9.21、ECharts 5.4.3 |
+
+接口清单：登录 `POST /sys/auth/login`、注册 `POST /sys/auth/register`、用户分页 `GET /sys/user/page`、角色列表 `GET /sys/role/list`、公告分页 `GET /sys/notice/page`、日志分页 `GET /sys/log/page`、文件上传 `POST /file/upload`、概览数据 `GET /stat/overview/data`，统一返回 `{"code":0,"msg":"ok","data":...}`。
+
+本机冒烟结论（Tomcat 9.0 + MySQL 8.0 临时实例）：建表脚本 44 表一次通过；初始化 6 角色 / 5 账号 / 9 条用户角色；登录、注册（重名拦截）、密保重置、改密、用户状态变更与“至少保留一个超管”校验、权限拦截（越权 10003 / 未登录 10002）、公告保存、AOP 操作日志落库、文件上传与预览、概览统计、CSV 导出全部返回预期结果。
+
+说明：`/` 根路径按标准转发到 `/home/index`，该页由 M2 交付；M2 上线前根路径显示 404 页属预期，期间请直接访问 `/sys/auth/login`。
 
 ## 六、进度节点
 

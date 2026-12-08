@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：sys　作者：M1　说明：接口配置，密钥页面脱敏 -->
+<mapper namespace="com.senzhi.module.sys.mapper.ConfigMapper">
+
+    <resultMap id="configMap" type="com.senzhi.module.sys.pojo.SysInterfaceConfig">
+        <id column="id" property="id"/>
+        <result column="config_name" property="configName"/>
+        <result column="config_type" property="configType"/>
+        <result column="endpoint" property="endpoint"/>
+        <result column="timeout_ms" property="timeoutMs"/>
+        <result column="retry_times" property="retryTimes"/>
+        <result column="api_key" property="apiKey"/>
+        <result column="status" property="status"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="configColumns">
+        id, config_name, config_type, endpoint, timeout_ms, retry_times, api_key, status,
+        create_by, create_time, update_by, update_time, is_deleted
+    </sql>
+
+    <select id="listConfig" resultMap="configMap">
+        SELECT <include refid="configColumns"/> FROM sys_interface_config
+        <where>
+            is_deleted = 0
+            <if test="keyword != null and keyword != ''">
+                AND config_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" resultMap="configMap">
+        SELECT <include refid="configColumns"/> FROM sys_interface_config WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <insert id="insertConfig" parameterType="com.senzhi.module.sys.pojo.SysInterfaceConfig"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO sys_interface_config (config_name, config_type, endpoint, timeout_ms, retry_times,
+                                          api_key, status, create_by)
+        VALUES (#{configName}, #{configType}, #{endpoint}, #{timeoutMs}, #{retryTimes},
+                #{apiKey}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateConfig" parameterType="com.senzhi.module.sys.pojo.SysInterfaceConfig">
+        UPDATE sys_interface_config
+        <set>
+            <if test="configName != null and configName != ''">config_name = #{configName},</if>
+            <if test="configType != null and configType != ''">config_type = #{configType},</if>
+            <if test="endpoint != null">endpoint = #{endpoint},</if>
+            <if test="timeoutMs != null">timeout_ms = #{timeoutMs},</if>
+            <if test="retryTimes != null">retry_times = #{retryTimes},</if>
+            <if test="apiKey != null">api_key = #{apiKey},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            update_by = #{updateBy},
+        </set>
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="logicDelete">
+        UPDATE sys_interface_config SET is_deleted = 1, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+</mapper>
