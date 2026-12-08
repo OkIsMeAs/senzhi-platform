@@ -1,0 +1,160 @@
+/* 识图模块样式。模块：idt　作者：M3　日期：2026-12-08。类名一律以 sz-idt- 开头，不覆盖公共样式。 */
+
+/* 模块内导航 */
+.sz-idt-nav { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid #e0e6e0; }
+.sz-idt-nav a {
+    padding: 9px 18px;
+    color: #555;
+    font-size: 14px;
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+.sz-idt-nav a:hover { color: #2E7D32; }
+.sz-idt-nav a.sz-idt-nav-on { color: #1B5E20; font-weight: 700; border-bottom-color: #2E7D32; }
+
+/* 工作台两栏 */
+.sz-idt-work { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.sz-idt-left { flex: 1 1 460px; min-width: 0; }
+.sz-idt-right { flex: 1 1 380px; min-width: 0; }
+
+/* 任务类型切换 */
+.sz-idt-types { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.sz-idt-type {
+    padding: 8px 16px;
+    border: 1px solid #cfd8cf;
+    border-radius: 18px;
+    background: #fff;
+    color: #444;
+    font-size: 14px;
+    cursor: pointer;
+}
+.sz-idt-type:hover { border-color: #2E7D32; color: #2E7D32; }
+.sz-idt-type.sz-idt-type-on { background: #2E7D32; border-color: #2E7D32; color: #fff; }
+.sz-idt-type[disabled] { cursor: not-allowed; opacity: .6; }
+.sz-idt-hint { color: #777; font-size: 13px; margin: 0 0 12px; min-height: 18px; }
+
+/* 上传区与预览 */
+.sz-idt-drop {
+    position: relative;
+    min-height: 300px;
+    border: 2px dashed #b9c9b9;
+    border-radius: 6px;
+    background: #fafcfa;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 12px;
+}
+.sz-idt-drop.sz-idt-drop-over { border-color: #2E7D32; background: #f1f8f1; }
+.sz-idt-drop.sz-idt-drop-has { border-style: solid; border-color: #dfe7df; background: #f6f8f6; }
+.sz-idt-drop-empty { color: #888; font-size: 14px; line-height: 1.9; cursor: pointer; }
+.sz-idt-drop-empty .layui-icon { font-size: 44px; color: #9ccc65; display: block; }
+.sz-idt-drop-empty b { color: #2E7D32; font-weight: 400; }
+.sz-idt-file { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+.sz-idt-stage { position: relative; display: inline-block; max-width: 100%; line-height: 0; }
+.sz-idt-stage img { max-width: 100%; max-height: 440px; border-radius: 4px; }
+.sz-idt-stage canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
+.sz-idt-stage-missing { color: #999; font-size: 13px; line-height: 1.6; padding: 60px 20px; }
+
+.sz-idt-fileinfo { margin: 10px 0 0; font-size: 13px; color: #666; word-break: break-all; min-height: 18px; }
+.sz-idt-fileinfo.sz-idt-fileinfo-err { color: #c62828; }
+.sz-idt-ops { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.sz-idt-ops .sz-tip { margin-left: 4px; }
+
+/* 结果卡片 */
+.sz-idt-result-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.sz-idt-result-title { font-size: 15px; font-weight: 700; color: #1B5E20; margin-right: 4px; }
+
+.sz-idt-badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 10px;
+    font-size: 12px;
+    line-height: 18px;
+    white-space: nowrap;
+}
+.sz-idt-badge-mock { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
+.sz-idt-badge-pending { background: #eceff1; color: #546e7a; }
+.sz-idt-badge-processing { background: #e3f2fd; color: #1565c0; }
+.sz-idt-badge-success { background: #e8f5e9; color: #2E7D32; }
+.sz-idt-badge-failed { background: #ffebee; color: #c62828; }
+
+.sz-idt-empty { text-align: center; color: #999; font-size: 14px; padding: 70px 10px; line-height: 2; }
+.sz-idt-empty .layui-icon { font-size: 42px; color: #c5d5c5; display: block; }
+
+.sz-idt-running { text-align: center; padding: 50px 10px; color: #555; font-size: 14px; line-height: 2; }
+.sz-idt-running .layui-icon { font-size: 36px; color: #2E7D32; display: inline-block; }
+.sz-idt-running small { display: block; color: #999; font-size: 12px; }
+
+.sz-idt-steps { display: flex; justify-content: center; gap: 6px; margin: 14px 0 4px; font-size: 12px; color: #aaa; }
+.sz-idt-steps span { padding: 2px 10px; border-radius: 10px; background: #f0f2f0; }
+.sz-idt-steps span.sz-idt-step-on { background: #2E7D32; color: #fff; }
+.sz-idt-steps span.sz-idt-step-done { background: #e8f5e9; color: #2E7D32; }
+
+.sz-idt-top { padding: 14px 16px; background: #f4f9f4; border-left: 4px solid #2E7D32; border-radius: 4px; }
+.sz-idt-top-name { font-size: 24px; font-weight: 700; color: #1B5E20; line-height: 1.3; word-break: break-all; }
+.sz-idt-top-latin { font-style: italic; color: #777; font-size: 13px; margin-top: 2px; min-height: 18px; }
+.sz-idt-top-extra { margin-top: 8px; font-size: 13px; color: #555; }
+.sz-idt-top-extra b { font-size: 22px; color: #1B5E20; margin-right: 4px; }
+
+.sz-idt-score { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.sz-idt-score-bar { flex: 1 1 auto; height: 8px; background: #dfe7df; border-radius: 4px; overflow: hidden; }
+.sz-idt-score-bar i { display: block; height: 100%; background: #2E7D32; border-radius: 4px; }
+.sz-idt-score-num { flex: 0 0 58px; text-align: right; font-size: 14px; font-weight: 700; color: #1B5E20; }
+
+.sz-idt-sub-title { margin: 18px 0 8px; font-size: 13px; color: #1B5E20; font-weight: 700; }
+
+.sz-idt-cands { list-style: none; margin: 0; padding: 0; }
+.sz-idt-cands li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f0f2f0; font-size: 13px; }
+.sz-idt-cands li:last-child { border-bottom: none; }
+.sz-idt-cand-rank {
+    flex: 0 0 22px; height: 22px; line-height: 22px; text-align: center;
+    border-radius: 50%; background: #eceff1; color: #546e7a; font-size: 12px;
+}
+.sz-idt-cands li.sz-idt-cand-top .sz-idt-cand-rank { background: #2E7D32; color: #fff; }
+.sz-idt-cand-name { flex: 1 1 40%; min-width: 0; word-break: break-all; }
+.sz-idt-cand-name em { display: block; color: #999; font-size: 12px; }
+.sz-idt-cand-name small { color: #8d6e63; font-size: 12px; margin-left: 6px; }
+.sz-idt-cands .sz-idt-score { flex: 1 1 45%; margin-top: 0; }
+.sz-idt-cands .sz-idt-score-num { font-weight: 400; }
+
+.sz-idt-meta { margin: 16px 0 0; padding: 12px 0 0; border-top: 1px dashed #e0e6e0; display: flex; flex-wrap: wrap; font-size: 13px; }
+.sz-idt-meta dt { flex: 0 0 76px; color: #999; padding: 4px 0; }
+.sz-idt-meta dd { flex: 1 1 calc(50% - 76px); min-width: 110px; margin: 0; color: #333; padding: 4px 0; word-break: break-all; }
+
+.sz-idt-fail { padding: 14px 16px; background: #fff5f5; border-left: 4px solid #c62828; border-radius: 4px; }
+.sz-idt-fail-title { font-size: 16px; font-weight: 700; color: #c62828; }
+.sz-idt-fail-msg { margin-top: 6px; color: #555; font-size: 14px; line-height: 1.7; word-break: break-all; }
+.sz-idt-fail-code { margin-top: 4px; color: #999; font-size: 12px; }
+
+.sz-idt-actions { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.sz-idt-actions .layui-btn { margin-left: 0; }
+.sz-idt-note { margin: 12px 0 0; font-size: 12px; color: #b26a00; line-height: 1.6; }
+
+/* 详情页 */
+.sz-idt-detail { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.sz-idt-detail-left { flex: 1 1 460px; min-width: 0; text-align: center; }
+.sz-idt-detail-right { flex: 1 1 380px; min-width: 0; }
+.sz-idt-detail-left h3, .sz-idt-history h3 { text-align: left; }
+.sz-idt-history { margin-top: 16px; }
+.sz-idt-history table { width: 100%; }
+.sz-idt-history .sz-tip { margin: 0; }
+.sz-idt-back { margin-bottom: 12px; }
+
+/* 列表页 */
+.sz-idt-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; color: #666; }
+.sz-idt-bar .layui-btn { margin-left: 0; }
+.sz-idt-bar b { color: #1B5E20; }
+.sz-idt-date { width: 130px !important; display: inline-block !important; }
+.sz-idt-link { color: #2E7D32; text-decoration: none; cursor: pointer; }
+.sz-idt-link:hover { text-decoration: underline; }
+.sz-idt-confirm { padding: 4px 2px; line-height: 1.9; font-size: 14px; }
+.sz-idt-confirm b { color: #c62828; }
+.sz-idt-faillist { margin: 8px 0 0; padding-left: 18px; max-height: 180px; overflow-y: auto; color: #666; font-size: 13px; }
+
+@media (max-width: 900px) {
+    .sz-idt-meta dd { flex-basis: calc(100% - 76px); }
+}
