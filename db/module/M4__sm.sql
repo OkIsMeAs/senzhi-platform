@@ -1,0 +1,28 @@
+DROP TABLE IF EXISTS `sm_sample`;
+CREATE TABLE `sm_sample` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `sample_no` VARCHAR(32) NOT NULL COMMENT '样本编号，唯一，如 SM-0001',
+  `file_id` BIGINT UNSIGNED NOT NULL COMMENT '样本媒体，唯一约束，一份媒体只对应一条样本',
+  `species_id` BIGINT UNSIGNED NULL COMMENT '关联物种，待鉴定时为空',
+  `media_type` VARCHAR(20) NOT NULL COMMENT 'IMAGE 图像、AUDIO 音频',
+  `observe_time` DATETIME NULL COMMENT '采集或观察时间',
+  `org_id` BIGINT UNSIGNED NULL COMMENT '所属单位',
+  `workarea_id` BIGINT UNSIGNED NULL COMMENT '采集作业区',
+  `observation_id` BIGINT UNSIGNED NULL COMMENT '来源观察记录',
+  `collector_id` BIGINT UNSIGNED NOT NULL COMMENT '采集人',
+  `identify_status` VARCHAR(20) NOT NULL COMMENT 'PENDING 待鉴定、IDENTIFIED 已鉴定',
+  `duration_sec` INT NULL COMMENT '音频时长秒',
+  `source` VARCHAR(20) NOT NULL COMMENT 'WEB 桌面端、MOBILE 移动端、TASK 任务采集',
+  `audit_status` VARCHAR(20) NOT NULL COMMENT 'PENDING 待审、APPROVED 通过、REJECTED 驳回',
+  `create_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` BIGINT UNSIGNED NULL COMMENT '最后修改人',
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最后修改时间',
+  `is_deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除，0 未删除、1 已删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_sample_no` (`sample_no`),
+  UNIQUE KEY `uk_file` (`file_id`),
+  KEY `idx_species` (`species_id`),
+  KEY `idx_org` (`org_id`),
+  KEY `idx_media` (`media_type`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='物种样本';

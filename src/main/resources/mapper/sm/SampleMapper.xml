@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.module.sm.mapper.SampleMapper">
+    <sql id="columns">
+        id, sample_no, file_id, species_id, media_type, observe_time, org_id, workarea_id, observation_id,
+        collector_id, identify_status, duration_sec, source, audit_status, create_time, is_deleted AS deleted
+    </sql>
+    <sql id="filter">
+        WHERE is_deleted = 0
+        <if test="!administrator">
+            AND (collector_id = #{viewerId}
+            <if test="managedOrg != null">OR org_id = #{managedOrg}</if>)
+        </if>
+        <if test="speciesId != null">
+            <choose>
+                <when test="speciesId == 0">AND species_id IS NULL</when>
+                <otherwise>AND species_id = #{speciesId}</otherwise>
+            </choose>
+        </if>
+        <if test="mediaType != null and mediaType != ''">AND media_type = #{mediaType}</if>
+        <if test="orgId != null">AND org_id = #{orgId}</if>
+        <if test="keyword != null and keyword != ''">AND INSTR(sample_no, #{keyword}) &gt; 0</if>
+    </sql>
+    <select id="count" resultType="long">
+        SELECT COUNT(*) FROM sm_sample <include refid="filter"/>
+    </select>
+    <select id="page" resultType="com.senzhi.module.sm.pojo.Sample">
+        SELECT <include refid="columns"/> FROM sm_sample <include refid="filter"/>
+        ORDER BY create_time DESC, id DESC LIMIT #{pageSize} OFFSET #{offset}
+    </select>
+    <select id="find" resultType="com.senzhi.module.sm.pojo.Sample">
+        SELECT <include refid="columns"/> FROM sm_sample WHERE id = #{id} AND is_deleted = 0
+    </select>
+    <select id="findByFile" resultType="com.senzhi.module.sm.pojo.Sample">
+        SELECT <include refid="columns"/> FROM sm_sample WHERE file_id = #{fileId} FOR UPDATE
+    </select>
+    <insert id="insert">
+        INSERT INTO sm_sample (sample_no, file_id, species_id, media_type, observe_time, org_id, workarea_id,
+            observation_id, collector_id, identify_status, duration_sec, source, audit_status, create_by, update_by)
+        VALUES (#{sampleNo}, #{fileId}, #{speciesId,jdbcType=BIGINT}, #{mediaType}, #{observeTime,jdbcType=TIMESTAMP},
+            #{orgId,jdbcType=BIGINT}, #{workareaId,jdbcType=BIGINT}, #{observationId,jdbcType=BIGINT}, #{collectorId},
+            #{identifyStatus}, #{durationSec,jdbcType=INTEGER}, #{source}, 'PENDING', #{collectorId}, #{collectorId})
+        ON DUPLICATE KEY UPDATE file_id = sm_sample.file_id
+    </insert>
+    <update id="restore">
+        UPDATE sm_sample SET is_deleted = 0, audit_status = 'PENDING', update_by = #{operator}
+        WHERE id = #{id} AND is_deleted = 1
+    </update>
+    <update id="remove">
+        UPDATE sm_sample SET is_deleted = 1, update_by = #{operator}
+        WHERE id = #{id} AND is_deleted = 0 AND observation_id IS NULL
+    </update>
+    <update id="relate">
+        UPDATE sm_sample SET species_id = #{speciesId,jdbcType=BIGINT}, audit_status = 'PENDING',
+            identify_status = CASE WHEN #{speciesId,jdbcType=BIGINT} IS NULL THEN 'PENDING' ELSE 'IDENTIFIED' END,
+            update_by = #{operator} WHERE id = #{id} AND is_deleted = 0
+    </update>
+    <update id="audit">
+        UPDATE sm_sample SET audit_status = #{status}, update_by = #{operator}
+        WHERE id = #{id} AND is_deleted = 0 AND audit_status = 'PENDING'
+    </update>
+    <select id="countBySpecies" resultType="long">
+        SELECT COUNT(DISTINCT id) FROM sm_sample
+        WHERE is_deleted = 0 AND audit_status = 'APPROVED' AND species_id = #{speciesId} AND media_type = #{mediaType}
+    </select>
+    <select id="statistics" resultType="map">
+        SELECT species_id AS speciesId, media_type AS mediaType, COUNT(DISTINCT id) AS total
+        FROM sm_sample
+        <trim>
+            <bind name="administrator" value="query.administrator"/>
+            <bind name="viewerId" value="query.viewerId"/>
+            <bind name="managedOrg" value="query.managedOrg"/>
+            <bind name="speciesId" value="query.speciesId"/>
+            <bind name="mediaType" value="query.mediaType"/>
+            <bind name="orgId" value="query.orgId"/>
+            <bind name="keyword" value="query.keyword"/>
+            <include refid="filter"/>
+        </trim>
+        AND audit_status = 'APPROVED'
+        <if test="start != null">AND COALESCE(observe_time, create_time) &gt;= #{start}</if>
+        <if test="end != null">AND COALESCE(observe_time, create_time) &lt; #{end}</if>
+        GROUP BY species_id, media_type ORDER BY species_id, media_type
+    </select>
+    <select id="byObservation" resultType="com.senzhi.module.sm.pojo.Sample">
+        SELECT <include refid="columns"/> FROM sm_sample
+        <trim>
+            <bind name="administrator" value="query.administrator"/>
+            <bind name="viewerId" value="query.viewerId"/>
+            <bind name="managedOrg" value="query.managedOrg"/>
+            <bind name="speciesId" value="query.speciesId"/>
+            <bind name="mediaType" value="query.mediaType"/>
+            <bind name="orgId" value="query.orgId"/>
+            <bind name="keyword" value="query.keyword"/>
+            <include refid="filter"/>
+        </trim>
+        AND observation_id IN <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY create_time DESC, id DESC
+    </select>
+</mapper>

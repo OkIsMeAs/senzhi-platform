@@ -1,0 +1,14 @@
+<%@ page pageEncoding="UTF-8" %>
+<header class="sm-header">
+    <div class="sm-header-inner">
+        <span class="sm-brand">森知</span>
+        <nav class="sm-tabs" aria-label="知音与样本中心">
+            <a href="<c:url value='/sm/audio${mobileQuery}'/>" <c:if test="${smSection eq 'audio'}">aria-current="page"</c:if>>
+                <i class="layui-icon layui-icon-headset" aria-hidden="true"></i>知音
+            </a>
+            <a href="<c:url value='/sm/sample${mobileQuery}'/>" <c:if test="${smSection eq 'sample'}">aria-current="page"</c:if>>
+                <i class="layui-icon layui-icon-template-1" aria-hidden="true"></i>样本中心
+            </a>
+        </nav>
+    </div>
+</header>
