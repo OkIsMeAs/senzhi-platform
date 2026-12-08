@@ -1,0 +1,85 @@
+# 森知野生动植物识别与知识服务平台
+
+Java Web 技术课程设计（题目一）。班级：计科 24-1-3，共 9 人，设组长 1 人。
+
+本仓库是小组唯一代码与文档仓库。**技术标准以 `docs/森知平台_小组分工与技术标准_V1.2.docx` 为准，任何人不得按个人习惯替换技术栈、改目录结构、改表字段或改接口路径。**
+
+## 一、技术基线（已冻结）
+
+| 项目 | 版本 |
+| --- | --- |
+| JDK | 1.8（只允许 Java 8 语法） |
+| Servlet 容器 | Tomcat 9.0.x（Servlet 4.0，`javax.*`） |
+| 数据库 | MySQL 5.7.x，utf8mb4，InnoDB |
+| 框架 | Spring 5.0.2.RELEASE + Spring MVC + MyBatis 3.4.5 |
+| 构建 | Maven 3.6.x，war 包，finalName `senzhi`，上下文 `/senzhi` |
+| IDE | MyEclipse 2019 CI 及以上，Maven 工程导入，编译级别 1.8 |
+| 视图 | JSP 2.3 + JSTL 1.2 + EL，前端 layui 2.9.21 / ECharts 5.4.3 / Leaflet 1.9.4 |
+| 连接池 | Druid 1.1.22，驱动 `com.mysql.jdbc.Driver`（mysql-connector-java 5.1.47） |
+
+禁止：Spring Boot 替代 SSM、Vue 工程替换 JSP、Lombok、JDK 9+ 语法、Tomcat 10、把 jar 手工拷进 `WEB-INF/lib`。
+
+## 二、九人分工（一人一模块域，一表一写入人）
+
+| 成员 | 模块域 | 接口前缀 | 负责数据表 |
+| --- | --- | --- | --- |
+| M1（组长） | 平台架构与账号权限 | `/sys` `/file` `/stat` | sys_user、sys_role、sys_user_role、sys_operation_log、sys_interface_config、sys_notice、file_info、file_relation |
+| M2 | 物种档案、分类体系与平台首页 | `/kn` `/home` | kn_taxon、kn_species、kn_species_favorite、kn_knowledge_entity、kn_knowledge_relation、kn_species_suggest |
+| M3 | 识图与识别任务 | `/idt` | idt_task、idt_result |
+| M4 | 知音与样本中心 | `/sm` | sm_sample |
+| M5 | 知道问答与通知 | `/qa` `/msg` | qa_session、qa_message、qa_reference、qa_faq、msg_notification |
+| M6 | 社区与内容审核 | `/cm` | cm_post、cm_comment、cm_like、cm_report、cm_review |
+| M7 | 专家体系 | `/ex` | ex_profile、ex_question、ex_reply、ver_verification |
+| M8 | 单位、项目与作业区 | `/org` `/geo` | org_organization、org_member、org_project、geo_workarea、geo_workarea_boundary、geo_workarea_partition、geo_survey_site |
+| M9 | 野外任务与成果验收 | `/wk` `/obs` | wk_task、wk_plan_point、wk_point_record、wk_sortie、wk_acceptance、obs_observation |
+
+跨模块只能调对方 Service 接口，不得注入他人 Mapper、不得直连他人表。跨表只读只允许两处：M1 概览统计、M9 成果导出。
+
+## 三、目录规划
+
+```
+senzhi/
+├── pom.xml
+├── db/                     建表与初始化脚本（各人提交分片，组长合并）
+├── docs/                   标准文档、任务书、接口清单、部署说明
+└── src/main/
+    ├── java/com/senzhi/
+    │   ├── common/         Result、分页、异常、拦截器、切面、工具（M1）
+    │   ├── module/sys|kn|idt|sm|qa|msg|cm|ex|org|geo|wk|obs/
+    │   └── stat/           概览统计只读聚合（M1）
+    ├── resources/          XML 配置、jdbc.properties、mapper/<模块>/
+    └── webapp/             WEB-INF/jsp/<模块>/、static/、mobile/
+```
+
+## 四、分支与提交规范
+
+- `main` 只读，只接受组长合并；不要直接往 main 提交。
+- 每人一条长期分支：`feat/M1-sys`、`feat/M2-kn`、`feat/M3-idt`、`feat/M4-sm`、`feat/M5-qa`、`feat/M6-cm`、`feat/M7-ex`、`feat/M8-org`、`feat/M9-wk`。
+- 提交信息：`类型(模块): 说明`，类型取 feat / fix / docs / refactor / test，例：`feat(kn): 物种详情三栏布局`。
+- 每日 22:00 前 push；次日由组长合并；冲突由提交人自行解决。
+- 不提交 `target/`、`.project`、`.classpath`、`.mymetadata`、`.settings/`、`upload/`、本地日志。
+
+## 五、本地环境搭建
+
+1. 安装 JDK 8、Tomcat 9、MySQL 5.7、Maven 3.6，配置 `JAVA_HOME` 与 `M2_HOME`。
+2. MyEclipse：`File → Import → Maven → Existing Maven Projects` 导入根目录。
+3. `Preferences → Java → Installed JREs` 只保留 JDK 1.8；`Compiler compliance level` 设为 1.8。
+4. 建库并导入 `db/` 下脚本，数据库口令统一 `123456`（仅演示环境）。
+5. `mvn clean package`，把 `target/senzhi.war` 部署到 Tomcat 9，访问 `http://localhost:8080/senzhi`。
+
+## 六、进度节点
+
+| 日期 | 目标 |
+| --- | --- |
+| 12/08 | 标准冻结、建库、SSM 骨架、登录与首页跑通 |
+| 12/09 | 各模块增删改查 |
+| 12/10 | 两条主流程闭环（识图→观察→复核；任务→采集→验收） |
+| 12/11 | 功能全覆盖（概览、样本中心、移动端、批量删除） |
+| 12/12 | 18:00 接口冻结，可验收版本 |
+| 12/13 | 17:00 前系统验收 |
+| 12/20 | 14:00 前提交压缩包与个人材料 |
+
+## 七、文档
+
+- `docs/森知平台_小组分工与技术标准_V1.2.docx`：分工、SSM 标准、SQL 标准、附录 A 44 张表字段字典（字段名唯一准绳）。
+- `docs/课程设计任务书-JavaWeb技术-2026.doc`：任务书原件。
