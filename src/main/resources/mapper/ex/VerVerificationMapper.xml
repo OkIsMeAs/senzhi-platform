@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.senzhi.module.ex.mapper.VerVerificationMapper">
+
+    <resultMap id="verificationMap" type="com.senzhi.module.ex.pojo.VerVerification">
+        <id column="id" property="id"/>
+        <result column="target_type" property="targetType"/>
+        <result column="target_id" property="targetId"/>
+        <result column="expert_id" property="expertId"/>
+        <result column="origin_snapshot" property="originSnapshot"/>
+        <result column="verify_species_id" property="verifySpeciesId"/>
+        <result column="verify_result" property="verifyResult"/>
+        <result column="verify_opinion" property="verifyOpinion"/>
+        <result column="before_status" property="beforeStatus"/>
+        <result column="after_status" property="afterStatus"/>
+        <result column="verify_time" property="verifyTime"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="verificationColumns">
+        v.id, v.target_type, v.target_id, v.expert_id, v.origin_snapshot, v.verify_species_id,
+        v.verify_result, v.verify_opinion, v.before_status, v.after_status, v.verify_time,
+        v.create_by, v.create_time
+    </sql>
+
+    <insert id="insertVerification" parameterType="com.senzhi.module.ex.pojo.VerVerification"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ver_verification (
+            target_type, target_id, expert_id, origin_snapshot, verify_species_id,
+            verify_result, verify_opinion, before_status, after_status, verify_time, create_by
+        ) VALUES (
+            #{targetType}, #{targetId}, #{expertId}, #{originSnapshot}, #{verifySpeciesId},
+            #{verifyResult}, #{verifyOpinion}, #{beforeStatus}, #{afterStatus}, #{verifyTime}, #{createBy}
+        )
+    </insert>
+
+    <sql id="verificationWhere">
+        <where>
+            <if test="q.targetType != null and q.targetType != ''">
+                AND v.target_type = #{q.targetType}
+            </if>
+            <if test="q.targetId != null">
+                AND v.target_id = #{q.targetId}
+            </if>
+            <if test="q.expertId != null">
+                AND v.expert_id = #{q.expertId}
+            </if>
+        </where>
+    </sql>
+
+    <select id="countVerification" resultType="int">
+        SELECT COUNT(1) FROM ver_verification v
+        <include refid="verificationWhere"/>
+    </select>
+
+    <select id="pageVerification" resultMap="verificationMap">
+        SELECT <include refid="verificationColumns"/>
+        FROM ver_verification v
+        <include refid="verificationWhere"/>
+        ORDER BY v.verify_time DESC, v.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="listByTarget" resultMap="verificationMap">
+        SELECT <include refid="verificationColumns"/>
+        FROM ver_verification v
+        WHERE v.target_type = #{targetType} AND v.target_id = #{targetId}
+        ORDER BY v.verify_time DESC, v.id DESC
+    </select>
+
+</mapper>
