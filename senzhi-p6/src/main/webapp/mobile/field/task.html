@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<!-- 森知 移动端：野外任务查看（P6 field 交付，同一套后端接口，App 容器加载） -->
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>野外任务 - 森知</title>
+    <link rel="stylesheet" href="../../static/lib/leaflet/leaflet.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font: 14px/1.6 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background: #F5F7F5; color: #212121; }
+        .top { background: #2E7D32; color: #fff; padding: 12px 16px; font-size: 16px; }
+        .top select { width: 100%; margin-top: 8px; padding: 8px; border: none; border-radius: 4px; font-size: 14px; }
+        #map { height: 260px; }
+        .card { background: #fff; border-radius: 6px; margin: 10px 12px; padding: 12px; }
+        .card h3 { font-size: 15px; margin-bottom: 6px; }
+        .tag { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 3px; background: #E8F5E9; color: #2E7D32; margin-right: 6px; }
+        .site { display: flex; align-items: center; min-height: 44px; border-bottom: 1px solid #eee; padding: 6px 0; }
+        .site:last-child { border-bottom: none; }
+        .site .info { flex: 1; }
+        .site .info b { font-size: 14px; }
+        .site .info span { display: block; color: #888; font-size: 12px; }
+        .empty { color: #999; text-align: center; padding: 24px 0; }
+    </style>
+</head>
+<body>
+<div class="top">
+    野外任务
+    <select id="taskSel"><option value="">选择任务…</option></select>
+    <button id="btnLocate" style="margin-top:8px;width:100%;padding:8px;border:none;border-radius:4px;font-size:14px;background:#fff;color:#2E7D32;">定位到当前位置</button>
+</div>
+<div id="map"></div>
+<div class="card" id="taskCard" style="display:none;">
+    <h3 id="taskTitle"></h3>
+    <div id="taskMeta"></div>
+</div>
+<div class="card">
+    <h3>计划点位 / 样线</h3>
+    <div id="siteList"><div class="empty">选择任务后显示计划点位</div></div>
+</div>
+
+<script src="../../static/lib/leaflet/leaflet.js"></script>
+<script src="../../static/js/field/geo-map.js"></script>
+<script src="../../static/js/field/geo-location.js"></script>
+<script>
+(function () {
+    var CTX = (location.pathname.split('/mobile')[0] || '');
+    var map = null;
+    var siteMarkers = [];
+    var myPos = null;
+
+    // 定位按钮：GPS 取当前位置并在地图上标注
+    document.getElementById('btnLocate').addEventListener('click', function () {
+        sz.field.geoLocation.locate(function (pos) {
+            myPos = pos;
+            if (!map) { map = L.map('map').setView([pos.lat, pos.lng], 15); }
+            map.setView([pos.lat, pos.lng], 15);
+            L.circleMarker([pos.lat, pos.lng], {
+                radius: 9, color: '#1565C0', weight: 2, fillColor: '#1565C0', fillOpacity: 0.35
+            }).addTo(map).bindTooltip('当前位置（精度约 ' + pos.accuracyM + ' 米）').openTooltip();
+        }, function (msg) { window.alert(msg); });
+    });
+
+    function req(url, cb) {
+        var xhr = new XMLHttpRequest();
+        xhr.open('GET', CTX + url, true);
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+        xhr.onreadystatechange = function () {
+            if (xhr.readyState === 4) {
+                if (xhr.status === 401) { location.href = CTX + '/login'; return; }
+                if (xhr.status === 200) { cb(JSON.parse(xhr.responseText)); }
+            }
+        };
+        xhr.send();
+    }
+
+    var STATUS = {DRAFT:'草稿', PUBLISHED:'已发布', RUNNING:'进行中', WAIT_CHECK:'待验收', COMPLETED:'已完成', CANCELLED:'已取消'};
+    var MODE = {GROUND:'地面走查', UAV:'无人机巡查'};
+    var TYPE = {LINE:'样线', POINT:'样点'};
+
+    function esc(s) {
+        return String(s === null || s === undefined ? '' : s)
+            .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    req('/field/task/page?pageNum=1&pageSize=50', function (res) {
+        if (!res || res.code !== 0 || !res.data) { return; }
+        var sel = document.getElementById('taskSel');
+        res.data.list.forEach(function (t) {
+            if (t.currentStatus !== 'PUBLISHED' && t.currentStatus !== 'RUNNING') { return; }
+            var opt = document.createElement('option');
+            opt.value = t.id;
+            opt.textContent = (t.areaName || '') + ' · ' + (MODE[t.execMode] || t.execMode);
+            sel.appendChild(opt);
+        });
+    });
+
+    function clearMarkers() {
+        if (!map) { return; }
+        siteMarkers.forEach(function (m) { map.removeLayer(m); });
+        siteMarkers = [];
+    }
+
+    document.getElementById('taskSel').addEventListener('change', function () {
+        var id = this.value;
+        if (!id) { return; }
+        req('/field/task/detail?id=' + id, function (res) {
+            if (!res || res.code !== 0) { return; }
+            var t = res.data;
+            document.getElementById('taskCard').style.display = 'block';
+            document.getElementById('taskTitle').textContent =
+                (t.areaName || '') + (t.subareaName ? ' / ' + t.subareaName : '');
+            document.getElementById('taskMeta').innerHTML =
+                '<span class="tag">' + (STATUS[t.currentStatus] || t.currentStatus) + '</span>'
+                + '<span class="tag">' + (MODE[t.execMode] || t.execMode) + '</span>'
+                + esc(t.requirement || '');
+            req('/field/map/areaGeom?id=' + t.areaId, function (areaRes) {
+                drawArea(areaRes.data);
+                req('/field/site/list?taskId=' + id, function (siteRes) {
+                    renderSites(siteRes.data || []);
+                });
+            });
+        });
+    });
+
+    function drawArea(area) {
+        if (!area) { return; }
+        if (!map) { map = L.map('map').setView([40.3625, 116.048], 11); }
+        clearMarkers();
+        map.eachLayer(function (l) { if (l instanceof L.TileLayer) { return; } map.removeLayer(l); });
+        L.tileLayer(sz.field.geoMap.base.tileUrl, {attribution: sz.field.geoMap.base.attribution}).addTo(map);
+        try {
+            var data = JSON.parse(area.boundaryJson);
+            if (area.areaType === 'CIRCLE') {
+                L.circle([area.centerLat, area.centerLng], {radius: data.radius, color: '#2E7D32', fillColor: '#2E7D32', fillOpacity: 0.12}).addTo(map);
+                map.setView([area.centerLat, area.centerLng], 12);
+            } else {
+                var latlngs = data.map(function (p) { return [p.lat, p.lng]; });
+                L.polygon(latlngs, {color: '#2E7D32', fillColor: '#2E7D32', fillOpacity: 0.12}).addTo(map);
+                map.fitBounds(L.latLngBounds(latlngs).pad(0.2));
+            }
+        } catch (e) { /* 边界数据异常时仅显示底图 */ }
+    }
+
+    function renderSites(sites) {
+        var box = document.getElementById('siteList');
+        if (!sites.length) { box.innerHTML = '<div class="empty">该任务暂无计划点位</div>'; return; }
+        var lines = sites.filter(function (s) { return s.type === 'LINE'; });
+        var points = sites.filter(function (s) { return s.type === 'POINT'; });
+        var html = lines.map(function (s) {
+            return '<div class="site"><div class="info"><b>[样线] ' + esc(s.name) + '</b>'
+                + '<span>' + (s.note ? esc(s.note) + ' · ' : '') + s.lng + ', ' + s.lat + '</span></div></div>';
+        }).join('');
+        html += points.map(function (s) {
+            return '<div class="site"><div class="info"><b>· ' + esc(s.name) + '</b>'
+                + '<span>到达半径 ' + (s.radius || '-') + ' 米 · 照片 ≥' + s.photoRequired
+                + (s.note ? ' · ' + esc(s.note) : '') + '</span></div></div>';
+        }).join('');
+        box.innerHTML = html;
+        if (map) {
+            sites.forEach(function (s) {
+                var m = L.circleMarker([s.lat, s.lng], {radius: 7, color: '#C62828', fillColor: '#C62828', fillOpacity: 0.4}).addTo(map);
+                m.bindTooltip(esc(s.name));
+                siteMarkers.push(m);
+            });
+        }
+    }
+})();
+</script>
+</body>
+</html>

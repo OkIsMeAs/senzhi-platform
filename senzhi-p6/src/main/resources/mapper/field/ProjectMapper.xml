@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：field　作者：P6　说明：调查项目 project -->
+<mapper namespace="com.sz.field.mapper.ProjectMapper">
+
+    <resultMap id="projectMap" type="com.sz.field.entity.Project">
+        <id column="id" property="id"/>
+        <result column="org_id" property="orgId"/>
+        <result column="name" property="name"/>
+        <result column="description" property="description"/>
+        <result column="leader_id" property="leaderId"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="projectColumns">
+        id, org_id, name, description, leader_id, create_time
+    </sql>
+
+    <select id="listByOrg" resultMap="projectMap">
+        SELECT <include refid="projectColumns"/> FROM project
+        <where>
+            <if test="!isAdmin">org_id = #{orgId}</if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <select id="selectById" resultMap="projectMap">
+        SELECT <include refid="projectColumns"/> FROM project WHERE id = #{id}
+    </select>
+
+    <insert id="insertProject" parameterType="com.sz.field.entity.Project"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO project (org_id, name, description, leader_id, create_time)
+        VALUES (#{orgId}, #{name}, #{description}, #{leaderId}, NOW())
+    </insert>
+
+    <update id="updateProject" parameterType="com.sz.field.entity.Project">
+        UPDATE project
+        <set>
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="description != null">description = #{description},</if>
+            <if test="leaderId != null">leader_id = #{leaderId},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM project WHERE id = #{id}
+    </delete>
+
+</mapper>

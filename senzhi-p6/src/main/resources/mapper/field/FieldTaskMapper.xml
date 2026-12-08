@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：field　作者：P6　说明：调查任务 field_task（状态机：DRAFT/PUBLISHED/RUNNING/WAIT_CHECK/COMPLETED/CANCELLED） -->
+<mapper namespace="com.sz.field.mapper.FieldTaskMapper">
+
+    <resultMap id="taskMap" type="com.sz.field.entity.FieldTask">
+        <id column="id" property="id"/>
+        <result column="project_id" property="projectId"/>
+        <result column="area_id" property="areaId"/>
+        <result column="subarea_id" property="subareaId"/>
+        <result column="executor_id" property="executorId"/>
+        <result column="exec_mode" property="execMode"/>
+        <result column="target_species_id" property="targetSpeciesId"/>
+        <result column="requirement" property="requirement"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="current_status" property="currentStatus"/>
+        <result column="snapshot_json" property="snapshotJson"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="project_name" property="projectName"/>
+        <result column="area_name" property="areaName"/>
+        <result column="subarea_name" property="subareaName"/>
+    </resultMap>
+
+    <sql id="taskColumns">
+        t.id, t.project_id, t.area_id, t.subarea_id, t.executor_id, t.exec_mode,
+        t.target_species_id, t.requirement, t.start_time, t.end_time, t.current_status,
+        t.snapshot_json, t.deleted, t.create_time, t.update_time,
+        p.name AS project_name, a.name AS area_name, z.name AS subarea_name
+    </sql>
+
+    <sql id="taskFrom">
+        FROM field_task t
+        INNER JOIN work_area a ON a.id = t.area_id AND a.deleted = 0
+        LEFT JOIN project p ON p.id = t.project_id
+        LEFT JOIN sub_area z ON z.id = t.subarea_id
+    </sql>
+
+    <sql id="taskWhere">
+        <where>
+            t.deleted = 0
+            <if test="!isAdmin">
+                AND a.org_id = #{orgId}
+            </if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND t.requirement LIKE CONCAT('%', #{q.keyword}, '%')
+            </if>
+            <if test="q.status != null and q.status != ''">
+                AND t.current_status = #{q.status}
+            </if>
+            <if test="q.execMode != null and q.execMode != ''">
+                AND t.exec_mode = #{q.execMode}
+            </if>
+            <if test="q.areaId != null">
+                AND t.area_id = #{q.areaId}
+            </if>
+        </where>
+    </sql>
+
+    <select id="pageTask" resultMap="taskMap">
+        SELECT <include refid="taskColumns"/>
+        <include refid="taskFrom"/>
+        <include refid="taskWhere"/>
+        ORDER BY t.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countTask" resultType="int">
+        SELECT COUNT(1)
+        <include refid="taskFrom"/>
+        <include refid="taskWhere"/>
+    </select>
+
+    <select id="selectById" resultMap="taskMap">
+        SELECT <include refid="taskColumns"/>
+        <include refid="taskFrom"/>
+        WHERE t.id = #{id} AND t.deleted = 0
+    </select>
+
+    <insert id="insertTask" parameterType="com.sz.field.entity.FieldTask"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO field_task (project_id, area_id, subarea_id, executor_id, exec_mode,
+                                target_species_id, requirement, start_time, end_time,
+                                current_status, deleted, create_time, update_time)
+        VALUES (#{projectId}, #{areaId}, #{subareaId}, #{executorId}, #{execMode},
+                #{targetSpeciesId}, #{requirement}, #{startTime}, #{endTime},
+                'DRAFT', 0, NOW(), NOW())
+    </insert>
+
+    <update id="updateTask" parameterType="com.sz.field.entity.FieldTask">
+        UPDATE field_task
+        <set>
+            <if test="projectId != null">project_id = #{projectId},</if>
+            <if test="areaId != null">area_id = #{areaId},</if>
+            <if test="subareaId != null">subarea_id = #{subareaId},</if>
+            <if test="executorId != null">executor_id = #{executorId},</if>
+            <if test="execMode != null and execMode != ''">exec_mode = #{execMode},</if>
+            <if test="targetSpeciesId != null">target_species_id = #{targetSpeciesId},</if>
+            <if test="requirement != null">requirement = #{requirement},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            update_time = NOW(),
+        </set>
+        WHERE id = #{id} AND deleted = 0 AND current_status = 'DRAFT'
+    </update>
+
+    <update id="updateStatus">
+        UPDATE field_task
+        SET current_status = #{status},
+            update_time = NOW()
+        WHERE id = #{id} AND deleted = 0
+    </update>
+
+    <update id="publishTask">
+        UPDATE field_task
+        SET current_status = 'PUBLISHED',
+            snapshot_json = #{snapshotJson},
+            update_time = NOW()
+        WHERE id = #{id} AND deleted = 0 AND current_status = 'DRAFT'
+    </update>
+
+    <update id="logicDelete">
+        UPDATE field_task SET deleted = 1, update_time = NOW()
+        WHERE id = #{id} AND deleted = 0 AND current_status = 'DRAFT'
+    </update>
+
+    <update id="batchLogicDelete">
+        UPDATE field_task SET deleted = 1, update_time = NOW()
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        AND deleted = 0 AND current_status = 'DRAFT'
+    </update>
+
+    <select id="countByProject" resultType="int">
+        SELECT COUNT(1) FROM field_task WHERE project_id = #{projectId} AND deleted = 0
+    </select>
+
+    <select id="countBySubarea" resultType="int">
+        SELECT COUNT(1) FROM field_task WHERE subarea_id = #{subareaId} AND deleted = 0
+    </select>
+
+</mapper>
