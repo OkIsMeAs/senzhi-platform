@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.module.org.mapper.OrgProjectMapper">
+    <resultMap id="orgRow" type="com.senzhi.module.org.pojo.OrgProject">
+        <id column="id" property="id"/>
+        <result column="project_no" property="projectNo"/>
+        <result column="project_name" property="projectName"/>
+        <result column="org_id" property="orgId"/>
+        <result column="leader_id" property="leaderId"/>
+        <result column="start_date" property="startDate"/>
+        <result column="end_date" property="endDate"/>
+        <result column="status" property="status"/>
+        <result column="intro" property="intro"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="orgColumns">
+        id,
+        project_no,
+        project_name,
+        org_id,
+        leader_id,
+        start_date,
+        end_date,
+        status,
+        intro,
+        create_by,
+        create_time,
+        update_by,
+        update_time,
+        is_deleted
+    </sql>
+
+    <sql id="orgQualifiedColumns">
+        t.id,
+        t.project_no,
+        t.project_name,
+        t.org_id,
+        t.leader_id,
+        t.start_date,
+        t.end_date,
+        t.status,
+        t.intro,
+        t.create_by,
+        t.create_time,
+        t.update_by,
+        t.update_time,
+        t.is_deleted
+    </sql>
+
+    <sql id="orgScope">
+        <where>
+            AND t.is_deleted = 0
+            <if test="orgIds != null">
+                <choose>
+                    <when test="orgIds.size() > 0">
+                        AND t.org_id IN
+                        <foreach collection="orgIds" item="allowedOrgId" open="(" separator="," close=")">#{allowedOrgId}</foreach>
+                    </when>
+                    <otherwise>AND 1 = 0</otherwise>
+                </choose>
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (t.project_name LIKE CONCAT('%', #{query.keyword}, '%') OR t.project_no LIKE CONCAT('%', #{query.keyword}, '%'))
+            </if>
+            <if test="query.orgId != null">AND t.org_id = #{query.orgId}</if>
+            <if test="query.status != null and query.status != ''">AND t.status = #{query.status}</if>
+            <if test="query.createdOn != null">
+                AND t.create_time &gt;= #{query.createdStart,jdbcType=DATE}
+                AND t.create_time &lt; #{query.createdEnd,jdbcType=DATE}
+            </if>
+        </where>
+    </sql>
+
+    <select id="orgPage" resultMap="orgRow">
+        SELECT <include refid="orgQualifiedColumns"/>
+        FROM org_project t<include refid="orgScope"/>
+        ORDER BY t.create_time DESC, t.id DESC
+        LIMIT #{query.offset}, #{query.pageSize}
+    </select>
+
+    <select id="orgCount" resultType="long">
+        SELECT COUNT(t.id)
+        FROM org_project t<include refid="orgScope"/>
+    </select>
+
+    <select id="orgFind" resultMap="orgRow">
+        SELECT <include refid="orgColumns"/>
+        FROM org_project
+        WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="orgLock" resultMap="orgRow">
+        SELECT <include refid="orgColumns"/>
+        FROM org_project
+        WHERE id = #{id} AND is_deleted = 0 FOR UPDATE
+    </select>
+
+    <insert id="orgInsert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO org_project (
+            project_no,
+            project_name,
+            org_id,
+            leader_id,
+            start_date,
+            end_date,
+            status,
+            intro,
+            create_by,
+            update_by
+        ) VALUES (
+            #{projectNo},
+            #{projectName},
+            #{orgId},
+            #{leaderId},
+            #{startDate,jdbcType=DATE},
+            #{endDate,jdbcType=DATE},
+            #{status},
+            #{intro},
+            #{createBy},
+            #{updateBy}
+        )
+    </insert>
+
+    <update id="orgUpdate">
+        UPDATE org_project
+        SET project_no = #{projectNo},
+            project_name = #{projectName},
+            leader_id = #{leaderId},
+            start_date = #{startDate,jdbcType=DATE},
+            end_date = #{endDate,jdbcType=DATE},
+            status = #{status},
+            intro = #{intro},
+            update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="orgRemove">
+        UPDATE org_project
+        SET is_deleted = 1, update_by = #{operatorId}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <select id="orgCountByOrg" resultType="long">
+        SELECT COUNT(id) FROM org_project WHERE org_id = #{orgId} AND is_deleted = 0
+    </select>
+
+    <select id="orgCountLeader" resultType="long">
+        SELECT COUNT(id) FROM org_project WHERE org_id = #{orgId} AND leader_id = #{userId} AND is_deleted = 0 AND status != 'CLOSED'
+    </select>
+</mapper>
