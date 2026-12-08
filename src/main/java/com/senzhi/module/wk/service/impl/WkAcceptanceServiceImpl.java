@@ -23,6 +23,7 @@ import com.senzhi.module.wk.port.NotificationPort;
 import com.senzhi.module.wk.query.WkAcceptQuery;
 import com.senzhi.module.wk.service.WkAcceptanceService;
 import com.senzhi.module.wk.support.NameResolver;
+import com.senzhi.module.wk.support.WkPermissionSupport;
 import com.senzhi.module.wk.util.WkConstants;
 import com.senzhi.module.wk.util.WkErrorCode;
 import com.senzhi.module.wk.vo.WkAcceptanceVO;
@@ -54,6 +55,9 @@ public class WkAcceptanceServiceImpl implements WkAcceptanceService {
 
     @Autowired
     private NameResolver nameResolver;
+
+    @Autowired
+    private WkPermissionSupport permission;
 
     @Override
     public PageResult<WkAcceptanceVO> page(WkAcceptQuery query) {
@@ -95,6 +99,7 @@ public class WkAcceptanceServiceImpl implements WkAcceptanceService {
         if (task == null) {
             throw new BusinessException(WkErrorCode.TASK_NOT_FOUND, "任务不存在");
         }
+        permission.checkTaskExecutor(task, operatorId, "提交验收");
         if (!WkConstants.TASK_RUNNING.equals(task.getStatus())
                 && !WkConstants.TASK_NEED_FIX.equals(task.getStatus())) {
             throw new BusinessException(WkErrorCode.TASK_STATUS_NOT_ALLOWED, "只有进行中或需补正的任务可以提交验收");
@@ -129,9 +134,9 @@ public class WkAcceptanceServiceImpl implements WkAcceptanceService {
         acceptance.setCreateBy(operatorId);
         acceptanceMapper.insertAcceptance(acceptance);
 
-        taskMapper.updateStatus(taskId, WkConstants.TASK_WAIT_CHECK, operatorId);
+        checkUpdated(taskMapper.updateStatus(taskId, WkConstants.TASK_WAIT_CHECK, operatorId, task.getVersion()));
         if (task.getLeaderId() != null) {
-            notificationPort.push(task.getLeaderId(), "WK_ACCEPT", acceptance.getId(),
+            notificationPort.push(task.getLeaderId(), WkConstants.NOTIFY_TASK_CHECK, acceptance.getId(),
                     "任务「" + task.getTaskName() + "」已提交验收，第 " + (maxRound + 1) + " 轮");
         }
         return acceptance.getId();
@@ -143,6 +148,8 @@ public class WkAcceptanceServiceImpl implements WkAcceptanceService {
         if (acceptance == null) {
             throw new BusinessException(WkErrorCode.ACCEPT_NOT_FOUND, "验收记录不存在");
         }
+        WkTask task = taskMapper.selectById(acceptance.getTaskId());
+        permission.checkTaskManager(task, operatorId, "验收任务");
         if (acceptance.getCheckResult() != null) {
             throw new BusinessException(ErrorCode.REPEAT_SUBMIT, "该轮验收已给出结论");
         }
@@ -155,18 +162,17 @@ public class WkAcceptanceServiceImpl implements WkAcceptanceService {
         }
         acceptanceMapper.updateCheck(id, operatorId, checkResult, opinion);
 
-        WkTask task = taskMapper.selectById(acceptance.getTaskId());
         if (task == null) {
             return;
         }
         String nextStatus = WkConstants.CHECK_PASS.equals(checkResult)
                 ? WkConstants.TASK_COMPLETED : WkConstants.TASK_NEED_FIX;
-        taskMapper.updateStatus(task.getId(), nextStatus, operatorId);
+        checkUpdated(taskMapper.updateStatus(task.getId(), nextStatus, operatorId, task.getVersion()));
         if (task.getExecutorId() != null) {
             String text = WkConstants.CHECK_PASS.equals(checkResult)
                     ? "任务「" + task.getTaskName() + "」验收通过"
                     : "任务「" + task.getTaskName() + "」验收不通过：" + opinion;
-            notificationPort.push(task.getExecutorId(), "WK_ACCEPT", id, text);
+            notificationPort.push(task.getExecutorId(), WkConstants.NOTIFY_TASK_CHECK, id, text);
         }
     }
 
@@ -177,6 +183,7 @@ public class WkAcceptanceServiceImpl implements WkAcceptanceService {
             throw new BusinessException(WkErrorCode.ACCEPT_NOT_FOUND, "验收记录不存在");
         }
         WkTask task = taskMapper.selectById(acceptance.getTaskId());
+        permission.checkTaskManager(task, operatorId, "删除验收记录");
         if (task != null && WkConstants.TASK_COMPLETED.equals(task.getStatus())) {
             throw new BusinessException(WkErrorCode.TASK_STATUS_NOT_ALLOWED, "已完成任务的验收记录不能删除");
         }
@@ -195,7 +202,7 @@ public class WkAcceptanceServiceImpl implements WkAcceptanceService {
                 } catch (BusinessException e) {
                     Map<String, Object> item = new HashMap<String, Object>();
                     item.put("id", id);
-                    item.put("msg", e.getMessage());
+                    item.put("reason", e.getMessage());
                     fail.add(item);
                 }
             }
@@ -205,6 +212,13 @@ public class WkAcceptanceServiceImpl implements WkAcceptanceService {
         result.put("failCount", Integer.valueOf(fail.size()));
         result.put("failList", fail);
         return result;
+    }
+
+    /** 乐观锁统一判定：影响 0 行即版本已被他人改动。 */
+    private void checkUpdated(int rows) {
+        if (rows == 0) {
+            throw new BusinessException(WkErrorCode.VERSION_CONFLICT, "任务已变更，请刷新后重试");
+        }
     }
 
     private void enrich(List<WkAcceptanceVO> list) {

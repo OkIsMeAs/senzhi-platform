@@ -73,6 +73,12 @@ public final class WkConstants {
     /** 自定义圆 */
     public static final String SCOPE_CIRCLE = "CIRCLE";
 
+    /* ---------------- 通知业务类型（表9 固定枚举，禁止自造） ---------------- */
+    /** 任务分派、发布、拒收、计划调整 */
+    public static final String NOTIFY_TASK_ASSIGN = "TASK_ASSIGN";
+    /** 验收提交与验收结论 */
+    public static final String NOTIFY_TASK_CHECK = "TASK_CHECK";
+
     /* ---------------- 业务规则阈值 ---------------- */
     /** 到达半径下限（米） */
     public static final int RADIUS_MIN = 30;

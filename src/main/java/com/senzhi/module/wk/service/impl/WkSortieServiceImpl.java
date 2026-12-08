@@ -18,6 +18,7 @@ import com.senzhi.module.wk.pojo.WkTask;
 import com.senzhi.module.wk.query.WkSortieQuery;
 import com.senzhi.module.wk.service.WkSortieService;
 import com.senzhi.module.wk.support.NameResolver;
+import com.senzhi.module.wk.support.WkPermissionSupport;
 import com.senzhi.module.wk.util.WkConstants;
 import com.senzhi.module.wk.util.WkErrorCode;
 import com.senzhi.module.wk.vo.WkSortieVO;
@@ -37,6 +38,9 @@ public class WkSortieServiceImpl implements WkSortieService {
 
     @Autowired
     private NameResolver nameResolver;
+
+    @Autowired
+    private WkPermissionSupport permission;
 
     @Override
     public PageResult<WkSortieVO> page(WkSortieQuery query) {
@@ -81,6 +85,7 @@ public class WkSortieServiceImpl implements WkSortieService {
         if (task == null) {
             throw new BusinessException(WkErrorCode.TASK_NOT_FOUND, "任务不存在");
         }
+        permission.checkTaskExecutor(task, operatorId, "登记无人机架次");
         if (WkConstants.TASK_COMPLETED.equals(task.getStatus())
                 || WkConstants.TASK_CANCELLED.equals(task.getStatus())) {
             throw new BusinessException(WkErrorCode.TASK_STATUS_NOT_ALLOWED, "已完成或已取消的任务不能登记架次");
@@ -118,6 +123,8 @@ public class WkSortieServiceImpl implements WkSortieService {
         if (sortie == null) {
             throw new BusinessException(WkErrorCode.SORTIE_NOT_FOUND, "架次不存在");
         }
+        WkTask task = taskMapper.selectById(sortie.getTaskId());
+        permission.checkTaskExecutor(task, operatorId, "变更架次状态");
         if (!WkConstants.SORTIE_PLANNED.equals(status)
                 && !WkConstants.SORTIE_DONE.equals(status)
                 && !WkConstants.SORTIE_CANCELLED.equals(status)) {
@@ -133,6 +140,7 @@ public class WkSortieServiceImpl implements WkSortieService {
             throw new BusinessException(WkErrorCode.SORTIE_NOT_FOUND, "架次不存在");
         }
         WkTask task = taskMapper.selectById(sortie.getTaskId());
+        permission.checkTaskExecutor(task, operatorId, "删除架次");
         if (task != null && WkConstants.TASK_COMPLETED.equals(task.getStatus())) {
             throw new BusinessException(WkErrorCode.TASK_STATUS_NOT_ALLOWED, "已完成任务的架次不能删除");
         }
@@ -151,7 +159,7 @@ public class WkSortieServiceImpl implements WkSortieService {
                 } catch (BusinessException e) {
                     Map<String, Object> item = new HashMap<String, Object>();
                     item.put("id", id);
-                    item.put("msg", e.getMessage());
+                    item.put("reason", e.getMessage());
                     fail.add(item);
                 }
             }

@@ -19,6 +19,7 @@ import com.senzhi.module.obs.service.ObservationService;
 import com.senzhi.module.obs.util.ObsConstants;
 import com.senzhi.module.obs.vo.ObsObservationVO;
 import com.senzhi.module.wk.support.NameResolver;
+import com.senzhi.module.wk.support.WkPermissionSupport;
 import com.senzhi.module.wk.util.GeoMath;
 import com.senzhi.module.wk.util.WkErrorCode;
 
@@ -35,6 +36,9 @@ public class ObservationServiceImpl implements ObservationService {
 
     @Autowired
     private NameResolver nameResolver;
+
+    @Autowired
+    private WkPermissionSupport permission;
 
     /* ---------------- 本模块 CRUD ---------------- */
 
@@ -66,6 +70,8 @@ public class ObservationServiceImpl implements ObservationService {
     public Long save(ObsObservation observation, Long operatorId) {
         checkObservation(observation);
         if (observation.getId() == null) {
+            permission.require(permission.isManager(operatorId)
+                    || operatorId.equals(observation.getObserverId()), "新增观察记录");
             prepare(observation, ObsConstants.SOURCE_FIELD);
             observation.setStatus(ObsConstants.STATUS_DRAFT);
             observation.setCreateBy(operatorId);
@@ -73,6 +79,7 @@ public class ObservationServiceImpl implements ObservationService {
             return observation.getId();
         }
         ObsObservation existing = mustGet(observation.getId());
+        permission.checkObservationWrite(existing, operatorId, "修改观察记录");
         if (!ObsConstants.STATUS_DRAFT.equals(existing.getStatus())
                 && !ObsConstants.STATUS_NEED_FIX.equals(existing.getStatus())) {
             throw new BusinessException(WkErrorCode.OBS_STATUS_NOT_ALLOWED, "只有草稿或需补正的记录可以修改");
@@ -85,6 +92,7 @@ public class ObservationServiceImpl implements ObservationService {
     @Override
     public void submit(Long id, Long operatorId) {
         ObsObservation existing = mustGet(id);
+        permission.checkObservationWrite(existing, operatorId, "提交观察记录");
         if (!ObsConstants.STATUS_DRAFT.equals(existing.getStatus())
                 && !ObsConstants.STATUS_NEED_FIX.equals(existing.getStatus())) {
             throw new BusinessException(WkErrorCode.OBS_STATUS_NOT_ALLOWED, "只有草稿或需补正的记录可以提交");
@@ -95,6 +103,7 @@ public class ObservationServiceImpl implements ObservationService {
     @Override
     public void updateStatus(Long id, String status, Long operatorId) {
         ObsObservation existing = mustGet(id);
+        permission.require(permission.isManager(operatorId), "审核观察记录");
         if (!ObsConstants.STATUS_NEED_FIX.equals(status) && !ObsConstants.STATUS_APPROVED.equals(status)) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "状态只能转为需补正或已通过");
         }
@@ -107,6 +116,7 @@ public class ObservationServiceImpl implements ObservationService {
     @Override
     public void remove(Long id, Long operatorId) {
         ObsObservation existing = mustGet(id);
+        permission.checkObservationWrite(existing, operatorId, "删除观察记录");
         if (ObsConstants.STATUS_APPROVED.equals(existing.getStatus())) {
             throw new BusinessException(WkErrorCode.OBS_STATUS_NOT_ALLOWED, "已通过的观察记录不能删除");
         }
@@ -125,7 +135,7 @@ public class ObservationServiceImpl implements ObservationService {
                 } catch (BusinessException e) {
                     Map<String, Object> item = new HashMap<String, Object>();
                     item.put("id", id);
-                    item.put("msg", e.getMessage());
+                    item.put("reason", e.getMessage());
                     fail.add(item);
                 }
             }
@@ -146,7 +156,8 @@ public class ObservationServiceImpl implements ObservationService {
 
     @Override
     public void updateMediaCount(Long id, Integer mediaCount, Long operatorId) {
-        mustGet(id);
+        ObsObservation existing = mustGet(id);
+        permission.checkObservationWrite(existing, operatorId, "更新媒体附件数");
         observationMapper.updateMediaCount(id, mediaCount == null ? Integer.valueOf(0) : mediaCount, operatorId);
     }
 

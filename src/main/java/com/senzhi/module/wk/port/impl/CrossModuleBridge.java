@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import com.senzhi.module.wk.port.GeoPort;
 import com.senzhi.module.wk.port.NotificationPort;
 import com.senzhi.module.wk.port.OrgPort;
+import com.senzhi.module.wk.port.PermissionPort;
 import com.senzhi.module.wk.port.SamplePort;
 import com.senzhi.module.wk.port.SpeciesPort;
 
@@ -29,7 +30,8 @@ import com.senzhi.module.wk.port.SpeciesPort;
  * 模块：wk　作者：M9　日期：2026-12-08
  */
 @Component("crossModuleBridge")
-public class CrossModuleBridge implements GeoPort, OrgPort, NotificationPort, SpeciesPort, SamplePort {
+public class CrossModuleBridge implements GeoPort, OrgPort, NotificationPort, SpeciesPort, SamplePort,
+        PermissionPort {
 
     private static final Logger LOG = Logger.getLogger(CrossModuleBridge.class);
 
@@ -159,6 +161,27 @@ public class CrossModuleBridge implements GeoPort, OrgPort, NotificationPort, Sp
         }
         Object list = invoke(service, "listByTask", new Object[]{taskId});
         return list instanceof Collection ? ((Collection<?>) list).size() : 0;
+    }
+
+    /* ---------------- PermissionPort ---------------- */
+
+    @Override
+    public List<String> roleCodes(Long userId) {
+        Object service = bean("userRoleService", "userRoleServiceImpl");
+        if (service == null || userId == null) {
+            return null;
+        }
+        Object result = invoke(service, "listRoleCodes", new Object[]{userId});
+        if (!(result instanceof Collection)) {
+            return null;
+        }
+        List<String> codes = new ArrayList<String>();
+        for (Object item : (Collection<?>) result) {
+            if (item instanceof String) {
+                codes.add((String) item);
+            }
+        }
+        return codes;
     }
 
     /* ---------------- 反射工具 ---------------- */

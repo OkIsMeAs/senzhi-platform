@@ -15,6 +15,7 @@ import com.senzhi.module.wk.mapper.WkTaskMapper;
 import com.senzhi.module.wk.pojo.WkPlanPoint;
 import com.senzhi.module.wk.pojo.WkTask;
 import com.senzhi.module.wk.service.WkPlanPointService;
+import com.senzhi.module.wk.support.WkPermissionSupport;
 import com.senzhi.module.wk.util.GeoMath;
 import com.senzhi.module.wk.util.WkConstants;
 import com.senzhi.module.wk.util.WkErrorCode;
@@ -32,6 +33,9 @@ public class WkPlanPointServiceImpl implements WkPlanPointService {
 
     @Autowired
     private WkTaskMapper taskMapper;
+
+    @Autowired
+    private WkPermissionSupport permission;
 
     @Override
     public List<WkPlanPointVO> listByTask(Long taskId, Integer version) {
@@ -67,6 +71,7 @@ public class WkPlanPointServiceImpl implements WkPlanPointService {
     @Override
     public Long savePoint(WkPlanPoint point, Long operatorId) {
         WkTask task = mustGetDraftTask(point == null ? null : point.getTaskId());
+        permission.checkTaskManager(task, operatorId, "维护计划点");
         checkPoint(point);
         if (point.getId() == null) {
             WkPlanPoint exists = pointMapper.selectByNo(task.getId(), task.getVersion(), point.getPointNo());
@@ -89,6 +94,7 @@ public class WkPlanPointServiceImpl implements WkPlanPointService {
     @Override
     public void savePoints(Long taskId, Integer version, List<WkPlanPoint> points, Long operatorId) {
         WkTask task = mustGetDraftTask(taskId);
+        permission.checkTaskManager(task, operatorId, "维护计划点");
         if (points == null || points.isEmpty()) {
             throw new BusinessException(WkErrorCode.TASK_POINT_REQUIRED, "至少需要一个计划点");
         }
@@ -121,7 +127,8 @@ public class WkPlanPointServiceImpl implements WkPlanPointService {
         if (point == null) {
             throw new BusinessException(WkErrorCode.POINT_NOT_FOUND, "计划点不存在");
         }
-        mustGetDraftTask(point.getTaskId());
+        WkTask task = mustGetDraftTask(point.getTaskId());
+        permission.checkTaskManager(task, operatorId, "删除计划点");
         pointMapper.logicDelete(id, operatorId);
     }
 
@@ -137,7 +144,7 @@ public class WkPlanPointServiceImpl implements WkPlanPointService {
                 } catch (BusinessException e) {
                     Map<String, Object> item = new HashMap<String, Object>();
                     item.put("id", id);
-                    item.put("msg", e.getMessage());
+                    item.put("reason", e.getMessage());
                     fail.add(item);
                 }
             }

@@ -44,14 +44,17 @@ public interface WkTaskMapper {
 
     int updateTask(WkTask task);
 
-    int updateStatus(@Param("id") Long id, @Param("status") String status, @Param("updateBy") Long updateBy);
+    /** 状态流转，带 version 乐观锁；影响 0 行表示版本已变更。 */
+    int updateStatus(@Param("id") Long id, @Param("status") String status,
+                     @Param("updateBy") Long updateBy, @Param("version") Integer version);
 
+    /** 分派执行人，带 version 乐观锁。 */
     int updateExecutor(@Param("id") Long id, @Param("executorId") Long executorId,
-                       @Param("updateBy") Long updateBy);
+                       @Param("updateBy") Long updateBy, @Param("version") Integer version);
 
-    /** 发布时写入范围快照，之后不再改写。 */
+    /** 发布时写入范围快照，之后不再改写，带 version 乐观锁。 */
     int updateScope(@Param("id") Long id, @Param("scopeJson") String scopeJson,
-                    @Param("updateBy") Long updateBy);
+                    @Param("updateBy") Long updateBy, @Param("version") Integer version);
 
     /** 调整计划时递增版本号，带原版本号做乐观锁。 */
     int updateVersion(@Param("id") Long id, @Param("oldVersion") Integer oldVersion,

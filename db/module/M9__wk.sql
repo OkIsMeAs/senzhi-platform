@@ -8,6 +8,171 @@
 SET NAMES utf8mb4;
 USE senzhi;
 
+-- 说明：以下 6 张表的 DROP/CREATE 语句从 db/V1.0__schema.sql 原样复制，字段顺序、注释与索引逐字一致，供组长合并时做差异比对。
+DROP TABLE IF EXISTS `wk_task`;
+CREATE TABLE `wk_task` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `task_no` VARCHAR(32) NOT NULL COMMENT '任务编号，唯一，平台内不允许重复',
+  `task_name` VARCHAR(100) NOT NULL COMMENT '任务名称',
+  `project_id` BIGINT UNSIGNED NULL COMMENT '所属项目',
+  `workarea_id` BIGINT UNSIGNED NOT NULL COMMENT '作业区',
+  `partition_id` BIGINT UNSIGNED NULL COMMENT '分区，须位于作业区内',
+  `exec_type` VARCHAR(20) NOT NULL COMMENT 'GROUND 地面走查、UAV 无人机巡查',
+  `target_species_id` BIGINT UNSIGNED NULL COMMENT '目标物种',
+  `priority` VARCHAR(20) NOT NULL COMMENT 'HIGH 高、MEDIUM 中、LOW 低',
+  `start_time` DATETIME NOT NULL COMMENT '计划开始时间',
+  `end_time` DATETIME NOT NULL COMMENT '计划结束时间，须晚于开始时间',
+  `leader_id` BIGINT UNSIGNED NOT NULL COMMENT '任务负责人',
+  `executor_id` BIGINT UNSIGNED NULL COMMENT '执行人，发布前必须分派',
+  `scope_json` TEXT NOT NULL COMMENT '发布时的范围快照，不改写',
+  `version` INT NOT NULL DEFAULT 1 COMMENT '计划版本号，默认 1，调整计划时递增',
+  `material_require` VARCHAR(500) NULL COMMENT '成果材料要求',
+  `status` VARCHAR(20) NOT NULL COMMENT 'DRAFT、PENDING_ACCEPT、WAIT_START、RUNNING、WAIT_CHECK、NEED_FIX、COMPLETED、CANCELLED、REJECTED',
+  `create_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` BIGINT UNSIGNED NULL COMMENT '最后修改人',
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最后修改时间',
+  `is_deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除，0 未删除、1 已删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_task_no` (`task_no`),
+  KEY `idx_workarea` (`workarea_id`),
+  KEY `idx_executor_status` (`executor_id`, `status`),
+  KEY `idx_status_time` (`status`, `start_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='野外任务';
+
+DROP TABLE IF EXISTS `wk_plan_point`;
+CREATE TABLE `wk_plan_point` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `task_id` BIGINT UNSIGNED NOT NULL COMMENT '所属任务，唯一约束 (task_id, version, point_no)',
+  `version` INT NOT NULL DEFAULT 1 COMMENT '计划版本号，默认 1',
+  `point_no` VARCHAR(32) NOT NULL COMMENT '点位编号，如 P-01',
+  `point_name` VARCHAR(100) NULL COMMENT '点位名称',
+  `longitude` DECIMAL(10,6) NOT NULL COMMENT '经度',
+  `latitude` DECIMAL(9,6) NOT NULL COMMENT '纬度',
+  `coord_system` VARCHAR(10) NOT NULL DEFAULT 'WGS84' COMMENT '坐标系，默认 WGS84',
+  `radius_m` INT NOT NULL COMMENT '到达半径 30—300 米',
+  `photo_min` TINYINT NOT NULL DEFAULT 0 COMMENT '最少照片数 0—20，默认 0',
+  `photo_max` TINYINT NOT NULL DEFAULT 20 COMMENT '最多照片数 0—20，默认 20',
+  `sort_no` INT NOT NULL DEFAULT 0 COMMENT '执行顺序，默认 0',
+  `status` VARCHAR(20) NOT NULL COMMENT 'PENDING 未到达、REACHED 已到达、MISSED 未完成',
+  `create_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` BIGINT UNSIGNED NULL COMMENT '最后修改人',
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最后修改时间',
+  `is_deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除，0 未删除、1 已删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_task_ver_no` (`task_id`, `version`, `point_no`),
+  KEY `idx_task` (`task_id`, `version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='计划点';
+
+DROP TABLE IF EXISTS `wk_point_record`;
+CREATE TABLE `wk_point_record` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `task_id` BIGINT UNSIGNED NOT NULL COMMENT '任务',
+  `point_id` BIGINT UNSIGNED NOT NULL COMMENT '计划点',
+  `executor_id` BIGINT UNSIGNED NOT NULL COMMENT '执行人',
+  `record_type` VARCHAR(20) NOT NULL COMMENT 'GPS 实测、MANUAL 人工补位',
+  `longitude` DECIMAL(10,6) NOT NULL COMMENT '实测经度',
+  `latitude` DECIMAL(9,6) NOT NULL COMMENT '实测纬度',
+  `distance_m` DECIMAL(10,2) NULL COMMENT '与计划点距离，服务端计算',
+  `photo_count` TINYINT NOT NULL DEFAULT 0 COMMENT '本次上传照片数，默认 0',
+  `arrive_flag` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否判定到达，默认 0',
+  `manual_reason` VARCHAR(255) NULL COMMENT '人工补位原因，补位时必填',
+  `device_info` VARCHAR(200) NULL COMMENT '设备与定位精度信息',
+  `record_time` DATETIME NOT NULL COMMENT '记录时间',
+  `create_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  KEY `idx_task_point` (`task_id`, `point_id`),
+  KEY `idx_executor` (`executor_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='点位执行记录';
+
+DROP TABLE IF EXISTS `wk_sortie`;
+CREATE TABLE `wk_sortie` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `task_id` BIGINT UNSIGNED NOT NULL COMMENT '任务，唯一约束 (task_id, sortie_no)',
+  `sortie_no` VARCHAR(32) NOT NULL COMMENT '架次号，如 S-01',
+  `drone_no` VARCHAR(50) NOT NULL COMMENT '无人机编号',
+  `pilot_id` BIGINT UNSIGNED NOT NULL COMMENT '飞手',
+  `takeoff_time` DATETIME NOT NULL COMMENT '起飞时间',
+  `landing_time` DATETIME NULL COMMENT '降落时间',
+  `duration_min` INT NULL COMMENT '架次时长分钟',
+  `photo_count` INT NOT NULL DEFAULT 0 COMMENT '照片数，默认 0',
+  `coverage_desc` VARCHAR(255) NULL COMMENT '覆盖范围说明',
+  `status` VARCHAR(20) NOT NULL COMMENT 'PLANNED 已计划、DONE 已完成、CANCELLED 已取消',
+  `create_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` BIGINT UNSIGNED NULL COMMENT '最后修改人',
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最后修改时间',
+  `is_deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除，0 未删除、1 已删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_task_sortie` (`task_id`, `sortie_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='无人机架次';
+
+DROP TABLE IF EXISTS `wk_acceptance`;
+CREATE TABLE `wk_acceptance` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `task_id` BIGINT UNSIGNED NOT NULL COMMENT '任务，唯一约束 (task_id, round_no)',
+  `round_no` TINYINT NOT NULL DEFAULT 1 COMMENT '验收轮次，从 1 起，补正后递增',
+  `submitter_id` BIGINT UNSIGNED NOT NULL COMMENT '提交人',
+  `submit_time` DATETIME NOT NULL COMMENT '提交时间',
+  `checker_id` BIGINT UNSIGNED NULL COMMENT '验收人',
+  `check_time` DATETIME NULL COMMENT '验收时间',
+  `check_result` VARCHAR(20) NULL COMMENT 'PASS 通过、FAIL 不通过',
+  `check_opinion` VARCHAR(500) NULL COMMENT '验收意见，不通过须写明原因',
+  `point_total` TINYINT NOT NULL DEFAULT 0 COMMENT '计划点总数，默认 0',
+  `point_done` TINYINT NOT NULL DEFAULT 0 COMMENT '完成点位数，默认 0',
+  `photo_total` INT NOT NULL DEFAULT 0 COMMENT '成果照片总数，默认 0',
+  `exception_desc` VARCHAR(500) NULL COMMENT '例外情况说明',
+  `create_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` BIGINT UNSIGNED NULL COMMENT '最后修改人',
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最后修改时间',
+  `is_deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除，0 未删除、1 已删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_task_round` (`task_id`, `round_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='成果验收';
+
+DROP TABLE IF EXISTS `obs_observation`;
+CREATE TABLE `obs_observation` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `obs_no` VARCHAR(32) NOT NULL COMMENT '观察编号，唯一，如 OB-0001',
+  `observer_id` BIGINT UNSIGNED NOT NULL COMMENT '记录人',
+  `org_id` BIGINT UNSIGNED NULL COMMENT '所属单位',
+  `task_id` BIGINT UNSIGNED NULL COMMENT '来源任务，非任务采集为空',
+  `point_id` BIGINT UNSIGNED NULL COMMENT '来源计划点',
+  `workarea_id` BIGINT UNSIGNED NULL COMMENT '作业区',
+  `partition_id` BIGINT UNSIGNED NULL COMMENT '分区',
+  `species_id` BIGINT UNSIGNED NULL COMMENT '物种，待鉴定时为空',
+  `species_name` VARCHAR(100) NULL COMMENT '暂定名或识别结论快照',
+  `observe_time` DATETIME NOT NULL COMMENT '观察时间',
+  `longitude` DECIMAL(10,6) NOT NULL COMMENT '经度',
+  `latitude` DECIMAL(9,6) NOT NULL COMMENT '纬度',
+  `coord_system` VARCHAR(10) NOT NULL DEFAULT 'WGS84' COMMENT '坐标系，默认 WGS84',
+  `habitat` VARCHAR(200) NULL COMMENT '生境描述',
+  `quantity` INT NOT NULL DEFAULT 0 COMMENT '数量，默认 0',
+  `behavior` VARCHAR(100) NULL COMMENT '行为描述',
+  `remark` VARCHAR(500) NULL COMMENT '备注',
+  `source_type` VARCHAR(20) NOT NULL COMMENT 'FIELD 现场采集、IDENTIFY 识图转存、AUDIO 声音转存',
+  `source_id` BIGINT UNSIGNED NULL COMMENT '来源任务、识别结果或样本主键',
+  `media_count` TINYINT NOT NULL DEFAULT 0 COMMENT '媒体附件数，默认 0',
+  `identify_status` VARCHAR(20) NOT NULL COMMENT 'PENDING 待鉴定、IDENTIFIED 已鉴定',
+  `verify_id` BIGINT UNSIGNED NULL COMMENT '最新复核记录，指向 ver_verification.id',
+  `is_public` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否公开，默认 0',
+  `status` VARCHAR(20) NOT NULL COMMENT 'DRAFT 草稿、SUBMITTED 已提交、NEED_FIX 需补正、APPROVED 已通过',
+  `create_by` BIGINT UNSIGNED NULL COMMENT '创建人',
+  `create_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` BIGINT UNSIGNED NULL COMMENT '最后修改人',
+  `update_time` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '最后修改时间',
+  `is_deleted` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '逻辑删除，0 未删除、1 已删除',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_obs_no` (`obs_no`),
+  KEY `idx_task` (`task_id`),
+  KEY `idx_observer` (`observer_id`, `observe_time`),
+  KEY `idx_species` (`species_id`),
+  KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='观察记录';
+
 DELETE FROM obs_observation;
 DELETE FROM wk_acceptance;
 DELETE FROM wk_sortie;

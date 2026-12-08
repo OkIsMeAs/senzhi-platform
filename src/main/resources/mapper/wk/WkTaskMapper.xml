@@ -204,22 +204,23 @@
             <if test="materialRequire != null">material_require = #{materialRequire},</if>
             update_by = #{updateBy},
         </set>
-        WHERE id = #{id} AND is_deleted = 0
+        WHERE id = #{id} AND is_deleted = 0 AND version = #{version}
     </update>
 
+    <!-- 乐观锁：四条任务写语句一律带 version 条件，影响 0 行由 Java 侧抛 VERSION_CONFLICT -->
     <update id="updateStatus">
         UPDATE wk_task SET status = #{status}, update_by = #{updateBy}
-        WHERE id = #{id} AND is_deleted = 0
+        WHERE id = #{id} AND is_deleted = 0 AND version = #{version}
     </update>
 
     <update id="updateExecutor">
         UPDATE wk_task SET executor_id = #{executorId}, update_by = #{updateBy}
-        WHERE id = #{id} AND is_deleted = 0
+        WHERE id = #{id} AND is_deleted = 0 AND version = #{version}
     </update>
 
     <update id="updateScope">
         UPDATE wk_task SET scope_json = #{scopeJson}, update_by = #{updateBy}
-        WHERE id = #{id} AND is_deleted = 0
+        WHERE id = #{id} AND is_deleted = 0 AND version = #{version}
     </update>
 
     <update id="updateVersion">

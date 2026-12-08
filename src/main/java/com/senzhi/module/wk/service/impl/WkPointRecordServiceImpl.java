@@ -25,6 +25,7 @@ import com.senzhi.module.wk.query.WkRecordQuery;
 import com.senzhi.module.wk.service.WkPointRecordService;
 import com.senzhi.module.wk.support.NameResolver;
 import com.senzhi.module.wk.support.ScopeSupport;
+import com.senzhi.module.wk.support.WkPermissionSupport;
 import com.senzhi.module.wk.util.GeoMath;
 import com.senzhi.module.wk.util.WkConstants;
 import com.senzhi.module.wk.util.WkErrorCode;
@@ -55,6 +56,9 @@ public class WkPointRecordServiceImpl implements WkPointRecordService {
 
     @Autowired
     private NameResolver nameResolver;
+
+    @Autowired
+    private WkPermissionSupport permission;
 
     @Override
     public PageResult<WkPointRecordVO> page(WkRecordQuery query) {
@@ -99,6 +103,7 @@ public class WkPointRecordServiceImpl implements WkPointRecordService {
         if (task == null) {
             throw new BusinessException(WkErrorCode.TASK_NOT_FOUND, "任务不存在");
         }
+        permission.checkTaskExecutor(task, operatorId, "提交现场记录");
         if (!WkConstants.TASK_RUNNING.equals(task.getStatus())
                 && !WkConstants.TASK_NEED_FIX.equals(task.getStatus())) {
             throw new BusinessException(WkErrorCode.TASK_STATUS_NOT_ALLOWED,
@@ -162,6 +167,8 @@ public class WkPointRecordServiceImpl implements WkPointRecordService {
         if (record == null) {
             throw new BusinessException(WkErrorCode.RECORD_NOT_FOUND, "点位执行记录不存在");
         }
+        WkTask task = taskMapper.selectById(record.getTaskId());
+        permission.checkTaskManager(task, operatorId, "批准人工补位");
         if (!WkConstants.RECORD_MANUAL.equals(record.getRecordType())) {
             throw new BusinessException(ErrorCode.STATUS_NOT_ALLOWED, "只有人工补位记录需要批准");
         }

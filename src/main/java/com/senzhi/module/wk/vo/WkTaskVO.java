@@ -31,6 +31,8 @@ public class WkTaskVO extends WkTask {
     private Integer photoTotal;
     /** 关联观察记录数 */
     private Integer observationCount;
+    /** 样本数，按 M4 SamplePort 口径去重统计，仅导出时填充 */
+    private Integer sampleCount;
     /** 状态中文名 */
     private String statusText;
     /** 执行方式中文名 */
@@ -118,6 +120,14 @@ public class WkTaskVO extends WkTask {
 
     public void setObservationCount(Integer observationCount) {
         this.observationCount = observationCount;
+    }
+
+    public Integer getSampleCount() {
+        return sampleCount;
+    }
+
+    public void setSampleCount(Integer sampleCount) {
+        this.sampleCount = sampleCount;
     }
 
     public String getStatusText() {

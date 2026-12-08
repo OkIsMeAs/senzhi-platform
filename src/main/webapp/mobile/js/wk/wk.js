@@ -1,64 +1,17 @@
 /**
  * 移动端野外作业脚本：任务列表与现场执行。
- * 请求统一走 window.sz.ajax（M1 公共脚本），未接入时退化为本文件的同名实现。
+ * 所有异步请求统一走 M1 公共封装 window.sz.ajax，本文件不自写 XMLHttpRequest。
  * 模块：wk　作者：M9　日期：2026-12-08
  */
 var wkMobile = (function () {
     var ctx = window.SZ_CTX || '';
 
     function ajax(options) {
-        if (window.sz && window.sz.ajax) {
-            window.sz.ajax(options);
+        if (!window.sz || !window.sz.ajax) {
+            msg('公共请求组件未加载，请刷新页面');
             return;
         }
-        var xhr = new XMLHttpRequest();
-        xhr.open((options.type || 'post').toUpperCase(), options.url, true);
-        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
-        xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded;charset=UTF-8');
-        xhr.onreadystatechange = function () {
-            if (xhr.readyState !== 4) {
-                return;
-            }
-            if (xhr.status === 401) {
-                location.href = ctx + '/sys/auth/login';
-                return;
-            }
-            var res;
-            try {
-                res = JSON.parse(xhr.responseText);
-            } catch (e) {
-                msg('请求失败');
-                return;
-            }
-            if (res.code === 0) {
-                if (options.success) {
-                    options.success(res.data, res);
-                }
-            } else {
-                msg(res.msg || '操作失败');
-                if (options.error) {
-                    options.error(res);
-                }
-            }
-        };
-        xhr.send(serialize(options.data || {}));
-    }
-
-    function serialize(data) {
-        var parts = [];
-        for (var key in data) {
-            if (Object.prototype.hasOwnProperty.call(data, key)) {
-                var value = data[key];
-                if (Object.prototype.toString.call(value) === '[object Array]') {
-                    for (var i = 0; i < value.length; i++) {
-                        parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(value[i]));
-                    }
-                } else if (value !== undefined && value !== null) {
-                    parts.push(encodeURIComponent(key) + '=' + encodeURIComponent(value));
-                }
-            }
-        }
-        return parts.join('&');
+        window.sz.ajax(options);
     }
 
     function msg(text) {

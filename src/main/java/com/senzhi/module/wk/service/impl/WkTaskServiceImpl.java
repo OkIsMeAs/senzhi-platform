@@ -19,10 +19,12 @@ import com.senzhi.module.wk.pojo.WkPlanPoint;
 import com.senzhi.module.wk.pojo.WkTask;
 import com.senzhi.module.wk.port.NotificationPort;
 import com.senzhi.module.wk.port.OrgPort;
+import com.senzhi.module.wk.port.SamplePort;
 import com.senzhi.module.wk.query.WkTaskQuery;
 import com.senzhi.module.wk.service.WkTaskService;
 import com.senzhi.module.wk.support.NameResolver;
 import com.senzhi.module.wk.support.ScopeSupport;
+import com.senzhi.module.wk.support.WkPermissionSupport;
 import com.senzhi.module.wk.util.WkConstants;
 import com.senzhi.module.wk.util.WkErrorCode;
 import com.senzhi.module.wk.vo.TaskScope;
@@ -55,6 +57,12 @@ public class WkTaskServiceImpl implements WkTaskService {
     @Autowired
     private NameResolver nameResolver;
 
+    @Autowired
+    private WkPermissionSupport permission;
+
+    @Autowired
+    private SamplePort samplePort;
+
     /* ---------------- 查询 ---------------- */
 
     @Override
@@ -84,6 +92,11 @@ public class WkTaskServiceImpl implements WkTaskService {
     public List<WkTaskVO> listForExport(WkTaskQuery query) {
         List<WkTaskVO> list = taskMapper.listForExport(query, WkConstants.EXPORT_LIMIT);
         enrich(list);
+        if (list != null) {
+            for (WkTaskVO task : list) {
+                task.setSampleCount(Integer.valueOf(samplePort.countByTask(task.getId())));
+            }
+        }
         return list;
     }
 
@@ -116,6 +129,7 @@ public class WkTaskServiceImpl implements WkTaskService {
     public Long save(WkTask task, TaskScope scope, Long operatorId) {
         checkTask(task);
         if (task.getId() == null) {
+            permission.require(permission.isManager(operatorId), "创建任务");
             WkTask exists = taskMapper.selectByTaskNo(task.getTaskNo());
             if (exists != null) {
                 throw new BusinessException(WkErrorCode.TASK_NO_EXISTS, "任务编号已存在：" + task.getTaskNo());
@@ -128,14 +142,17 @@ public class WkTaskServiceImpl implements WkTaskService {
             return task.getId();
         }
         WkTask existing = mustGet(task.getId());
+        permission.checkTaskManager(existing, operatorId, "修改任务");
         if (!WkConstants.TASK_DRAFT.equals(existing.getStatus())
                 && !WkConstants.TASK_REJECTED.equals(existing.getStatus())) {
             throw new BusinessException(WkErrorCode.TASK_STATUS_NOT_ALLOWED, "只有草稿或已拒收的任务可以修改");
         }
+        task.setVersion(existing.getVersion());
         task.setUpdateBy(operatorId);
-        taskMapper.updateTask(task);
+        checkUpdated(taskMapper.updateTask(task));
         if (scope != null) {
-            taskMapper.updateScope(task.getId(), ScopeSupport.toJson(scope), operatorId);
+            checkUpdated(taskMapper.updateScope(task.getId(), ScopeSupport.toJson(scope), operatorId,
+                    existing.getVersion()));
         }
         return task.getId();
     }
@@ -143,6 +160,7 @@ public class WkTaskServiceImpl implements WkTaskService {
     @Override
     public void publish(Long id, Long operatorId) {
         WkTask task = mustGet(id);
+        permission.checkTaskManager(task, operatorId, "发布任务");
         if (!WkConstants.TASK_DRAFT.equals(task.getStatus())
                 && !WkConstants.TASK_REJECTED.equals(task.getStatus())) {
             throw new BusinessException(WkErrorCode.TASK_STATUS_NOT_ALLOWED, "只有草稿或已拒收的任务可以发布");
@@ -156,14 +174,15 @@ public class WkTaskServiceImpl implements WkTaskService {
         }
         TaskScope scope = ScopeSupport.parse(task.getScopeJson());
         ScopeSupport.validate(scope);
-        taskMapper.updateStatus(id, WkConstants.TASK_PENDING_ACCEPT, operatorId);
-        notificationPort.push(task.getExecutorId(), "WK_TASK", id,
+        checkUpdated(taskMapper.updateStatus(id, WkConstants.TASK_PENDING_ACCEPT, operatorId, task.getVersion()));
+        notificationPort.push(task.getExecutorId(), WkConstants.NOTIFY_TASK_ASSIGN, id,
                 "任务「" + task.getTaskName() + "」已发布，请尽快接收");
     }
 
     @Override
     public void assign(Long id, Long executorId, Long operatorId) {
         WkTask task = mustGet(id);
+        permission.checkTaskManager(task, operatorId, "分派执行人");
         if (!WkConstants.TASK_DRAFT.equals(task.getStatus())
                 && !WkConstants.TASK_PENDING_ACCEPT.equals(task.getStatus())
                 && !WkConstants.TASK_REJECTED.equals(task.getStatus())) {
@@ -183,11 +202,11 @@ public class WkTaskServiceImpl implements WkTaskService {
         if (Boolean.FALSE.equals(member)) {
             throw new BusinessException(WkErrorCode.EXECUTOR_ORG_MISMATCH, "执行人不属于任务所属单位");
         }
-        taskMapper.updateExecutor(id, executorId, operatorId);
+        checkUpdated(taskMapper.updateExecutor(id, executorId, operatorId, task.getVersion()));
         if (WkConstants.TASK_REJECTED.equals(task.getStatus())) {
-            taskMapper.updateStatus(id, WkConstants.TASK_PENDING_ACCEPT, operatorId);
+            checkUpdated(taskMapper.updateStatus(id, WkConstants.TASK_PENDING_ACCEPT, operatorId, task.getVersion()));
         }
-        notificationPort.push(executorId, "WK_TASK", id,
+        notificationPort.push(executorId, WkConstants.NOTIFY_TASK_ASSIGN, id,
                 "任务「" + task.getTaskName() + "」已分派给你");
     }
 
@@ -196,6 +215,11 @@ public class WkTaskServiceImpl implements WkTaskService {
         WkTask task = mustGet(id);
         if (status == null) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "状态取值不合法");
+        }
+        if (WkConstants.TASK_CANCELLED.equals(status)) {
+            permission.checkTaskManager(task, operatorId, "取消任务");
+        } else {
+            permission.checkTaskExecutor(task, operatorId, "变更任务状态");
         }
         String current = task.getStatus();
         boolean allowed;
@@ -219,9 +243,9 @@ public class WkTaskServiceImpl implements WkTaskService {
                     "任务当前为" + WkConstants.taskStatusText(current) + "，不能转为"
                             + WkConstants.taskStatusText(status));
         }
-        taskMapper.updateStatus(id, status, operatorId);
+        checkUpdated(taskMapper.updateStatus(id, status, operatorId, task.getVersion()));
         if (WkConstants.TASK_REJECTED.equals(status) && task.getLeaderId() != null) {
-            notificationPort.push(task.getLeaderId(), "WK_TASK", id,
+            notificationPort.push(task.getLeaderId(), WkConstants.NOTIFY_TASK_ASSIGN, id,
                     "任务「" + task.getTaskName() + "」被拒收，请重新分派");
         }
     }
@@ -229,6 +253,7 @@ public class WkTaskServiceImpl implements WkTaskService {
     @Override
     public void savePlanVersion(Long id, Integer expectVersion, List<WkPlanPoint> points, Long operatorId) {
         WkTask task = mustGet(id);
+        permission.checkTaskManager(task, operatorId, "调整任务计划");
         if (WkConstants.TASK_COMPLETED.equals(task.getStatus())
                 || WkConstants.TASK_CANCELLED.equals(task.getStatus())) {
             throw new BusinessException(WkErrorCode.TASK_STATUS_NOT_ALLOWED, "已完成或已取消的任务不能调整计划");
@@ -256,7 +281,7 @@ public class WkTaskServiceImpl implements WkTaskService {
         }
         pointMapper.batchInsertPoints(points);
         if (task.getExecutorId() != null) {
-            notificationPort.push(task.getExecutorId(), "WK_TASK", id,
+            notificationPort.push(task.getExecutorId(), WkConstants.NOTIFY_TASK_ASSIGN, id,
                     "任务「" + task.getTaskName() + "」计划已调整为第 " + newVersion + " 版");
         }
     }
@@ -264,6 +289,7 @@ public class WkTaskServiceImpl implements WkTaskService {
     @Override
     public void remove(Long id, Long operatorId) {
         WkTask task = mustGet(id);
+        permission.checkTaskManager(task, operatorId, "删除任务");
         if (!WkConstants.TASK_DRAFT.equals(task.getStatus())
                 && !WkConstants.TASK_CANCELLED.equals(task.getStatus())
                 && !WkConstants.TASK_REJECTED.equals(task.getStatus())
@@ -285,7 +311,7 @@ public class WkTaskServiceImpl implements WkTaskService {
                 } catch (BusinessException e) {
                     Map<String, Object> item = new HashMap<String, Object>();
                     item.put("id", id);
-                    item.put("msg", e.getMessage());
+                    item.put("reason", e.getMessage());
                     fail.add(item);
                 }
             }
@@ -301,6 +327,13 @@ public class WkTaskServiceImpl implements WkTaskService {
             throw new BusinessException(WkErrorCode.TASK_NOT_FOUND, "任务不存在");
         }
         return task;
+    }
+
+    /** 乐观锁统一判定：影响 0 行即版本已被他人改动。 */
+    private void checkUpdated(int rows) {
+        if (rows == 0) {
+            throw new BusinessException(WkErrorCode.VERSION_CONFLICT, "任务已变更，请刷新后重试");
+        }
     }
 
     private void checkTask(WkTask task) {

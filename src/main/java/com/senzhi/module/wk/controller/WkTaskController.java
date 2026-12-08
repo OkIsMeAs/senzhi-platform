@@ -221,7 +221,7 @@ public class WkTaskController {
         PrintWriter writer = response.getWriter();
         writer.write('\uFEFF');
         writer.println("任务编号,任务名称,作业区,执行方式,优先级,计划开始,计划结束,负责人,执行人,"
-                + "状态,计划点总数,已到达,成果照片,观察记录,创建时间");
+                + "状态,计划点总数,已到达,成果照片,观察记录,样本数,创建时间");
         for (WkTaskVO task : list) {
             StringBuilder line = new StringBuilder();
             line.append(csv(task.getTaskNo())).append(',')
@@ -239,6 +239,7 @@ public class WkTaskController {
                 .append(csv(String.valueOf(task.getPointDone()))).append(',')
                 .append(csv(String.valueOf(task.getPhotoTotal()))).append(',')
                 .append(csv(String.valueOf(task.getObservationCount()))).append(',')
+                .append(csv(String.valueOf(task.getSampleCount()))).append(',')
                 .append(csv(WkDateUtil.format(task.getCreateTime())));
             writer.println(line.toString());
         }
