@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>现场执行 - 森知平台</title>
+    <link rel="stylesheet" href="../../css/wk/wk.css">
+</head>
+<body class="wk-mobile">
+<div class="wk-header" id="taskTitle">现场执行</div>
+
+<div class="wk-card">
+    <div class="wk-row"><span>任务信息</span><b id="taskMeta">加载中…</b></div>
+</div>
+
+<div class="wk-card">
+    <h4>点位核验</h4>
+    <select class="wk-select" id="pointId"></select>
+    <select class="wk-select" id="recordType" onchange="wkMobile.toggleManual()">
+        <option value="GPS">GPS 实测</option>
+        <option value="MANUAL">人工补位</option>
+    </select>
+    <input class="wk-input" id="longitude" placeholder="实测经度">
+    <input class="wk-input" id="latitude" placeholder="实测纬度">
+    <input class="wk-input" id="photoCount" type="number" value="0" placeholder="本次照片数">
+    <input class="wk-input" id="deviceInfo" placeholder="设备与定位精度">
+    <div id="manualBox" style="display:none">
+        <input class="wk-input" id="manualReason" placeholder="人工补位原因（必填）">
+        <div class="wk-row"><span>说明</span><b>补位记录需管理者批准后才算到达</b></div>
+    </div>
+    <button class="wk-btn secondary" onclick="wkMobile.locate()">GPS 取点</button>
+    <button class="wk-btn" onclick="wkMobile.submitRecord()">提交现场记录</button>
+</div>
+
+<div class="wk-bar">
+    <a href="../wk/task.html">任务</a>
+    <a class="on" href="#">执行</a>
+    <a href="../obs/observation.html">观察</a>
+</div>
+<div class="wk-msg" id="wkMsg"></div>
+<script src="../../js/wk/wk.js"></script>
+<script>
+    (function () {
+        var path = location.pathname;
+        var idx = path.indexOf('/mobile/');
+        window.SZ_CTX = idx > 0 ? path.substring(0, idx) : '';
+    })();
+    wkMobile.loadExec();
+</script>
+</body>
+</html>
