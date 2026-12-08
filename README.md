@@ -85,6 +85,14 @@ senzhi/
 
 说明：`/` 根路径按标准转发到 `/home/index`，该页由 M2 交付；M2 上线前根路径显示 404 页属预期，期间请直接访问 `/sys/auth/login`。
 
+### 事务切面与命名（新成员必读）
+
+`applicationContext.xml` 的事务切面切在 `com.senzhi.module..service.impl.*`，只有方法名命中写前缀才开可写事务，其余一律 `read-only="true"`：
+
+`save add insert update remove delete batch audit assign publish submit check grant revoke register reset change login bind upload record`
+
+未命中前缀的方法里若执行 `INSERT/UPDATE/DELETE`，会直接抛 `Connection is read-only`。因此 Service 中凡是写库的方法，方法名必须以表中某个前缀开头；只读查询不要用这些前缀。`record`（日志写入）、`bind`（文件关联）、`login`（写登录时间）是 M1 的例外，已显式加入，不要改名。
+
 ## 六、进度节点
 
 | 日期 | 目标 |
