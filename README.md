@@ -2,7 +2,7 @@
 
 Java Web 技术课程设计（题目一）。班级：计科 24-1-3，共 9 人，设组长 1 人。
 
-本仓库是小组唯一代码与文档仓库。**技术标准以 `docs/森知平台_小组分工与技术标准_V1.2.docx` 为准，任何人不得按个人习惯替换技术栈、改目录结构、改表字段或改接口路径。**
+本仓库是小组唯一代码与文档仓库。**技术标准以 `docs/森知平台_小组分工与技术标准_V1.3.docx` 为准，任何人不得按个人习惯替换技术栈、改目录结构、改表字段或改接口路径。**
 
 ## 一、技术基线（已冻结）
 
@@ -64,7 +64,7 @@ senzhi/
 1. 安装 JDK 8、Tomcat 9、MySQL 5.7、Maven 3.6，配置 `JAVA_HOME` 与 `M2_HOME`。
 2. MyEclipse：`File → Import → Maven → Existing Maven Projects` 导入根目录。
 3. `Preferences → Java → Installed JREs` 只保留 JDK 1.8；`Compiler compliance level` 设为 1.8。
-4. 建库并导入 `db/` 下脚本，数据库口令统一 `123456`（仅演示环境）。
+4. 建库：空库上整段执行 `db/V1.0__schema.sql`（44 张表，必须一次通过），再导入 `db/V1.1__demo_data.sql`，数据库口令统一 `123456`（仅演示环境）。
 5. `mvn clean package`，把 `target/senzhi.war` 部署到 Tomcat 9，访问 `http://localhost:8080/senzhi`。
 
 ## 六、进度节点
@@ -81,5 +81,6 @@ senzhi/
 
 ## 七、文档
 
-- `docs/森知平台_小组分工与技术标准_V1.2.docx`：分工、SSM 标准、SQL 标准、附录 A 44 张表字段字典（字段名唯一准绳）。
+- `docs/森知平台_小组分工与技术标准_V1.3.docx`：分工、SSM 标准、SQL 标准（含 6.9 建表语句统一模板）、附录 A 44 张表字段字典（字段名唯一准绳）。
+- `db/V1.0__schema.sql`：44 张表的统一建表脚本，字段顺序、类型、索引、注释全部按附录 A 生成，禁止手改；与文档冲突时以文档为准并同步改脚本。
 - `docs/课程设计任务书-JavaWeb技术-2026.doc`：任务书原件。
