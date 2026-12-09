@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.senzhi.module.ex.mapper.ExReplyMapper">
+
+    <resultMap id="replyMap" type="com.senzhi.module.ex.pojo.ExReply">
+        <id column="id" property="id"/>
+        <result column="question_id" property="questionId"/>
+        <result column="expert_id" property="expertId"/>
+        <result column="reply_type" property="replyType"/>
+        <result column="content" property="content"/>
+        <result column="species_id" property="speciesId"/>
+        <result column="is_final" property="isFinal"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <insert id="insertReply" parameterType="com.senzhi.module.ex.pojo.ExReply"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ex_reply (
+            question_id, expert_id, reply_type, content, species_id, is_final, create_by
+        ) VALUES (
+            #{questionId}, #{expertId}, #{replyType}, #{content}, #{speciesId}, #{isFinal}, #{createBy}
+        )
+    </insert>
+
+    <select id="listByQuestion" resultMap="replyMap">
+        SELECT r.id, r.question_id, r.expert_id, r.reply_type, r.content, r.species_id,
+               r.is_final, r.create_by, r.create_time, r.update_by, r.update_time, r.is_deleted
+        FROM ex_reply r
+        WHERE r.question_id = #{questionId} AND r.is_deleted = 0
+        ORDER BY r.create_time ASC, r.id ASC
+    </select>
+
+    <select id="countByQuestion" resultType="int">
+        SELECT COUNT(1) FROM ex_reply
+        WHERE question_id = #{questionId} AND is_deleted = 0
+    </select>
+
+    <update id="clearFinal">
+        UPDATE ex_reply
+        SET is_final = 0, update_time = NOW()
+        WHERE question_id = #{questionId} AND is_final = 1 AND is_deleted = 0
+    </update>
+
+</mapper>
