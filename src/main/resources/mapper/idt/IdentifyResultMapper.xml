@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：idt　作者：M3　说明：识别结果，流水表，不设 is_deleted，查询不加该条件。 -->
+<mapper namespace="com.senzhi.module.idt.mapper.IdentifyResultMapper">
+
+    <resultMap id="idtResultMap" type="com.senzhi.module.idt.pojo.IdtResult">
+        <id column="id" property="id"/>
+        <result column="task_id" property="taskId"/>
+        <result column="species_id" property="speciesId"/>
+        <result column="species_name" property="speciesName"/>
+        <result column="score" property="score"/>
+        <result column="rank_no" property="rankNo"/>
+        <result column="individual_no" property="individualNo"/>
+        <result column="target_count" property="targetCount"/>
+        <result column="boxes_json" property="boxesJson"/>
+        <result column="source" property="source"/>
+        <result column="is_top" property="isTop"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="idtResultColumns">
+        id, task_id, species_id, species_name, score, rank_no, individual_no, target_count,
+        boxes_json, source, is_top, create_by, create_time
+    </sql>
+
+    <insert id="insertBatch">
+        INSERT INTO idt_result (task_id, species_id, species_name, score, rank_no, individual_no,
+                                target_count, boxes_json, source, is_top, create_by)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.taskId}, #{item.speciesId}, #{item.speciesName}, #{item.score}, #{item.rankNo},
+             #{item.individualNo}, #{item.targetCount}, #{item.boxesJson}, #{item.source},
+             #{item.isTop}, #{item.createBy})
+        </foreach>
+    </insert>
+
+    <select id="listByTask" resultMap="idtResultMap">
+        SELECT <include refid="idtResultColumns"/>
+        FROM idt_result
+        WHERE task_id = #{taskId}
+        ORDER BY rank_no ASC, id ASC
+    </select>
+
+</mapper>
