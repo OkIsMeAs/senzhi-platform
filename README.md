@@ -85,6 +85,54 @@ senzhi/
 
 说明：`/` 根路径按标准转发到 `/home/index`，该页由 M2 交付；M2 上线前根路径显示 404 页属预期，期间请直接访问 `/sys/auth/login`。
 
+### M2 已交付内容（2026-12-09，分支 feat/M2-kn）
+
+| 层 | 内容 |
+| --- | --- |
+| 包结构 | `com.senzhi.module.kn.{pojo,query,mapper,service,service.impl,controller}`；`controller/HomeController` 挂 `/home` |
+| 表 | `kn_taxon`、`kn_species`、`kn_species_favorite`、`kn_knowledge_entity`、`kn_knowledge_relation`、`kn_species_suggest`（分片 `db/module/M2__kn.sql`，含 14 条分类与 4 条物种种子） |
+| 功能 | 分类树维护（path/level 自维护，有子节点或挂靠物种时拒删）、物种档案增删改查与批量删、审核状态流转、首页推荐位、知识实体与知识关系（关系默认待审）、物种建议提交与审核、收藏切换、平台首页（推荐物种 / 最新收录 / 公告） |
+| 页面 | `home/index.jsp`、`kn/{species,speciesDetail,taxon,knowledge,suggest}.jsp` |
+| 接口 | 见 `docs/接口清单/M2-物种与首页.md`；物种编号按 `SP-0001` 递增生成，列表用 LEFT JOIN 取分类名 |
+
+注意：物种编号在 Service 内按 `max + 1` 生成并格式化，并发生成前需加行锁或改造为序列表，多人同时新增时可能出现编号冲突（当前并发量可接受，验收前若并发压测需先改）。
+
+### M5 已交付内容（2026-12-09，分支 feat/M5-qa）
+
+| 层 | 内容 |
+| --- | --- |
+| 包结构 | `com.senzhi.module.qa.*`（会话、消息、引用、样例）、`com.senzhi.module.msg.*`（通知） |
+| 表 | `qa_session`、`qa_message`、`qa_reference`、`qa_faq`、`msg_notification`（分片 `db/module/M5__qa_msg.sql`，含 4 条样例问答种子） |
+| 功能 | 新建会话、提问、消息历史、结束会话、逻辑删除；样例维护与启停；通知分页、未读数、已读、全部已读、批量删除 |
+| 页面 | `qa/chat.jsp`（左侧会话 + 右侧对话气泡 + 引用行）、`qa/faq.jsp`、`msg/notice.jsp` |
+| 回答策略 | 关键词命中 `qa_faq` 走 `answerMode=RULE` 并写引用、`hit_count+1`；未命中走 `MODEL` / `model_name=MOCK`。接入真实模型时只替换回答文本与该两个字段，不改表结构 |
+| 对外服务 | `NotificationService.savePush(MsgNotification)`，供 M6/M7/M8/M9 在各自写事务内推送通知；`bizType` 只能用注释列出的六种 |
+
+### M6 已交付内容（2026-12-09，分支 feat/M6-cm）
+
+| 层 | 内容 |
+| --- | --- |
+| 包结构 | `com.senzhi.module.cm.{pojo,query,mapper,service,service.impl,controller}` |
+| 表 | `cm_post`、`cm_comment`、`cm_like`、`cm_report`、`cm_review`（分片 `db/module/M6__cm.sql`，含 2 条演示帖） |
+| 功能 | 发帖（存草稿）→ 提交审核 → 管理员审核（通过 / 退回 / 下架）→ 通知作者；评论增删与隐藏、点赞切换（`cm_like` 唯一约束 + `like_count` 同事务维护）、举报提交与处理、首页科普精选 |
+| 页面 | `cm/{post,postDetail,review,report}.jsp` |
+| 审核留痕 | 每次审核写一条 `cm_review`（`target_type=POST`，`review_time` 取服务器时间），记录不可改；通过时另写 `publish_time` |
+| 与 M2 对接 | 首页精选由前端调 `GET /cm/post/featuredList?limit=6`，M2 不读 `cm_post` |
+
+### 三个模块的冒烟结论（2026-12-09）
+
+Tomcat 9.0.124 + MySQL 8.0.28 临时实例，war 部署于 `/senzhi`：
+
+- 建库：`V1.0__schema.sql` + `V1.1__init_data.sql` + `db/module/M2__kn.sql`、`M5__qa_msg.sql`、`M6__cm.sql` 依次导入无报错，得 14 分类 / 4 物种 / 4 样例 / 2 帖。
+- 接口：`/home/data` 免登录返回推荐 2 条、最新 4 条、公告 2 条；`/kn/species/page`、`/kn/taxon/list`、`/kn/species/detail`、`/qa/faq/page`、`/cm/post/page`、`/cm/post/featuredList` 全部 `code:0`。
+- 全流程：新建会话 → 提问命中样例返回 `RULE` + 1 条引用、会话标题回填首问 → 未命中返回 `MODEL/MOCK`；发帖存草稿 → 提交审核 → 待审列表 1 条 → 审核通过 → 帖子 `PUBLISHED` 且作者收到 `REPLY_PUBLISHED` 通知（未读 1 → 全部已读后 0）；点赞切换、评论发表、举报提交与处理均返回预期。
+- 页面：13 个 M2/M5/M6 页面（含详情页）全部 200 渲染；普通用户访问 `/cm/review` 得到越权提示页、AJAX 越权返回 `10003`。
+- 修复记录：`detail` 内自增浏览数触发 `Connection is read-only`，已拆为独立 `updateView`（命中 `update` 前缀）；`createSession` 未命中写前缀导致建会话失败，已改名 `saveSession`；会话首问标题未回填，已并入 `updateStat`。
+
+### 侧边栏统一约定（2026-12-09 起生效）
+
+`WEB-INF/jsp/common/sidebar.jsp` 由 M1 单独维护，改为按 `${sessionScope.LOGIN_USER.roleCodes}` 用 `<c:if>` 分包渲染，并带通知未读红点。**各模块只提交自己页面，不得再修改本文件**；需要新增菜单时在群里报菜单名、路径与可见角色，由 M1 统一改，避免合并冲突（M7 分支已自行改过该文件，合并时以本条为准）。
+
 ### 事务切面与命名（新成员必读）
 
 `applicationContext.xml` 的事务切面切在 `com.senzhi.module..service.impl.*`，只有方法名命中写前缀才开可写事务，其余一律 `read-only="true"`：

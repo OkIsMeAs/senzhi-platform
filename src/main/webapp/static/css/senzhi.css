@@ -115,3 +115,28 @@ body.sz-body {
 .sz-login-brand h1 { margin: 0; color: #1B5E20; font-size: 26px; letter-spacing: 3px; }
 .sz-login-brand p { margin: 6px 0 22px; color: #888; font-size: 13px; }
 .sz-error-msg { color: #c62828; margin: 12px 0 18px; }
+
+/* ===== M2 首页 ===== */
+.sz-badge { display:inline-block; min-width:16px; height:16px; line-height:16px; padding:0 4px; margin-left:4px;
+    border-radius:8px; background:#e64340; color:#fff; font-size:11px; text-align:center; }
+
+/* ===== M5 问答 ===== */
+.sz-chat { display:flex; gap:14px; min-height:560px; }
+.sz-chat-left { width:260px; flex:none; border-right:1px solid #eee; padding-right:12px; }
+.sz-session-list { max-height:520px; overflow-y:auto; }
+.sz-session-item { padding:10px 12px; border-radius:6px; cursor:pointer; margin-bottom:6px; background:#f7f9f7; }
+.sz-session-item:hover { background:#eef4ee; }
+.sz-session-item.active { background:#e8f5e9; border-left:3px solid #2e7d32; }
+.sz-session-item .t { font-size:14px; color:#263238; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sz-session-item .m { font-size:12px; color:#9e9e9e; margin-top:4px; }
+.sz-chat-right { flex:1; display:flex; flex-direction:column; }
+.sz-chat-head { font-weight:600; color:#1b5e20; padding-bottom:10px; border-bottom:1px solid #eee; }
+.sz-chat-body { flex:1; overflow-y:auto; padding:14px 4px; min-height:320px; }
+.sz-msg { margin-bottom:12px; display:flex; }
+.sz-msg.mine { justify-content:flex-end; }
+.sz-msg .bubble { max-width:72%; padding:10px 14px; border-radius:10px; line-height:1.8; font-size:14px; background:#f1f4f1; color:#37474f; }
+.sz-msg.mine .bubble { background:#2e7d32; color:#fff; }
+.sz-msg .bubble .tag { margin-top:6px; font-size:11px; color:#8d8d8d; }
+.sz-ref { font-size:12px; color:#9e9e9e; margin:-6px 0 12px 6px; }
+.sz-chat-foot { border-top:1px solid #eee; padding-top:10px; }
+.sz-chat-foot textarea { min-height:76px; resize:vertical; }
