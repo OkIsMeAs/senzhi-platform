@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 内容举报：模块 cm，作者 M6，日期 2026-12-09 -->
+<mapper namespace="com.senzhi.module.cm.mapper.ReportMapper">
+
+    <resultMap id="ReportMap" type="com.senzhi.module.cm.pojo.CmReport">
+        <id column="id" property="id"/>
+        <result column="target_type" property="targetType"/>
+        <result column="target_id" property="targetId"/>
+        <result column="reporter_id" property="reporterId"/>
+        <result column="reason" property="reason"/>
+        <result column="content" property="content"/>
+        <result column="status" property="status"/>
+        <result column="handler_id" property="handlerId"/>
+        <result column="handle_time" property="handleTime"/>
+        <result column="handle_opinion" property="handleOpinion"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="reporter_name" property="reporterName"/>
+    </resultMap>
+
+    <sql id="Cols">
+        r.id, r.target_type, r.target_id, r.reporter_id, r.reason, r.content, r.status,
+        r.handler_id, r.handle_time, r.handle_opinion, r.create_by, r.create_time,
+        r.update_by, r.update_time, r.is_deleted,
+        (SELECT u.real_name FROM sys_user u WHERE u.id = r.reporter_id) AS reporter_name
+    </sql>
+
+    <sql id="Cond">
+        <where>
+            r.is_deleted = 0
+            <if test="q.targetType != null and q.targetType != ''">AND r.target_type = #{q.targetType}</if>
+            <if test="q.status != null and q.status != ''">AND r.status = #{q.status}</if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1) FROM cm_report r
+        <include refid="Cond"/>
+    </select>
+
+    <select id="page" resultMap="ReportMap">
+        SELECT <include refid="Cols"/>
+        FROM cm_report r
+        <include refid="Cond"/>
+        ORDER BY r.status ASC, r.id DESC
+        LIMIT #{q.offset}, #{q.pageSize}
+    </select>
+
+    <select id="detail" resultMap="ReportMap">
+        SELECT <include refid="Cols"/>
+        FROM cm_report r
+        WHERE r.id = #{id} AND r.is_deleted = 0
+    </select>
+
+    <insert id="insertReport" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cm_report (target_type, target_id, reporter_id, reason, content, status, create_by)
+        VALUES (#{targetType}, #{targetId}, #{reporterId}, #{reason}, #{content}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateHandle">
+        UPDATE cm_report
+        SET status = #{status}, handler_id = #{handlerId}, handle_time = NOW(),
+            handle_opinion = #{opinion}, update_by = #{handlerId}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0 AND status = 'PENDING'
+    </update>
+
+    <select id="countByReporterAndTarget" resultType="int">
+        SELECT COUNT(1) FROM cm_report
+        WHERE reporter_id = #{reporterId} AND target_type = #{targetType} AND target_id = #{targetId}
+          AND status = 'PENDING' AND is_deleted = 0
+    </select>
+
+    <select id="countPending" resultType="long">
+        SELECT COUNT(1) FROM cm_report WHERE status = 'PENDING' AND is_deleted = 0
+    </select>
+</mapper>
