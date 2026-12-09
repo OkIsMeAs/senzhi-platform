@@ -5,6 +5,7 @@
 <c:set var="roles" value="${sessionScope.LOGIN_USER.roleCodes}"/>
 <c:set var="isAdmin" value="${roles.contains('ROLE_ADMIN') || roles.contains('ROLE_SUPER_ADMIN')}"/>
 <c:set var="isExpert" value="${roles.contains('ROLE_EXPERT') || isAdmin}"/>
+<c:set var="isWorker" value="${roles.contains('ROLE_WORKER') || isExpert}"/>
 <div class="sz-side">
     <div class="sz-logo">森知<span>平台</span></div>
     <ul class="sz-menu">
@@ -36,6 +37,13 @@
             <li><a href="${ctx}/ex/question"><i class="layui-icon layui-icon-dialogue"></i> 专家问题</a></li>
             <li><a href="${ctx}/ex/profile"><i class="layui-icon layui-icon-vercode"></i> 专家认证</a></li>
             <li><a href="${ctx}/ex/verify"><i class="layui-icon layui-icon-survey"></i> 专家复核</a></li>
+        </c:if>
+
+        <c:if test="${isWorker}">
+            <li class="sz-menu-title">野外作业</li>
+            <li><a href="${ctx}/wk/task"><i class="layui-icon layui-icon-list"></i> 我的任务</a></li>
+            <li><a href="${ctx}/wk/accept"><i class="layui-icon layui-icon-ok-circle"></i> 任务受理</a></li>
+            <li><a href="${ctx}/wk/sortie"><i class="layui-icon layui-icon-location"></i> 样线记录</a></li>
         </c:if>
 
         <c:if test="${isAdmin}">
