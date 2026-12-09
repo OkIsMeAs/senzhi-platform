@@ -1,0 +1,434 @@
+.sz-org-m8 {
+    box-sizing: border-box;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 22px;
+    color: #212121;
+}
+
+.sz-org-m8 h1 {
+    margin: 10px 0 16px;
+}
+
+.sz-org-m8 h2 {
+    font-size: 1.125rem;
+    margin: 6px 0;
+}
+
+.sz-org-nav, .sz-org-tools, .sz-org-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin: 10px 0;
+}
+
+.sz-org-nav a, .sz-org-m8 a:not(.layui-btn) {
+    color: #1B5E20;
+}
+
+.sz-org-nav [aria-current] {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.sz-org-field {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.sz-org-field input:not([type="checkbox"]), .sz-org-field select, .sz-org-field textarea,
+.sz-org-tools select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 7px 10px;
+    font: inherit;
+    border: 1px solid #BAC7BD;
+    border-radius: 6px;
+    background: #FFF;
+    color: #212121;
+}
+
+.sz-org-field textarea {
+    resize: vertical;
+}
+
+.sz-org-m8 .layui-btn {
+    margin-left: 0;
+    border-radius: 6px;
+}
+
+.sz-org-m8 .layui-btn:not(.layui-btn-primary) {
+    background: #2E7D32;
+}
+
+.sz-org-m8 button[disabled] {
+    opacity: .58;
+    cursor: not-allowed;
+}
+
+.sz-org-m8 [hidden] {
+    display: none;
+}
+
+.sz-org-form {
+    display: grid;
+    width: 100%;
+    max-width: 940px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 18px;
+}
+
+.sz-org-form > h2, .sz-org-form > p, .sz-org-form > .sz-geo-map,
+.sz-org-form > .sz-org-tools, .sz-org-form > label:has(textarea) {
+    grid-column: 1 / -1;
+}
+
+.sz-org-summary {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+    gap: 8px 18px;
+    padding: 16px;
+    border: 1px solid #D4DED5;
+    border-radius: 6px;
+    background: #FFF;
+}
+
+.sz-org-summary dd {
+    min-width: 0;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.sz-geo-map {
+    height: min(55vh, 470px);
+    min-height: 260px;
+    background: #F5F7F5;
+    border: 1px solid #BAC7BD;
+    border-radius: 6px;
+}
+
+.sz-geo-vertex {
+    background: #FFF;
+    border: 2px solid #1B5E20;
+    border-radius: 50%;
+}
+
+.sz-org-empty {
+    padding: 30px 8px;
+    border: 1px dashed #BAC7BD;
+    text-align: center;
+    border-radius: 6px;
+}
+
+.sz-org-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 10px;
+    margin: 8px 0;
+    padding: 12px;
+    border: 1px solid #D4DED5;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}
+
+.sz-org-card input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 7px 1px;
+}
+
+.sz-org-mobile {
+    width: 100%;
+    padding: 12px;
+}
+
+.sz-org-mobile .sz-org-form, .sz-org-mobile .sz-org-summary {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.sz-org-mobile .sz-geo-map {
+    height: 320px;
+}
+
+.sz-org-mobile a, .sz-org-mobile button {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+}
+
+@media (max-width: 600px) {
+    .sz-org-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ---------- 查询区与导航：拉开间距，保持整齐 ---------- */
+.sz-org-filter {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px 22px;
+    align-items: end;
+    padding: 18px 20px;
+    margin: 14px 0 18px;
+    background: #FFF;
+    border: 1px solid #E1E9E2;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(27, 94, 32, .05);
+}
+
+.sz-org-filter .sz-org-field {
+    margin: 0;
+}
+
+.sz-org-filter .sz-org-field > span {
+    margin-bottom: 7px;
+    color: #6B7A6D;
+    font-size: 12px;
+    letter-spacing: .02em;
+}
+
+.sz-org-filter input,
+.sz-org-filter select {
+    min-height: 38px;
+}
+
+.sz-org-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 38px;
+}
+
+.sz-org-filter-actions .layui-btn {
+    min-width: 88px;
+}
+
+.sz-org-nav {
+    gap: 8px;
+    padding: 8px 10px;
+    background: #FFF;
+    border: 1px solid #E1E9E2;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(27, 94, 32, .04);
+}
+
+.sz-org-nav a {
+    padding: 7px 14px;
+    border-radius: 6px;
+}
+
+.sz-org-nav a[aria-current] {
+    text-decoration: none;
+    background: #E8F5E9;
+}
+
+@media (max-width: 600px) {
+    .sz-org-filter {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 14px;
+    }
+
+    .sz-org-filter-actions {
+        justify-content: flex-end;
+    }
+}
+
+/* ---------- 交互与通知：轻量过渡、加载态、顶部通知栏 ---------- */
+.sz-org-m8 {
+    animation: szFadeUp .35s ease both;
+}
+
+.sz-org-card, .sz-org-m8 tbody tr, .sz-org-summary, .sz-org-form {
+    animation: szFadeUp .3s ease both;
+}
+
+.sz-org-m8 .layui-btn,
+.sz-org-actions a,
+.sz-org-actions button,
+.sz-org-nav a,
+.sz-org-m8 a:not(.layui-btn) {
+    transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, color .18s ease;
+}
+
+.sz-org-m8 .layui-btn:hover,
+.sz-org-actions a:hover,
+.sz-org-actions button:hover,
+.sz-org-nav a:hover {
+    transform: translateY(-1px);
+}
+
+.sz-org-m8 .layui-btn:active,
+.sz-org-actions a:active,
+.sz-org-actions button:active,
+.sz-org-nav a:active {
+    transform: translateY(0);
+}
+
+.sz-org-field input,
+.sz-org-field select,
+.sz-org-field textarea,
+.sz-org-tools input,
+.sz-org-tools select {
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.sz-org-field input:focus,
+.sz-org-field select:focus,
+.sz-org-field textarea:focus,
+.sz-org-tools input:focus,
+.sz-org-tools select:focus {
+    outline: none;
+    border-color: #2E7D32;
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, .12);
+}
+
+.sz-org-m8 tbody tr {
+    transition: background-color .18s ease;
+}
+
+.sz-org-m8 tbody tr:hover {
+    background: #F1F8E9;
+}
+
+.sz-loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 28px 8px;
+    color: #777;
+    font-size: 13px;
+}
+
+.sz-spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #CFE3D0;
+    border-top-color: #2E7D32;
+    border-radius: 50%;
+    animation: szSpin .8s linear infinite;
+}
+
+.sz-toast-host {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(380px, calc(100vw - 36px));
+    pointer-events: none;
+}
+
+.sz-toast {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) 22px;
+    gap: 10px;
+    align-items: start;
+    padding: 12px 14px;
+    background: #FFF;
+    border-left: 4px solid #2E7D32;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .16);
+    transform: translateX(120%);
+    opacity: 0;
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .28s ease;
+}
+
+.sz-toast.is-visible {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+.sz-toast.is-leaving {
+    transform: translateY(-8px);
+    opacity: 0;
+}
+
+.sz-toast-success { border-left-color: #2E7D32; }
+.sz-toast-error { border-left-color: #C62828; }
+.sz-toast-warn { border-left-color: #EF6C00; }
+.sz-toast-info { border-left-color: #1565C0; }
+
+.sz-toast-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #2E7D32;
+    color: #FFF;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.sz-toast-error .sz-toast-icon { background: #C62828; }
+.sz-toast-warn .sz-toast-icon { background: #EF6C00; }
+.sz-toast-info .sz-toast-icon { background: #1565C0; }
+
+.sz-toast-body p {
+    margin: 0;
+    color: #222;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.sz-toast-body ul {
+    margin: 6px 0 0;
+    padding-left: 16px;
+    color: #666;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.sz-toast-close {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #999;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.sz-toast-close:hover {
+    color: #333;
+}
+
+body.sz-page-leaving {
+    opacity: 0;
+    transition: opacity .18s ease;
+}
+
+.sz-confirm-dialog {
+    border-radius: 10px;
+}
+
+@keyframes szSpin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes szFadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sz-org-m8, .sz-org-card, .sz-org-m8 tbody tr, .sz-org-summary, .sz-org-form,
+    .sz-toast, .sz-spinner {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+

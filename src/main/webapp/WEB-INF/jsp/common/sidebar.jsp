@@ -31,6 +31,16 @@
         </c:if>
 
         <c:if test="${isAdmin}">
+            <li class="sz-menu-title">单位与空间</li>
+            <li><a href="${ctx}/org/organization/list"><i class="layui-icon layui-icon-home"></i> 单位管理</a></li>
+            <li><a href="${ctx}/org/member/list"><i class="layui-icon layui-icon-friends"></i> 单位成员</a></li>
+            <li><a href="${ctx}/org/project/list"><i class="layui-icon layui-icon-form"></i> 项目管理</a></li>
+            <li><a href="${ctx}/geo/workarea/list"><i class="layui-icon layui-icon-location"></i> 作业区</a></li>
+            <li><a href="${ctx}/geo/partition/list"><i class="layui-icon layui-icon-template-1"></i> 作业区分区</a></li>
+            <li><a href="${ctx}/geo/site/list"><i class="layui-icon layui-icon-flag"></i> 样线样点</a></li>
+        </c:if>
+
+        <c:if test="${isAdmin}">
             <li class="sz-menu-title">系统管理</li>
             <li><a href="${ctx}/stat/overview"><i class="layui-icon layui-icon-chart-screen"></i> 超管概览</a></li>
             <li><a href="${ctx}/sys/user"><i class="layui-icon layui-icon-username"></i> 账号管理</a></li>

@@ -1,0 +1,6 @@
+<link rel="stylesheet" href="<c:url value='/static/lib/leaflet/leaflet.css'/>">
+<link rel="stylesheet" href="<c:url value='/static/css/module/org-geo.css'/>">
+<script defer src="<c:url value='/static/lib/leaflet/leaflet.js'/>"></script>
+<script defer src="<c:url value='/static/js/module/geo-map.js'/>"></script>
+<script defer src="<c:url value='/static/js/module/geo-location.js'/>"></script>
+<script defer src="<c:url value='/static/js/module/org-geo.js'/>"></script>

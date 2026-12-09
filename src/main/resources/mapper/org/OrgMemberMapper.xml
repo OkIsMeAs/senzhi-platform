@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.module.org.mapper.OrgMemberMapper">
+    <resultMap id="orgRow" type="com.senzhi.module.org.pojo.OrgMember">
+        <id column="id" property="id"/>
+        <result column="org_id" property="orgId"/>
+        <result column="user_id" property="userId"/>
+        <result column="member_role" property="memberRole"/>
+        <result column="join_time" property="joinTime"/>
+        <result column="status" property="status"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="orgColumns">
+        id,
+        org_id,
+        user_id,
+        member_role,
+        join_time,
+        status,
+        create_by,
+        create_time,
+        update_by,
+        update_time,
+        is_deleted
+    </sql>
+
+    <sql id="orgQualifiedColumns">
+        t.id,
+        t.org_id,
+        t.user_id,
+        t.member_role,
+        t.join_time,
+        t.status,
+        t.create_by,
+        t.create_time,
+        t.update_by,
+        t.update_time,
+        t.is_deleted
+    </sql>
+
+    <sql id="orgScope">
+        <where>
+            AND t.is_deleted = 0
+            <if test="orgIds != null">
+                <choose>
+                    <when test="orgIds.size() > 0">
+                        AND t.org_id IN
+                        <foreach collection="orgIds" item="allowedOrgId" open="(" separator="," close=")">#{allowedOrgId}</foreach>
+                    </when>
+                    <otherwise>AND 1 = 0</otherwise>
+                </choose>
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND t.user_id = #{query.keywordUserId}
+            </if>
+            <choose>
+                <when test="query.status != null and query.status != ''">AND t.status = #{query.status}</when>
+                <otherwise>AND t.status = 'ACTIVE'</otherwise>
+            </choose>
+            <if test="query.orgId != null">AND t.org_id = #{query.orgId}</if>
+            <if test="query.type != null and query.type != ''">AND t.member_role = #{query.type}</if>
+            <if test="query.userId != null">AND t.user_id = #{query.userId}</if>
+            <if test="query.createdOn != null">
+                AND t.create_time &gt;= #{query.createdStart,jdbcType=DATE}
+                AND t.create_time &lt; #{query.createdEnd,jdbcType=DATE}
+            </if>
+        </where>
+    </sql>
+
+    <select id="orgPage" resultMap="orgRow">
+        SELECT <include refid="orgQualifiedColumns"/>
+        FROM org_member t<include refid="orgScope"/>
+        ORDER BY t.create_time DESC, t.id DESC
+        LIMIT #{query.offset}, #{query.pageSize}
+    </select>
+
+    <select id="orgCount" resultType="long">
+        SELECT COUNT(t.id)
+        FROM org_member t<include refid="orgScope"/>
+    </select>
+
+    <select id="orgFind" resultMap="orgRow">
+        SELECT <include refid="orgColumns"/>
+        FROM org_member
+        WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="orgLock" resultMap="orgRow">
+        SELECT <include refid="orgColumns"/>
+        FROM org_member
+        WHERE id = #{id} AND is_deleted = 0 FOR UPDATE
+    </select>
+
+    <insert id="orgInsert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO org_member (
+            org_id,
+            user_id,
+            member_role,
+            join_time,
+            status,
+            create_by,
+            update_by
+        ) VALUES (
+            #{orgId},
+            #{userId},
+            #{memberRole},
+            #{joinTime},
+            #{status},
+            #{createBy},
+            #{updateBy}
+        )
+    </insert>
+
+    <update id="orgUpdate">
+        UPDATE org_member
+        SET member_role = #{memberRole},
+            status = #{status},
+            update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="orgRemove">
+        UPDATE org_member
+        SET status = 'REMOVED', update_by = #{operatorId}
+        WHERE id = #{id} AND is_deleted = 0 AND status = 'ACTIVE'
+    </update>
+
+    <select id="orgListOrgIds" resultType="long">
+        SELECT m.org_id
+        FROM org_member m
+        INNER JOIN org_organization o
+        ON o.id = m.org_id
+        WHERE m.is_deleted = 0 AND m.user_id = #{userId} AND m.status = 'ACTIVE' AND o.is_deleted = 0 AND o.status = 'ENABLED'
+        <if test="manages">AND m.member_role = 'MANAGER'</if>
+        ORDER BY m.id ASC
+    </select>
+
+    <select id="orgFindPair" resultMap="orgRow">
+        SELECT <include refid="orgColumns"/> FROM org_member WHERE is_deleted = 0 AND org_id = #{orgId} AND user_id = #{userId} FOR UPDATE
+    </select>
+
+    <select id="orgCountActive" resultType="long">
+        SELECT COUNT(id) FROM org_member WHERE is_deleted = 0 AND org_id = #{orgId} AND status = 'ACTIVE'
+    </select>
+</mapper>

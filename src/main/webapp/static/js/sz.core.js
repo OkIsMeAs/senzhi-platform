@@ -24,7 +24,9 @@ var sz = {
                         opts.success(res.data, res);
                     }
                 } else {
-                    layui.layer.msg((res && res.msg) || '操作失败');
+                    if (!opts.silent) {
+                        layui.layer.msg((res && res.msg) || '操作失败');
+                    }
                     if (opts.error) {
                         opts.error(res);
                     }
