@@ -91,14 +91,96 @@
         return container;
     }
 
+    function toastHost() {
+        let host = document.getElementById('szToastHost');
+        if (!host) {
+            host = document.createElement('div');
+            host.id = 'szToastHost';
+            host.className = 'sz-toast-host';
+            host.setAttribute('role', 'status');
+            host.setAttribute('aria-live', 'polite');
+            document.body.appendChild(host);
+        }
+        return host;
+    }
+
+    function notify(message, type, options) {
+        const host = toastHost();
+        const item = node('div', null, {class: 'sz-toast sz-toast-' + (type || 'info')});
+        const icon = node('span', type === 'success' ? '✓' : type === 'error' ? '!' : type === 'warn' ? '!' : 'i',
+            {class: 'sz-toast-icon', 'aria-hidden': 'true'});
+        const body = node('div', null, {class: 'sz-toast-body'});
+        body.append(node('p', message));
+        const details = options && options.details;
+        if (details && details.length) {
+            const list = node('ul');
+            details.slice(0, 4).forEach((detail) => list.append(node('li', detail)));
+            if (details.length > 4) {
+                list.append(node('li', '等 ' + details.length + ' 项'));
+            }
+            body.append(list);
+        }
+        const close = node('button', '×', {type: 'button', class: 'sz-toast-close', 'aria-label': '关闭通知'});
+        let timer;
+        function dismiss() {
+            window.clearTimeout(timer);
+            item.classList.remove('is-visible');
+            item.classList.add('is-leaving');
+            window.setTimeout(() => item.remove(), 260);
+        }
+        close.addEventListener('click', dismiss);
+        item.append(icon, body, close);
+        host.append(item);
+        window.requestAnimationFrame(() => item.classList.add('is-visible'));
+        const duration = options && options.duration ? options.duration : (type === 'error' ? 6000 : 3600);
+        timer = window.setTimeout(dismiss, duration);
+        item.addEventListener('mouseenter', () => window.clearTimeout(timer));
+        item.addEventListener('mouseleave', () => { timer = window.setTimeout(dismiss, 1600); });
+        return dismiss;
+    }
+
     function dialog(message) {
-        window.alert(message);
+        notify(message, 'warn');
     }
 
     function alertError(error) {
-        if (error.code !== 10002) {
-            dialog(error.message || '请求失败，请刷新后重试');
+        if (!error || error.code !== 10002) {
+            notify(error && error.message ? error.message : '请求失败，请刷新后重试', 'error');
         }
+    }
+
+    function confirmAction(message, title) {
+        return new Promise((resolve) => {
+            if (window.layui && layui.layer && typeof layui.layer.confirm === 'function') {
+                layui.layer.confirm(message, {
+                    title: title || '请确认',
+                    btn: ['确定', '取消'],
+                    skin: 'sz-confirm-dialog',
+                    anim: 0
+                }, function (index) {
+                    layui.layer.close(index);
+                    resolve(true);
+                }, function (index) {
+                    layui.layer.close(index);
+                    resolve(false);
+                });
+            } else {
+                resolve(window.confirm(message));
+            }
+        });
+    }
+
+    function loading(message) {
+        const box = node('div', null, {class: 'sz-loading', role: 'status'});
+        box.append(node('span', null, {class: 'sz-spinner', 'aria-hidden': 'true'}), node('span', message || '正在加载…'));
+        return box;
+    }
+
+    function navigate(url) {
+        window.setTimeout(() => {
+            document.body.classList.add('sz-page-leaving');
+            window.setTimeout(() => window.location.assign(url), 180);
+        }, 900);
     }
 
     function begin(root) {
@@ -173,6 +255,7 @@
                     type: post ? 'POST' : 'GET',
                     method: post ? 'POST' : 'GET',
                     data: args.toString(),
+                    silent: true,
                     success: accept,
                     error: rejectResponse
                 });
@@ -397,7 +480,7 @@
                     mapView.destroy();
                     mapView = null;
                 }
-                result.replaceChildren(node('p', '正在查询…', {role: 'status'}));
+                result.replaceChildren(loading('正在查询…'));
                 paging.replaceChildren();
                 updateSelection();
                 params.set('pageNum', String(pageNum));
@@ -430,6 +513,7 @@
                 } catch (error) {
                     if (version === revision) {
                         result.replaceChildren(node('p', error.message, {role: 'alert'}));
+                        alertError(error);
                     }
                 } finally {
                     if (version === revision) {
@@ -440,22 +524,24 @@
 
             async function remove(ids) {
                 const message = resource === 'member' ? '将变更成员在册状态。' : '将从日常列表移出，仍保留历史。';
-                if (!ids.length || !canWrite || !window.confirm('移除 ' + ids.length + ' 项' + config.name + '？' + message)) {
+                if (!ids.length || !canWrite) {
+                    return;
+                }
+                if (!(await confirmAction('移除 ' + ids.length + ' 项' + config.name + '？' + message, '确认移除'))) {
                     return;
                 }
                 batch.disabled = true;
                 try {
                     if (ids.length === 1) {
                         await request(resource, 'remove', {id: ids[0]}, true);
-                        layui.layer.msg('已移除 1 项');
+                        notify('已移除 1 项' + config.name, 'success');
                     } else {
                         const data = new URLSearchParams();
                         ids.forEach((key) => data.append('ids', key));
                         const outcome = await request(resource, 'batchRemove', data, true);
                         const reasons = outcome.failList.map((failure) => '#' + failure.id + ' ' + failure.reason);
-                        // 用原生文本弹窗显示逐项原因，避免插件对字符串做 HTML 解析。
-                        window.alert(['成功 ' + outcome.successCount + ' 项，失败 ' + outcome.failCount + ' 项']
-                            .concat(reasons).join('\n'));
+                        notify('批量移除完成：成功 ' + outcome.successCount + ' 项，失败 ' + outcome.failCount + ' 项',
+                            outcome.failCount ? 'warn' : 'success', {details: reasons});
                     }
                     await load(activePage);
                 } catch (error) {
@@ -472,7 +558,7 @@
         }
 
         async function detail() {
-            const message = node('p', '正在读取详情…', {'aria-live': 'polite'});
+            const message = loading('正在读取详情…');
             main.append(message);
             const row = resource === 'workarea' ? await request(resource, 'geometry', {id: id}) :
                 await request(resource, 'detail', {id: id});
@@ -582,6 +668,7 @@
                         const inside = await request('workarea', 'geometry', {id: id, longitude: point[0], latitude: point[1]});
                         if (map) map.setPoint(point, true, false);
                         hint.textContent = '当前边界判定：' + (inside ? '在区内' : '在区外') + '　来源 ' + source + '　WGS84';
+                        notify(inside ? '该点位于作业区内' : '该点位于作业区外', inside ? 'success' : 'warn');
                     } catch (error) {
                         alertError(error);
                     }
@@ -596,6 +683,7 @@
                         source = 'GPS ' + accuracy(position);
                         if (map) map.setPoint([position.longitude, position.latitude], true, false);
                         hint.textContent = source + '，请确认所在范围';
+                        notify('已获取当前位置，' + accuracy(position), 'success');
                     } catch (error) {
                         alertError(error);
                     } finally {
@@ -697,13 +785,14 @@
                     try {
                         saved = await request(resource, 'save', payload, true);
                     } catch (error) {
-                        if (error.code !== 90013 || !window.confirm(error.message)) {
+                        if (error.code !== 90013 || !(await confirmAction(error.message, '边界重叠'))) {
                             throw error;
                         }
                         payload.set('confirmOverlap', 'true');
                         saved = await request(resource, 'save', payload, true);
                     }
-                    window.location.assign(link(resource, 'detail', {id: saved}));
+                    notify('保存成功', 'success');
+                    navigate(link(resource, 'detail', {id: saved}));
                 } catch (error) {
                     alertError(error);
                     save.disabled = false;
@@ -736,6 +825,8 @@
                     accounts.replaceChildren(node('option', data.length ? '请选择已有账号' : '无匹配账号', {value: ''}));
                     data.forEach((option) => accounts.append(node('option',
                         [option.realName, option.username, '#' + option.userId].filter(Boolean).join(' · '), {value: option.userId})));
+                    notify(data.length ? '找到 ' + data.length + ' 个可加入账号' : '未找到匹配账号',
+                        data.length ? 'success' : 'info');
                 } catch (error) {
                     alertError(error);
                 } finally {
@@ -864,8 +955,8 @@
                     }
                 }, false));
             }
-            const draw = button('开始绘制', () => {
-                if (text.value && !window.confirm('重新绘制将替换当前未保存的边界。继续？')) {
+            const draw = button('开始绘制', async () => {
+                if (text.value && !(await confirmAction('重新绘制将替换当前未保存的边界。继续？', '重新绘制'))) {
                     return;
                 }
                 map.clearDrawing();
@@ -918,9 +1009,15 @@
 
         main.append(navigation());
         if (view === 'form') {
-            form().catch((error) => main.append(node('p', error.message, {role: 'alert'})));
+            form().catch((error) => {
+                alertError(error);
+                main.append(node('p', error.message, {role: 'alert'}));
+            });
         } else if (view === 'detail') {
-            detail().catch((error) => main.append(node('p', error.message, {role: 'alert'})));
+            detail().catch((error) => {
+                alertError(error);
+                main.append(node('p', error.message, {role: 'alert'}));
+            });
         } else {
             list();
         }

@@ -169,3 +169,195 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+/* ---------- 交互与通知：轻量过渡、加载态、顶部通知栏 ---------- */
+.sz-org-m8 {
+    animation: szFadeUp .35s ease both;
+}
+
+.sz-org-card, .sz-org-m8 tbody tr, .sz-org-summary, .sz-org-form {
+    animation: szFadeUp .3s ease both;
+}
+
+.sz-org-m8 .layui-btn,
+.sz-org-actions a,
+.sz-org-actions button,
+.sz-org-nav a,
+.sz-org-m8 a:not(.layui-btn) {
+    transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease, color .18s ease;
+}
+
+.sz-org-m8 .layui-btn:hover,
+.sz-org-actions a:hover,
+.sz-org-actions button:hover,
+.sz-org-nav a:hover {
+    transform: translateY(-1px);
+}
+
+.sz-org-m8 .layui-btn:active,
+.sz-org-actions a:active,
+.sz-org-actions button:active,
+.sz-org-nav a:active {
+    transform: translateY(0);
+}
+
+.sz-org-field input,
+.sz-org-field select,
+.sz-org-field textarea,
+.sz-org-tools input,
+.sz-org-tools select {
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.sz-org-field input:focus,
+.sz-org-field select:focus,
+.sz-org-field textarea:focus,
+.sz-org-tools input:focus,
+.sz-org-tools select:focus {
+    outline: none;
+    border-color: #2E7D32;
+    box-shadow: 0 0 0 3px rgba(46, 125, 50, .12);
+}
+
+.sz-org-m8 tbody tr {
+    transition: background-color .18s ease;
+}
+
+.sz-org-m8 tbody tr:hover {
+    background: #F1F8E9;
+}
+
+.sz-loading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 28px 8px;
+    color: #777;
+    font-size: 13px;
+}
+
+.sz-spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid #CFE3D0;
+    border-top-color: #2E7D32;
+    border-radius: 50%;
+    animation: szSpin .8s linear infinite;
+}
+
+.sz-toast-host {
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(380px, calc(100vw - 36px));
+    pointer-events: none;
+}
+
+.sz-toast {
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) 22px;
+    gap: 10px;
+    align-items: start;
+    padding: 12px 14px;
+    background: #FFF;
+    border-left: 4px solid #2E7D32;
+    border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .16);
+    transform: translateX(120%);
+    opacity: 0;
+    transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .28s ease;
+}
+
+.sz-toast.is-visible {
+    transform: translateX(0);
+    opacity: 1;
+}
+
+.sz-toast.is-leaving {
+    transform: translateY(-8px);
+    opacity: 0;
+}
+
+.sz-toast-success { border-left-color: #2E7D32; }
+.sz-toast-error { border-left-color: #C62828; }
+.sz-toast-warn { border-left-color: #EF6C00; }
+.sz-toast-info { border-left-color: #1565C0; }
+
+.sz-toast-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #2E7D32;
+    color: #FFF;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.sz-toast-error .sz-toast-icon { background: #C62828; }
+.sz-toast-warn .sz-toast-icon { background: #EF6C00; }
+.sz-toast-info .sz-toast-icon { background: #1565C0; }
+
+.sz-toast-body p {
+    margin: 0;
+    color: #222;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.sz-toast-body ul {
+    margin: 6px 0 0;
+    padding-left: 16px;
+    color: #666;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.sz-toast-close {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #999;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.sz-toast-close:hover {
+    color: #333;
+}
+
+body.sz-page-leaving {
+    opacity: 0;
+    transition: opacity .18s ease;
+}
+
+.sz-confirm-dialog {
+    border-radius: 10px;
+}
+
+@keyframes szSpin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes szFadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sz-org-m8, .sz-org-card, .sz-org-m8 tbody tr, .sz-org-summary, .sz-org-form,
+    .sz-toast, .sz-spinner {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
