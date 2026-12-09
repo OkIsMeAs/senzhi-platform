@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：kn　作者：M2　说明：知识实体与关系，关系列表联实体名做展示快照 -->
+<mapper namespace="com.senzhi.module.kn.mapper.KnowledgeMapper">
+
+    <resultMap id="entityMap" type="com.senzhi.module.kn.pojo.KnKnowledgeEntity">
+        <id column="id" property="id"/>
+        <result column="entity_type" property="entityType"/>
+        <result column="entity_name" property="entityName"/>
+        <result column="intro" property="intro"/>
+        <result column="species_id" property="speciesId"/>
+        <result column="source" property="source"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <resultMap id="relationMap" type="com.senzhi.module.kn.pojo.KnKnowledgeRelation">
+        <id column="id" property="id"/>
+        <result column="subject_type" property="subjectType"/>
+        <result column="subject_id" property="subjectId"/>
+        <result column="relation_type" property="relationType"/>
+        <result column="object_type" property="objectType"/>
+        <result column="object_id" property="objectId"/>
+        <result column="description" property="description"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="subject_name" property="subjectName"/>
+        <result column="object_name" property="objectName"/>
+    </resultMap>
+
+    <sql id="entityWhere">
+        <where>
+            e.is_deleted = 0
+            <if test="q.entityType != null and q.entityType != ''">
+                AND e.entity_type = #{q.entityType}
+            </if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND e.entity_name LIKE CONCAT('%', #{q.keyword}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <select id="countEntity" resultType="long">
+        SELECT COUNT(1) FROM kn_knowledge_entity e
+        <include refid="entityWhere"/>
+    </select>
+
+    <select id="pageEntity" resultMap="entityMap">
+        SELECT e.id, e.entity_type, e.entity_name, e.intro, e.species_id, e.source,
+               e.create_by, e.create_time, e.update_by, e.update_time, e.is_deleted
+        FROM kn_knowledge_entity e
+        <include refid="entityWhere"/>
+        ORDER BY e.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="detailEntity" resultMap="entityMap">
+        SELECT e.id, e.entity_type, e.entity_name, e.intro, e.species_id, e.source,
+               e.create_by, e.create_time, e.update_by, e.update_time, e.is_deleted
+        FROM kn_knowledge_entity e
+        WHERE e.id = #{id} AND e.is_deleted = 0
+    </select>
+
+    <insert id="insertEntity" parameterType="com.senzhi.module.kn.pojo.KnKnowledgeEntity"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO kn_knowledge_entity (entity_type, entity_name, intro, species_id, source, create_by)
+        VALUES (#{entityType}, #{entityName}, #{intro}, #{speciesId}, #{source}, #{createBy})
+    </insert>
+
+    <update id="updateEntity" parameterType="com.senzhi.module.kn.pojo.KnKnowledgeEntity">
+        UPDATE kn_knowledge_entity
+        SET entity_type = #{entityType},
+            entity_name = #{entityName},
+            intro = #{intro},
+            species_id = #{speciesId},
+            source = #{source},
+            update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="removeEntity">
+        UPDATE kn_knowledge_entity SET is_deleted = 1, update_by = #{operator}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <sql id="relationWhere">
+        <where>
+            r.is_deleted = 0
+            <if test="q.subjectType != null and q.subjectType != ''">
+                AND r.subject_type = #{q.subjectType}
+            </if>
+            <if test="q.subjectId != null">
+                AND r.subject_id = #{q.subjectId}
+            </if>
+            <if test="q.relationType != null and q.relationType != ''">
+                AND r.relation_type = #{q.relationType}
+            </if>
+            <if test="q.auditStatus != null and q.auditStatus != ''">
+                AND r.audit_status = #{q.auditStatus}
+            </if>
+        </where>
+    </sql>
+
+    <select id="countRelation" resultType="long">
+        SELECT COUNT(1) FROM kn_knowledge_relation r
+        <include refid="relationWhere"/>
+    </select>
+
+    <select id="pageRelation" resultMap="relationMap">
+        SELECT r.id, r.subject_type, r.subject_id, r.relation_type, r.object_type, r.object_id,
+               r.description, r.audit_status, r.create_by, r.create_time, r.update_by,
+               r.update_time, r.is_deleted,
+               (SELECT s.cn_name FROM kn_species s WHERE s.id = r.subject_id AND r.subject_type = 'SPECIES') AS subject_name,
+               (SELECT e.entity_name FROM kn_knowledge_entity e WHERE e.id = r.object_id AND r.object_type = 'ENTITY') AS object_name
+        FROM kn_knowledge_relation r
+        <include refid="relationWhere"/>
+        ORDER BY r.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="detailRelation" resultMap="relationMap">
+        SELECT r.id, r.subject_type, r.subject_id, r.relation_type, r.object_type, r.object_id,
+               r.description, r.audit_status, r.create_by, r.create_time, r.update_by,
+               r.update_time, r.is_deleted
+        FROM kn_knowledge_relation r
+        WHERE r.id = #{id} AND r.is_deleted = 0
+    </select>
+
+    <select id="countRelationBySubject" resultType="int">
+        SELECT COUNT(1) FROM kn_knowledge_relation
+        WHERE subject_type = #{subjectType} AND subject_id = #{subjectId} AND is_deleted = 0
+    </select>
+
+    <insert id="insertRelation" parameterType="com.senzhi.module.kn.pojo.KnKnowledgeRelation"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO kn_knowledge_relation (subject_type, subject_id, relation_type, object_type,
+                                            object_id, description, audit_status, create_by)
+        VALUES (#{subjectType}, #{subjectId}, #{relationType}, #{objectType},
+                #{objectId}, #{description}, #{auditStatus}, #{createBy})
+    </insert>
+
+    <update id="updateRelationAudit">
+        UPDATE kn_knowledge_relation SET audit_status = #{auditStatus}, update_by = #{operator}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="removeRelation">
+        UPDATE kn_knowledge_relation SET is_deleted = 1, update_by = #{operator}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+</mapper>

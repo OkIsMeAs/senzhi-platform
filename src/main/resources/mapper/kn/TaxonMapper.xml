@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：kn　作者：M2　说明：分类节点，字段与 kn_taxon 一一对应，禁止 select * -->
+<mapper namespace="com.senzhi.module.kn.mapper.TaxonMapper">
+
+    <resultMap id="taxonMap" type="com.senzhi.module.kn.pojo.KnTaxon">
+        <id column="id" property="id"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="taxon_name" property="taxonName"/>
+        <result column="latin_name" property="latinName"/>
+        <result column="rank" property="rank"/>
+        <result column="level_no" property="levelNo"/>
+        <result column="path" property="path"/>
+        <result column="source" property="source"/>
+        <result column="sort_no" property="sortNo"/>
+        <result column="status" property="status"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="child_count" property="childCount"/>
+    </resultMap>
+
+    <sql id="taxonColumns">
+        t.id, t.parent_id, t.taxon_name, t.latin_name, t.rank, t.level_no, t.path, t.source,
+        t.sort_no, t.status, t.create_by, t.create_time, t.update_by, t.update_time, t.is_deleted,
+        (SELECT COUNT(1) FROM kn_taxon c WHERE c.parent_id = t.id AND c.is_deleted = 0) AS child_count
+    </sql>
+
+    <select id="list" resultMap="taxonMap">
+        SELECT <include refid="taxonColumns"/>
+        FROM kn_taxon t
+        <where>
+            t.is_deleted = 0
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (t.taxon_name LIKE CONCAT('%', #{q.keyword}, '%')
+                OR t.latin_name LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+            <if test="q.parentId != null">
+                AND t.parent_id = #{q.parentId}
+            </if>
+            <if test="q.rank != null and q.rank != ''">
+                AND t.rank = #{q.rank}
+            </if>
+            <if test="q.status != null and q.status != ''">
+                AND t.status = #{q.status}
+            </if>
+        </where>
+        ORDER BY t.level_no ASC, t.sort_no ASC, t.id ASC
+    </select>
+
+    <select id="listAll" resultMap="taxonMap">
+        SELECT <include refid="taxonColumns"/>
+        FROM kn_taxon t
+        WHERE t.is_deleted = 0 AND t.status = 'ENABLED'
+        ORDER BY t.level_no ASC, t.sort_no ASC, t.id ASC
+    </select>
+
+    <select id="detail" resultMap="taxonMap">
+        SELECT <include refid="taxonColumns"/>
+        FROM kn_taxon t
+        WHERE t.id = #{id} AND t.is_deleted = 0
+    </select>
+
+    <select id="selectByName" resultMap="taxonMap">
+        SELECT <include refid="taxonColumns"/>
+        FROM kn_taxon t
+        WHERE t.parent_id = #{parentId} AND t.taxon_name = #{taxonName} AND t.is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="countChildren" resultType="int">
+        SELECT COUNT(1) FROM kn_taxon WHERE parent_id = #{parentId} AND is_deleted = 0
+    </select>
+
+    <select id="countSpecies" resultType="int">
+        SELECT COUNT(1) FROM kn_species WHERE taxon_id = #{taxonId} AND is_deleted = 0
+    </select>
+
+    <insert id="insertTaxon" parameterType="com.senzhi.module.kn.pojo.KnTaxon"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO kn_taxon (parent_id, taxon_name, latin_name, rank, level_no, path, source,
+                              sort_no, status, create_by)
+        VALUES (#{parentId}, #{taxonName}, #{latinName}, #{rank}, #{levelNo}, #{path}, #{source},
+                #{sortNo}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateTaxon" parameterType="com.senzhi.module.kn.pojo.KnTaxon">
+        UPDATE kn_taxon
+        SET taxon_name = #{taxonName},
+            latin_name = #{latinName},
+            rank = #{rank},
+            level_no = #{levelNo},
+            path = #{path},
+            source = #{source},
+            sort_no = #{sortNo},
+            update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE kn_taxon SET status = #{status}, update_by = #{operator}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="remove">
+        UPDATE kn_taxon SET is_deleted = 1, update_by = #{operator}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+</mapper>

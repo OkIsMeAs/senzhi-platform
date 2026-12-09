@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：kn　作者：M2　说明：物种档案，列表联分类表取中文名，禁止 select * -->
+<mapper namespace="com.senzhi.module.kn.mapper.SpeciesMapper">
+
+    <resultMap id="speciesMap" type="com.senzhi.module.kn.pojo.KnSpecies">
+        <id column="id" property="id"/>
+        <result column="species_no" property="speciesNo"/>
+        <result column="taxon_id" property="taxonId"/>
+        <result column="cn_name" property="cnName"/>
+        <result column="latin_name" property="latinName"/>
+        <result column="category" property="category"/>
+        <result column="habitat" property="habitat"/>
+        <result column="morphology" property="morphology"/>
+        <result column="intro" property="intro"/>
+        <result column="protection_level" property="protectionLevel"/>
+        <result column="source" property="source"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="is_recommend" property="isRecommend"/>
+        <result column="recommend_sort" property="recommendSort"/>
+        <result column="maintainer_id" property="maintainerId"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="taxon_name" property="taxonName"/>
+    </resultMap>
+
+    <sql id="speciesColumns">
+        s.id, s.species_no, s.taxon_id, s.cn_name, s.latin_name, s.category, s.habitat,
+        s.morphology, s.intro, s.protection_level, s.source, s.audit_status, s.is_recommend,
+        s.recommend_sort, s.maintainer_id, s.create_by, s.create_time, s.update_by,
+        s.update_time, s.is_deleted
+    </sql>
+
+    <sql id="speciesWhere">
+        <where>
+            s.is_deleted = 0
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (s.cn_name LIKE CONCAT('%', #{q.keyword}, '%')
+                OR s.latin_name LIKE CONCAT('%', #{q.keyword}, '%')
+                OR s.species_no LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+            <if test="q.category != null and q.category != ''">
+                AND s.category = #{q.category}
+            </if>
+            <if test="q.taxonId != null">
+                AND s.taxon_id = #{q.taxonId}
+            </if>
+            <if test="q.auditStatus != null and q.auditStatus != ''">
+                AND s.audit_status = #{q.auditStatus}
+            </if>
+            <if test="q.isRecommend != null">
+                AND s.is_recommend = #{q.isRecommend}
+            </if>
+            <if test="q.maintainerId != null">
+                AND s.maintainer_id = #{q.maintainerId}
+            </if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1) FROM kn_species s
+        <include refid="speciesWhere"/>
+    </select>
+
+    <select id="page" resultMap="speciesMap">
+        SELECT <include refid="speciesColumns"/>, t.taxon_name
+        FROM kn_species s
+        LEFT JOIN kn_taxon t ON t.id = s.taxon_id
+        <include refid="speciesWhere"/>
+        ORDER BY s.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="detail" resultMap="speciesMap">
+        SELECT <include refid="speciesColumns"/>, t.taxon_name
+        FROM kn_species s
+        LEFT JOIN kn_taxon t ON t.id = s.taxon_id
+        WHERE s.id = #{id} AND s.is_deleted = 0
+    </select>
+
+    <select id="listRecommend" resultMap="speciesMap">
+        SELECT <include refid="speciesColumns"/>, t.taxon_name
+        FROM kn_species s
+        LEFT JOIN kn_taxon t ON t.id = s.taxon_id
+        WHERE s.is_deleted = 0 AND s.audit_status = 'PUBLISHED' AND s.is_recommend = 1
+        ORDER BY s.recommend_sort ASC, s.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="listLatest" resultMap="speciesMap">
+        SELECT <include refid="speciesColumns"/>, t.taxon_name
+        FROM kn_species s
+        LEFT JOIN kn_taxon t ON t.id = s.taxon_id
+        WHERE s.is_deleted = 0 AND s.audit_status = 'PUBLISHED'
+        ORDER BY s.create_time DESC, s.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countByTaxon" resultType="int">
+        SELECT COUNT(1) FROM kn_species WHERE taxon_id = #{taxonId} AND is_deleted = 0
+    </select>
+
+    <select id="maxSpeciesNo" resultType="string">
+        SELECT MAX(species_no) FROM kn_species
+    </select>
+
+    <select id="countPublished" resultType="long">
+        SELECT COUNT(1) FROM kn_species WHERE is_deleted = 0 AND audit_status = 'PUBLISHED'
+    </select>
+
+    <insert id="insertSpecies" parameterType="com.senzhi.module.kn.pojo.KnSpecies"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO kn_species (species_no, taxon_id, cn_name, latin_name, category, habitat,
+                                morphology, intro, protection_level, source, audit_status,
+                                is_recommend, recommend_sort, maintainer_id, create_by)
+        VALUES (#{speciesNo}, #{taxonId}, #{cnName}, #{latinName}, #{category}, #{habitat},
+                #{morphology}, #{intro}, #{protectionLevel}, #{source}, #{auditStatus},
+                #{isRecommend}, #{recommendSort}, #{maintainerId}, #{createBy})
+    </insert>
+
+    <update id="updateSpecies" parameterType="com.senzhi.module.kn.pojo.KnSpecies">
+        UPDATE kn_species
+        SET taxon_id = #{taxonId},
+            cn_name = #{cnName},
+            latin_name = #{latinName},
+            category = #{category},
+            habitat = #{habitat},
+            morphology = #{morphology},
+            intro = #{intro},
+            protection_level = #{protectionLevel},
+            source = #{source},
+            maintainer_id = #{maintainerId},
+            update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE kn_species SET audit_status = #{auditStatus}, update_by = #{operator}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateRecommend">
+        UPDATE kn_species
+        SET is_recommend = #{isRecommend}, recommend_sort = #{recommendSort}, update_by = #{operator}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="remove">
+        UPDATE kn_species SET is_deleted = 1, update_by = #{operator}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="batchRemove">
+        UPDATE kn_species SET is_deleted = 1, update_by = #{operator}
+        WHERE is_deleted = 0 AND id IN
+        <foreach collection="ids" item="item" open="(" separator="," close=")">#{item}</foreach>
+    </update>
+
+</mapper>

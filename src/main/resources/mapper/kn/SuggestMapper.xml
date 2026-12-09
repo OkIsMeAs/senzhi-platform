@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：kn　作者：M2　说明：物种建议，列表联物种名与提交人姓名 -->
+<mapper namespace="com.senzhi.module.kn.mapper.SuggestMapper">
+
+    <resultMap id="suggestMap" type="com.senzhi.module.kn.pojo.KnSpeciesSuggest">
+        <id column="id" property="id"/>
+        <result column="species_id" property="speciesId"/>
+        <result column="suggest_content" property="suggestContent"/>
+        <result column="submitter_id" property="submitterId"/>
+        <result column="audit_status" property="auditStatus"/>
+        <result column="audit_by" property="auditBy"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="audit_opinion" property="auditOpinion"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="species_name" property="speciesName"/>
+        <result column="submitter_name" property="submitterName"/>
+    </resultMap>
+
+    <sql id="suggestWhere">
+        <where>
+            g.is_deleted = 0
+            <if test="q.speciesId != null">
+                AND g.species_id = #{q.speciesId}
+            </if>
+            <if test="q.auditStatus != null and q.auditStatus != ''">
+                AND g.audit_status = #{q.auditStatus}
+            </if>
+            <if test="q.submitterId != null">
+                AND g.submitter_id = #{q.submitterId}
+            </if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1) FROM kn_species_suggest g
+        <include refid="suggestWhere"/>
+    </select>
+
+    <select id="page" resultMap="suggestMap">
+        SELECT g.id, g.species_id, g.suggest_content, g.submitter_id, g.audit_status, g.audit_by,
+               g.audit_time, g.audit_opinion, g.create_by, g.create_time, g.update_by,
+               g.update_time, g.is_deleted,
+               (SELECT s.cn_name FROM kn_species s WHERE s.id = g.species_id) AS species_name,
+               (SELECT u.real_name FROM sys_user u WHERE u.id = g.submitter_id) AS submitter_name
+        FROM kn_species_suggest g
+        <include refid="suggestWhere"/>
+        ORDER BY g.id DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="detail" resultMap="suggestMap">
+        SELECT g.id, g.species_id, g.suggest_content, g.submitter_id, g.audit_status, g.audit_by,
+               g.audit_time, g.audit_opinion, g.create_by, g.create_time, g.update_by,
+               g.update_time, g.is_deleted
+        FROM kn_species_suggest g
+        WHERE g.id = #{id} AND g.is_deleted = 0
+    </select>
+
+    <select id="countPending" resultType="long">
+        SELECT COUNT(1) FROM kn_species_suggest WHERE is_deleted = 0 AND audit_status = 'PENDING'
+    </select>
+
+    <insert id="insertSuggest" parameterType="com.senzhi.module.kn.pojo.KnSpeciesSuggest"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO kn_species_suggest (species_id, suggest_content, submitter_id, audit_status, create_by)
+        VALUES (#{speciesId}, #{suggestContent}, #{submitterId}, #{auditStatus}, #{createBy})
+    </insert>
+
+    <update id="audit">
+        UPDATE kn_species_suggest
+        SET audit_status = #{auditStatus}, audit_by = #{auditorId}, audit_time = NOW(),
+            audit_opinion = #{auditOpinion}, update_by = #{auditorId}
+        WHERE id = #{id} AND is_deleted = 0 AND audit_status = 'PENDING'
+    </update>
+
+    <update id="remove">
+        UPDATE kn_species_suggest SET is_deleted = 1, update_by = #{operator}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+</mapper>
