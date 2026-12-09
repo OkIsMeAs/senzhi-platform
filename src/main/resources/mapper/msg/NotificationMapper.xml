@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 站内通知：模块 msg，作者 M5，日期 2026-12-09 -->
+<mapper namespace="com.senzhi.module.msg.mapper.NotificationMapper">
+
+    <resultMap id="NotificationMap" type="com.senzhi.module.msg.pojo.MsgNotification">
+        <id column="id" property="id"/>
+        <result column="receiver_id" property="receiverId"/>
+        <result column="biz_type" property="bizType"/>
+        <result column="biz_id" property="bizId"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="is_read" property="isRead"/>
+        <result column="read_time" property="readTime"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="Cols">
+        n.id, n.receiver_id, n.biz_type, n.biz_id, n.title, n.content,
+        n.is_read, n.read_time, n.create_by, n.create_time
+    </sql>
+
+    <sql id="Cond">
+        <where>
+            <if test="q.receiverId != null">AND n.receiver_id = #{q.receiverId}</if>
+            <if test="q.isRead != null">AND n.is_read = #{q.isRead}</if>
+            <if test="q.bizType != null and q.bizType != ''">AND n.biz_type = #{q.bizType}</if>
+            <if test="q.keyword != null and q.keyword != ''">AND n.title LIKE CONCAT('%', #{q.keyword}, '%')</if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1) FROM msg_notification n
+        <include refid="Cond"/>
+    </select>
+
+    <select id="page" resultMap="NotificationMap">
+        SELECT <include refid="Cols"/>
+        FROM msg_notification n
+        <include refid="Cond"/>
+        ORDER BY n.is_read ASC, n.create_time DESC, n.id DESC
+        LIMIT #{q.offset}, #{q.pageSize}
+    </select>
+
+    <select id="detail" resultMap="NotificationMap">
+        SELECT <include refid="Cols"/>
+        FROM msg_notification n
+        WHERE n.id = #{id}
+    </select>
+
+    <select id="countUnread" resultType="int">
+        SELECT COUNT(1) FROM msg_notification WHERE receiver_id = #{receiverId} AND is_read = 0
+    </select>
+
+    <insert id="insertNotification" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO msg_notification (receiver_id, biz_type, biz_id, title, content, is_read, create_by)
+        VALUES (#{receiverId}, #{bizType}, #{bizId}, #{title}, #{content}, 0, #{createBy})
+    </insert>
+
+    <update id="updateRead">
+        UPDATE msg_notification
+        SET is_read = 1, read_time = NOW()
+        WHERE id = #{id} AND receiver_id = #{receiverId} AND is_read = 0
+    </update>
+
+    <update id="updateReadAll">
+        UPDATE msg_notification
+        SET is_read = 1, read_time = NOW()
+        WHERE receiver_id = #{receiverId} AND is_read = 0
+    </update>
+
+    <delete id="remove">
+        DELETE FROM msg_notification WHERE id = #{id} AND receiver_id = #{receiverId}
+    </delete>
+
+    <delete id="batchRemove">
+        DELETE FROM msg_notification
+        WHERE receiver_id = #{receiverId} AND id IN
+        <foreach collection="ids" item="item" open="(" separator="," close=")">#{item}</foreach>
+    </delete>
+</mapper>
