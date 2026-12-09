@@ -281,7 +281,7 @@
         }
 
         function list() {
-            const filter = node('form', null, {class: 'sz-org-tools'});
+            const filter = node('form', null, {class: 'sz-org-tools sz-org-filter'});
             const keyword = node('input', null, {name: 'keyword', placeholder: resource === 'member' ? '账号 ID' : '名称或编号'});
             filter.append(field('关键词', keyword), field('状态', menu(config.status, 'status', '全部')));
             if (config.types) {
@@ -297,7 +297,9 @@
                 filter.append(field('项目 ID', node('input', null, {type: 'number', min: 1, name: 'projectId'})));
             }
             const search = node('button', '查询', {type: 'submit', class: 'layui-btn'});
-            filter.append(search, node('a', '重置', {href: link(resource, 'list')}));
+            const filterActions = node('div', null, {class: 'sz-org-filter-actions'});
+            filterActions.append(search, node('a', '重置', {href: link(resource, 'list')}));
+            filter.append(filterActions);
             Array.from(filter.elements).forEach((input) => {
                 if (input.name && params.has(input.name)) {
                     input.value = params.get(input.name);

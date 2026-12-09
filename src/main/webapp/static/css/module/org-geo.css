@@ -170,6 +170,77 @@
     }
 }
 
+/* ---------- 查询区与导航：拉开间距，保持整齐 ---------- */
+.sz-org-filter {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px 22px;
+    align-items: end;
+    padding: 18px 20px;
+    margin: 14px 0 18px;
+    background: #FFF;
+    border: 1px solid #E1E9E2;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(27, 94, 32, .05);
+}
+
+.sz-org-filter .sz-org-field {
+    margin: 0;
+}
+
+.sz-org-filter .sz-org-field > span {
+    margin-bottom: 7px;
+    color: #6B7A6D;
+    font-size: 12px;
+    letter-spacing: .02em;
+}
+
+.sz-org-filter input,
+.sz-org-filter select {
+    min-height: 38px;
+}
+
+.sz-org-filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 38px;
+}
+
+.sz-org-filter-actions .layui-btn {
+    min-width: 88px;
+}
+
+.sz-org-nav {
+    gap: 8px;
+    padding: 8px 10px;
+    background: #FFF;
+    border: 1px solid #E1E9E2;
+    border-radius: 10px;
+    box-shadow: 0 2px 10px rgba(27, 94, 32, .04);
+}
+
+.sz-org-nav a {
+    padding: 7px 14px;
+    border-radius: 6px;
+}
+
+.sz-org-nav a[aria-current] {
+    text-decoration: none;
+    background: #E8F5E9;
+}
+
+@media (max-width: 600px) {
+    .sz-org-filter {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 14px;
+    }
+
+    .sz-org-filter-actions {
+        justify-content: flex-end;
+    }
+}
+
 /* ---------- 交互与通知：轻量过渡、加载态、顶部通知栏 ---------- */
 .sz-org-m8 {
     animation: szFadeUp .35s ease both;
