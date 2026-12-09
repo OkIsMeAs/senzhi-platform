@@ -47,7 +47,8 @@ public class OrganizationController {
     @RequireRole({"ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_ORG_MANAGER", "ROLE_WORKER", "ROLE_EXPERT", "ROLE_USER"})
     public String list(@RequestParam(value = "view", required = false) String view, HttpSession session, Model model) {
         M8Actor actor = M8Actor.from(session);
-        model.addAttribute("orgOrganizationWrite", actor.isSystemManager());
+        model.addAttribute("orgOrganizationWrite", actor.canWrite());
+        model.addAttribute("orgOrganizationSystem", actor.isSystemManager());
         model.addAttribute("orgOrganizationCreate", actor.isGlobal());
         return "form".equals(view) ? "org/organization/form" : "org/organization/list";
     }
@@ -80,7 +81,9 @@ public class OrganizationController {
     @GetMapping(value = "/detail", params = "view=1")
     @RequireRole({"ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_ORG_MANAGER", "ROLE_WORKER", "ROLE_EXPERT", "ROLE_USER"})
     public String detailView(HttpSession session, Model model) {
-        model.addAttribute("orgOrganizationWrite", M8Actor.from(session).isSystemManager());
+        M8Actor actor = M8Actor.from(session);
+        model.addAttribute("orgOrganizationWrite", actor.canWrite());
+        model.addAttribute("orgOrganizationSystem", actor.isSystemManager());
         return "org/organization/detail";
     }
 

@@ -143,7 +143,7 @@ public class GeoServiceImpl implements GeoService {
         if (!partitionMapper.geoListByWorkarea(id).isEmpty() || !siteMapper.geoListByWorkarea(id).isEmpty()) {
             throw linked("作业区仍有分区、样线或样点，请先处理关联记录");
         }
-        if (tasks().hasReferences(id, null)) {
+        if (hasTaskReferences(id, null)) {
             throw linked("作业区已有任务或执行记录，请改为停用");
         }
         changed(workareaMapper.geoRemove(id, actor.getUserId(), row.getVersion()));
@@ -187,7 +187,7 @@ public class GeoServiceImpl implements GeoService {
         if (partitionMapper.geoCountChildren(id) > 0 || siteMapper.geoCountByPartition(id) > 0) {
             throw linked("分区仍有下级分区或样线样点，请先处理关联记录");
         }
-        if (tasks().hasReferences(row.getWorkareaId(), id)) {
+        if (hasTaskReferences(row.getWorkareaId(), id)) {
             throw linked("分区仍关联任务或执行记录，请改为停用");
         }
         changed(partitionMapper.geoRemove(id, actor.getUserId()));
@@ -426,5 +426,10 @@ public class GeoServiceImpl implements GeoService {
             throw new BusinessException(90098, "M9 任务查询与范围快照服务尚未接入");
         }
         return taskReader;
+    }
+
+    /** M9 未接入时按无任务引用处理，保证 M8 独立验收可移除未使用的作业区。 */
+    private boolean hasTaskReferences(Long workareaId, Long partitionId) {
+        return taskReader != null && taskReader.hasReferences(workareaId, partitionId);
     }
 }

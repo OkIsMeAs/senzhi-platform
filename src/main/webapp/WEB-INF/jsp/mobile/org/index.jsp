@@ -5,7 +5,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>作业区与地图 - 森知平台</title>
+    <title>单位与项目 - 森知平台</title>
     <link rel="stylesheet" href="<c:url value='/static/lib/layui/css/layui.css'/>">
     <link rel="stylesheet" href="<c:url value='/static/css/senzhi.css'/>">
     <script>window.SZ_CTX = '<c:url value="/"/>'; window.SZ_CTX = window.SZ_CTX.slice(0, -1);</script>
@@ -15,13 +15,12 @@
 </head>
 <body>
     <main class="sz-org-m8 sz-org-mobile" data-m8-root data-context="<c:out value='${pageContext.request.contextPath}'/>"
-          data-mobile="geo" data-role="<c:out value='${sessionScope.LOGIN_ACTIVE_ROLE}'/>"
-         >
+          data-mobile="org" data-write="<c:out value='${m8Write}'/>" data-system="<c:out value='${m8System}'/>" data-create="<c:out value='${m8Create}'/>">
         <nav class="sz-org-nav" aria-label="管理工作台">
-            <a href="<c:url value='/mobile/org/index.jsp'/>">单位与项目</a>
-            <a href="<c:url value='/mobile/geo/index.jsp'/>">作业区与地图</a>
+            <a href="<c:url value='/mobile/org'/>">单位与项目</a>
+            <a href="<c:url value='/mobile/geo'/>">作业区与地图</a>
         </nav>
-        <h1>作业区与地图</h1>
+        <h1>单位与项目</h1>
         <div data-m8-content></div>
     </main>
 </body>

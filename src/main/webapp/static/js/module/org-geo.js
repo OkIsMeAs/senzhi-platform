@@ -113,11 +113,10 @@
         const view = root.dataset.view || (['form', 'detail'].includes(params.get('view')) ? params.get('view') : 'list');
         const id = params.get('id');
         const main = root.querySelector('[data-m8-content]');
-        const role = root.dataset.role;
-        const canWrite = mobile ? ['ROLE_SUPER_ADMIN', 'ROLE_ADMIN', 'ROLE_ORG_MANAGER'].includes(role) &&
-            (resource !== 'organization' || role !== 'ROLE_ORG_MANAGER') : root.dataset.write === 'true';
-        const canCreate = mobile ? canWrite && (resource !== 'organization' || role === 'ROLE_SUPER_ADMIN') :
-            root.dataset.create === 'true';
+        const baseWrite = root.dataset.write === 'true';
+        const systemManager = root.dataset.system === 'true';
+        const canWrite = baseWrite && (resource !== 'organization' || systemManager);
+        const canCreate = root.dataset.create === 'true' && (resource !== 'organization' || systemManager);
 
         function pathFor(item) {
             return context + '/' + definitions[item].scope + '/' + item;
@@ -130,7 +129,7 @@
                 if (mode !== 'list') {
                     query.set('view', mode);
                 }
-                return context + '/mobile/' + definitions[item].scope + '/index.jsp?' + query.toString();
+                return context + '/mobile/' + definitions[item].scope + (query.toString() ? '?' + query.toString() : '');
             }
             if (mode === 'form') {
                 query.set('view', 'form');
@@ -186,7 +185,7 @@
         function navigation() {
             const group = node('nav', null, {class: 'sz-org-nav', 'aria-label': '单位与空间模块'});
             Object.entries(definitions).forEach(([name, definition]) => {
-                if (name === 'member' && !['ROLE_SUPER_ADMIN', 'ROLE_ADMIN', 'ROLE_ORG_MANAGER'].includes(role)) {
+                if (name === 'member' && !baseWrite) {
                     return;
                 }
                 const entry = node('a', definition.name, {href: link(name, 'list')});
