@@ -14,7 +14,8 @@
 <script src="${pageContext.request.contextPath}/static/js/sz.core.js"></script>
 
 <div class="sz-login-box sz-register-box">
-    <div class="sz-login-brand"><h1>注册</h1><p>注册后默认获得普通用户身份</p></div>
+    <div class="sz-login-brand"><h1>注册</h1><p>注册后默认获得普通用户身份</p>
+        <p style="font-size:12px;color:#8C8C8C">如需专家身份，登录后在「专家体系 → 申请成为专家」提交资料，由管理员审核授予</p></div>
     <form class="layui-form" id="regForm">
         <div class="layui-form-item"><label class="layui-form-label">学号工号</label>
             <div class="layui-input-block"><input type="text" name="userNo" lay-verify="required" class="layui-input"></div></div>

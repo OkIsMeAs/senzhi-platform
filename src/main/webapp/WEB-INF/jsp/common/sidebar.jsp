@@ -5,6 +5,7 @@
 <c:set var="roles" value="${sessionScope.LOGIN_USER.roleCodes}"/>
 <c:set var="isAdmin" value="${roles.contains('ROLE_ADMIN') || roles.contains('ROLE_SUPER_ADMIN')}"/>
 <c:set var="isExpert" value="${roles.contains('ROLE_EXPERT') || isAdmin}"/>
+<c:set var="isExpertRole" value="${roles.contains('ROLE_EXPERT')}"/>
 <c:set var="isWorker" value="${roles.contains('ROLE_WORKER') || isExpert}"/>
 <div class="sz-side">
     <div class="sz-logo">森知<span>平台</span></div>
@@ -32,10 +33,21 @@
             <li><a href="${ctx}/cm/report"><i class="layui-icon layui-icon-tips"></i> 举报处理</a></li>
         </c:if>
 
-        <c:if test="${isExpert}">
+        <%-- 专家体系：按 V1.3「专家申请、管理员审核」+「专家权限只能由审核通过或管理员授权获得」分包 --%>
+        <c:if test="${not isExpertRole and not isAdmin}">
             <li class="sz-menu-title">专家体系</li>
+            <li><a href="${ctx}/ex/profile"><i class="layui-icon layui-icon-vercode"></i> 申请成为专家</a></li>
+        </c:if>
+        <c:if test="${isExpertRole}">
+            <li class="sz-menu-title">专家体系</li>
+            <li><a href="${ctx}/ex/profile"><i class="layui-icon layui-icon-vercode"></i> 专家资料</a></li>
             <li><a href="${ctx}/ex/question"><i class="layui-icon layui-icon-dialogue"></i> 专家问题</a></li>
-            <li><a href="${ctx}/ex/profile"><i class="layui-icon layui-icon-vercode"></i> 专家认证</a></li>
+            <li><a href="${ctx}/ex/verify"><i class="layui-icon layui-icon-survey"></i> 专家复核</a></li>
+        </c:if>
+        <c:if test="${isAdmin}">
+            <li class="sz-menu-title">专家体系</li>
+            <li><a href="${ctx}/ex/profile"><i class="layui-icon layui-icon-vercode"></i> 专家申请审核</a></li>
+            <li><a href="${ctx}/ex/question"><i class="layui-icon layui-icon-dialogue"></i> 专家问题</a></li>
             <li><a href="${ctx}/ex/verify"><i class="layui-icon layui-icon-survey"></i> 专家复核</a></li>
         </c:if>
 

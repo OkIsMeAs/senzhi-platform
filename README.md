@@ -170,4 +170,5 @@ Tomcat 9.0.124 + MySQL 8.0.28 临时实例，war 部署于 `/senzhi`：
 - 修掉一处启动级冲突：`BatchResult` 在 `kn.pojo` 与 `org.vo` 同名，MyBatis `typeAliasesPackage` 别名重复导致容器启动失败。已分别标注 `@Alias("KnBatchResult")`、`@Alias("OrgBatchResult")`；mapper 未用短别名，无需改 XML。
 - 部署冒烟（Tomcat 9 + 44 表全量导入）：admin 登录后 12 个页面全部 200，侧边栏七组（物种图鉴 / 智能问答 / 社区交流 / 专家体系 / 野外作业 / 单位与空间 / 系统管理）均正常渲染，`catalina` 日志无异常。
 - 静态校验：41 个控制器根路径无重复，42 个 mapper namespace 无重复，模块分片建表语句与 `db/V1.0__schema.sql` 的 44 张表字段完全一致，`db/module/M8__org_geo_demo.sql` 为需手动绑定 `@m8_*` 变量的演示模板，直接 `source` 会因变量为空而跳过。
+- 专家身份入口按 V1.3 补齐（仅前端）：`sidebar.jsp` 新增 `isExpertRole`，"专家体系"分三档——普通用户/作业员/单位管理员只看到「申请成为专家」(`/ex/profile`)，专家看到「专家资料 / 专家问题 / 专家复核」，管理员看到「专家申请审核 / 专家问题 / 专家复核」；`ex/profile/list.jsp` 标题改为"专家申请"并加审核说明；`sys/auth/register` 页加一行"如需专家身份，登录后在「专家体系 → 申请成为专家」提交资料"。后端未改：注册只授 `ROLE_USER`，审核通过由 `ExProfileServiceImpl` 调 `UserRoleService.grantRole(ROLE_EXPERT)`。实测 user 提交 → PENDING → admin 审核 → 重新登录得 `ROLE_USER,ROLE_EXPERT`，菜单切换为专家三项。
 - 备注：`idt` 模块使用 `javax.annotation.PostConstruct/PreDestroy`，JDK 8 编译无问题；若有人用 JDK 11+ 本地编译，需临时补 `javax.annotation:javax.annotation-api:1.3.2`（`provided`），仓库 `pom.xml` 保持冻结版本不变。

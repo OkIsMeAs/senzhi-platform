@@ -1,7 +1,7 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ include file="../../common/taglib.jsp" %>
-<jsp:include page="../../common/head.jsp"><jsp:param name="title" value="专家认证"/></jsp:include>
-<jsp:include page="../../common/sidebar.jsp"><jsp:param name="crumb" value="专家体系 / 专家认证"/></jsp:include>
+<jsp:include page="../../common/head.jsp"><jsp:param name="title" value="专家申请"/></jsp:include>
+<jsp:include page="../../common/sidebar.jsp"><jsp:param name="crumb" value="专家体系 / 专家申请"/></jsp:include>
 
 <c:set var="isAdmin" value="false"/>
 <c:forEach var="role" items="${sessionScope.LOGIN_USER.roleCodes}">
@@ -13,6 +13,7 @@
 <div class="sz-panel">
     <div class="sz-toolbar"><strong>我的专家资料</strong>
         <span id="myStatus" style="margin-left:12px"></span>
+        <span style="margin-left:12px;color:#8C8C8C">填写后提交，由管理员审核；通过后自动获得专家身份，可处理专家问题</span>
     </div>
     <form class="layui-form" id="myForm" style="max-width:720px">
         <input type="hidden" name="id" id="profileId">
