@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>观察记录 - 森知平台</title>
+    <link rel="stylesheet" href="../css/wk/wk.css">
+    <script>
+        (function () {
+            var path = location.pathname;
+            var idx = path.indexOf('/mobile/');
+            window.SZ_CTX = idx > 0 ? path.substring(0, idx) : '';
+        })();
+    </script>
+    <script src="../../static/lib/layui/layui.js"></script>
+    <script src="../../static/js/sz.core.js"></script>
+</head>
+<body class="wk-mobile">
+<div class="wk-header">观察记录</div>
+
+<div class="wk-card">
+    <h4>新增记录</h4>
+    <input class="wk-input" id="observeTime" placeholder="2026-12-10 09:30">
+    <input class="wk-input" id="longitude" placeholder="经度">
+    <input class="wk-input" id="latitude" placeholder="纬度">
+    <input class="wk-input" id="speciesName" placeholder="暂定名">
+    <input class="wk-input" id="quantity" type="number" value="1" placeholder="数量">
+    <input class="wk-input" id="habitat" placeholder="生境">
+    <input class="wk-input" id="remark" placeholder="备注">
+    <button class="wk-btn secondary" onclick="obsMobile.locate()">GPS 取点</button>
+    <button class="wk-btn" onclick="obsMobile.save()">保存草稿</button>
+</div>
+
+<div id="obsList"><div class="wk-empty">加载中…</div></div>
+
+<div class="wk-bar">
+    <a href="../wk/task.html">任务</a>
+    <a class="on" href="#">观察</a>
+</div>
+<div class="wk-msg" id="wkMsg"></div>
+<script src="../js/obs/obs.js"></script>
+<script>
+    obsMobile.loadList();
+</script>
+</body>
+</html>

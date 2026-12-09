@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：wk　作者：M9　说明：成果验收，唯一约束 (task_id, round_no) -->
+<mapper namespace="com.senzhi.module.wk.mapper.WkAcceptanceMapper">
+
+    <resultMap id="acceptMap" type="com.senzhi.module.wk.pojo.WkAcceptance">
+        <id column="id" property="id"/>
+        <result column="task_id" property="taskId"/>
+        <result column="round_no" property="roundNo"/>
+        <result column="submitter_id" property="submitterId"/>
+        <result column="submit_time" property="submitTime"/>
+        <result column="checker_id" property="checkerId"/>
+        <result column="check_time" property="checkTime"/>
+        <result column="check_result" property="checkResult"/>
+        <result column="check_opinion" property="checkOpinion"/>
+        <result column="point_total" property="pointTotal"/>
+        <result column="point_done" property="pointDone"/>
+        <result column="photo_total" property="photoTotal"/>
+        <result column="exception_desc" property="exceptionDesc"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <resultMap id="acceptVoMap" type="com.senzhi.module.wk.vo.WkAcceptanceVO" extends="acceptMap">
+        <result column="task_no" property="taskNo"/>
+    </resultMap>
+
+    <sql id="acceptColumns">
+        a.id, a.task_id, a.round_no, a.submitter_id, a.submit_time, a.checker_id, a.check_time,
+        a.check_result, a.check_opinion, a.point_total, a.point_done, a.photo_total, a.exception_desc,
+        a.create_by, a.create_time, a.update_by, a.update_time, a.is_deleted
+    </sql>
+
+    <sql id="acceptWhere">
+        <where>
+            a.is_deleted = 0
+            <if test="q.taskId != null">
+                AND a.task_id = #{q.taskId}
+            </if>
+            <if test="q.checkResult != null and q.checkResult != ''">
+                AND a.check_result = #{q.checkResult}
+            </if>
+            <if test="q.pendingOnly != null and q.pendingOnly == 1">
+                AND a.check_result IS NULL
+            </if>
+        </where>
+    </sql>
+
+    <select id="pageAccept" resultMap="acceptVoMap">
+        SELECT <include refid="acceptColumns"/>, t.task_no
+        FROM wk_acceptance a
+        LEFT JOIN wk_task t ON t.id = a.task_id
+        <include refid="acceptWhere"/>
+        ORDER BY a.round_no DESC, a.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countAccept" resultType="int">
+        SELECT COUNT(1) FROM wk_acceptance a
+        <include refid="acceptWhere"/>
+    </select>
+
+    <select id="listByTask" resultMap="acceptVoMap">
+        SELECT <include refid="acceptColumns"/>, t.task_no
+        FROM wk_acceptance a
+        LEFT JOIN wk_task t ON t.id = a.task_id
+        WHERE a.task_id = #{taskId} AND a.is_deleted = 0
+        ORDER BY a.round_no ASC
+    </select>
+
+    <select id="selectById" resultMap="acceptMap">
+        SELECT <include refid="acceptColumns"/> FROM wk_acceptance a WHERE a.id = #{id} AND a.is_deleted = 0
+    </select>
+
+    <select id="selectByTaskRound" resultMap="acceptMap">
+        SELECT <include refid="acceptColumns"/> FROM wk_acceptance a
+        WHERE a.task_id = #{taskId} AND a.round_no = #{roundNo} AND a.is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="maxRound" resultType="int">
+        SELECT IFNULL(MAX(a.round_no), 0) FROM wk_acceptance a
+        WHERE a.task_id = #{taskId} AND a.is_deleted = 0
+    </select>
+
+    <insert id="insertAcceptance" parameterType="com.senzhi.module.wk.pojo.WkAcceptance"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO wk_acceptance (task_id, round_no, submitter_id, submit_time, checker_id, check_time,
+                                  check_result, check_opinion, point_total, point_done, photo_total,
+                                  exception_desc, create_by)
+        VALUES (#{taskId}, #{roundNo}, #{submitterId}, #{submitTime}, #{checkerId}, #{checkTime},
+                #{checkResult}, #{checkOpinion}, #{pointTotal}, #{pointDone}, #{photoTotal},
+                #{exceptionDesc}, #{createBy})
+    </insert>
+
+    <update id="updateCheck">
+        UPDATE wk_acceptance
+        SET checker_id = #{checkerId},
+            check_time = NOW(),
+            check_result = #{checkResult},
+            check_opinion = #{checkOpinion}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="logicDelete">
+        UPDATE wk_acceptance SET is_deleted = 1, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+</mapper>

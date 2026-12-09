@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>我的任务 - 森知平台</title>
+    <link rel="stylesheet" href="../../css/wk/wk.css">
+    <script>
+        (function () {
+            var path = location.pathname;
+            var idx = path.indexOf('/mobile/');
+            window.SZ_CTX = idx > 0 ? path.substring(0, idx) : '';
+        })();
+    </script>
+    <script src="../../static/lib/layui/layui.js"></script>
+    <script src="../../static/js/sz.core.js"></script>
+</head>
+<body class="wk-mobile">
+<div class="wk-header">我的野外任务</div>
+<div id="taskList"><div class="wk-empty">加载中…</div></div>
+<div class="wk-bar">
+    <a class="on" href="../wk/task.html">任务</a>
+    <a href="../obs/observation.html">观察</a>
+</div>
+<div class="wk-msg" id="wkMsg"></div>
+<script src="../../js/wk/wk.js"></script>
+<script>
+    wkMobile.loadTasks();
+</script>
+</body>
+</html>

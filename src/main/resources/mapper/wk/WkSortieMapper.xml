@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：wk　作者：M9　说明：无人机架次，唯一约束 (task_id, sortie_no) -->
+<mapper namespace="com.senzhi.module.wk.mapper.WkSortieMapper">
+
+    <resultMap id="sortieMap" type="com.senzhi.module.wk.pojo.WkSortie">
+        <id column="id" property="id"/>
+        <result column="task_id" property="taskId"/>
+        <result column="sortie_no" property="sortieNo"/>
+        <result column="drone_no" property="droneNo"/>
+        <result column="pilot_id" property="pilotId"/>
+        <result column="takeoff_time" property="takeoffTime"/>
+        <result column="landing_time" property="landingTime"/>
+        <result column="duration_min" property="durationMin"/>
+        <result column="photo_count" property="photoCount"/>
+        <result column="coverage_desc" property="coverageDesc"/>
+        <result column="status" property="status"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <resultMap id="sortieVoMap" type="com.senzhi.module.wk.vo.WkSortieVO" extends="sortieMap">
+        <result column="task_no" property="taskNo"/>
+    </resultMap>
+
+    <sql id="sortieColumns">
+        s.id, s.task_id, s.sortie_no, s.drone_no, s.pilot_id, s.takeoff_time, s.landing_time,
+        s.duration_min, s.photo_count, s.coverage_desc, s.status,
+        s.create_by, s.create_time, s.update_by, s.update_time, s.is_deleted
+    </sql>
+
+    <sql id="sortieWhere">
+        <where>
+            s.is_deleted = 0
+            <if test="q.taskId != null">
+                AND s.task_id = #{q.taskId}
+            </if>
+            <if test="q.status != null and q.status != ''">
+                AND s.status = #{q.status}
+            </if>
+            <if test="q.pilotId != null">
+                AND s.pilot_id = #{q.pilotId}
+            </if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (s.sortie_no LIKE CONCAT('%', #{q.keyword}, '%')
+                OR s.drone_no LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="pageSortie" resultMap="sortieVoMap">
+        SELECT <include refid="sortieColumns"/>, t.task_no
+        FROM wk_sortie s
+        LEFT JOIN wk_task t ON t.id = s.task_id
+        <include refid="sortieWhere"/>
+        ORDER BY s.takeoff_time DESC, s.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countSortie" resultType="int">
+        SELECT COUNT(1) FROM wk_sortie s
+        <include refid="sortieWhere"/>
+    </select>
+
+    <select id="listByTask" resultMap="sortieVoMap">
+        SELECT <include refid="sortieColumns"/>, t.task_no
+        FROM wk_sortie s
+        LEFT JOIN wk_task t ON t.id = s.task_id
+        WHERE s.task_id = #{taskId} AND s.is_deleted = 0
+        ORDER BY s.takeoff_time DESC, s.id DESC
+    </select>
+
+    <select id="selectById" resultMap="sortieMap">
+        SELECT <include refid="sortieColumns"/> FROM wk_sortie s WHERE s.id = #{id} AND s.is_deleted = 0
+    </select>
+
+    <select id="selectByNo" resultMap="sortieMap">
+        SELECT <include refid="sortieColumns"/> FROM wk_sortie s
+        WHERE s.task_id = #{taskId} AND s.sortie_no = #{sortieNo} AND s.is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="countByTask" resultType="int">
+        SELECT COUNT(1) FROM wk_sortie s WHERE s.task_id = #{taskId} AND s.is_deleted = 0
+    </select>
+
+    <select id="sumPhotoByTask" resultType="int">
+        SELECT IFNULL(SUM(s.photo_count), 0) FROM wk_sortie s
+        WHERE s.task_id = #{taskId} AND s.is_deleted = 0
+    </select>
+
+    <insert id="insertSortie" parameterType="com.senzhi.module.wk.pojo.WkSortie"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO wk_sortie (task_id, sortie_no, drone_no, pilot_id, takeoff_time, landing_time,
+                               duration_min, photo_count, coverage_desc, status, create_by)
+        VALUES (#{taskId}, #{sortieNo}, #{droneNo}, #{pilotId}, #{takeoffTime}, #{landingTime},
+                #{durationMin}, #{photoCount}, #{coverageDesc}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateSortie" parameterType="com.senzhi.module.wk.pojo.WkSortie">
+        UPDATE wk_sortie
+        <set>
+            <if test="droneNo != null and droneNo != ''">drone_no = #{droneNo},</if>
+            <if test="pilotId != null">pilot_id = #{pilotId},</if>
+            <if test="takeoffTime != null">takeoff_time = #{takeoffTime},</if>
+            <if test="landingTime != null">landing_time = #{landingTime},</if>
+            <if test="durationMin != null">duration_min = #{durationMin},</if>
+            <if test="photoCount != null">photo_count = #{photoCount},</if>
+            <if test="coverageDesc != null">coverage_desc = #{coverageDesc},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            update_by = #{updateBy},
+        </set>
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE wk_sortie SET status = #{status}, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="logicDelete">
+        UPDATE wk_sortie SET is_deleted = 1, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="batchLogicDelete">
+        UPDATE wk_sortie SET is_deleted = 1, update_by = #{updateBy}
+        WHERE is_deleted = 0 AND id IN
+        <foreach collection="ids" item="item" open="(" separator="," close=")">#{item}</foreach>
+    </update>
+
+</mapper>
