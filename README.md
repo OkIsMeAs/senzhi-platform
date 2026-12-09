@@ -160,3 +160,14 @@ Tomcat 9.0.124 + MySQL 8.0.28 临时实例，war 部署于 `/senzhi`：
 - `docs/森知平台_小组分工与技术标准_V1.3.docx`：分工、SSM 标准、SQL 标准（含 6.9 建表语句统一模板）、附录 A 44 张表字段字典（字段名唯一准绳）。
 - `db/V1.0__schema.sql`：44 张表的统一建表脚本，字段顺序、类型、索引、注释全部按附录 A 生成，禁止手改；与文档冲突时以文档为准并同步改脚本。
 - `docs/课程设计任务书-JavaWeb技术-2026.doc`：任务书原件。
+
+## 八、九模块合并与联调结论（2026-12-09）
+
+十条分支按 M2 → M5 → M6 → M8 → M3 → M4 → M7 → M9 顺序合入 `main`，每次合并后 `mvn clean package` 验证，全部通过；`main` 已推送。
+
+- 合并顺序与提交：M2 `c2af43c`、M5 `ce9aed6`、M6 `469657f`、M8 `615fa32`、M3 `e1b6757`、M4 `02355cd`、M7 `d1e82cd`、M9 `b8a9654`，侧边栏收口 `b56c1b6`。
+- 唯一冲突文件是 `common/sidebar.jsp`（M7、M8 各自改过）。处理原则：保留 M1 的角色驱动新版，把对方新增菜单并入对应角色分组，不整段覆盖。
+- 修掉一处启动级冲突：`BatchResult` 在 `kn.pojo` 与 `org.vo` 同名，MyBatis `typeAliasesPackage` 别名重复导致容器启动失败。已分别标注 `@Alias("KnBatchResult")`、`@Alias("OrgBatchResult")`；mapper 未用短别名，无需改 XML。
+- 部署冒烟（Tomcat 9 + 44 表全量导入）：admin 登录后 12 个页面全部 200，侧边栏七组（物种图鉴 / 智能问答 / 社区交流 / 专家体系 / 野外作业 / 单位与空间 / 系统管理）均正常渲染，`catalina` 日志无异常。
+- 静态校验：41 个控制器根路径无重复，42 个 mapper namespace 无重复，模块分片建表语句与 `db/V1.0__schema.sql` 的 44 张表字段完全一致，`db/module/M8__org_geo_demo.sql` 为需手动绑定 `@m8_*` 变量的演示模板，直接 `source` 会因变量为空而跳过。
+- 备注：`idt` 模块使用 `javax.annotation.PostConstruct/PreDestroy`，JDK 8 编译无问题；若有人用 JDK 11+ 本地编译，需临时补 `javax.annotation:javax.annotation-api:1.3.2`（`provided`），仓库 `pom.xml` 保持冻结版本不变。

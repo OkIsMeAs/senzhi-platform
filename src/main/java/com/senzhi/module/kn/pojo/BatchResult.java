@@ -10,11 +10,14 @@ import java.util.function.Consumer;
 import com.senzhi.common.BusinessException;
 import com.senzhi.common.ErrorCode;
 
+import org.apache.ibatis.type.Alias;
+
 /**
  * 批量删除结果：提交总数、成功条数与逐条失败原因。
  * 服务端逐项校验归属、状态与关联约束，部分失败不回滚已成功项。
  * 模块：kn（M2）　日期：2026-12-09
  */
+@Alias("KnBatchResult")
 public class BatchResult implements Serializable {
 
     private static final long serialVersionUID = 1L;

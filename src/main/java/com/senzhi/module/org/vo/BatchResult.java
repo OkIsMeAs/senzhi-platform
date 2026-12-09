@@ -2,11 +2,14 @@ package com.senzhi.module.org.vo;
 
 import java.util.List;
 
+import org.apache.ibatis.type.Alias;
+
 /**
  * org / geo 模块，沿用 V1.3 批量响应字段。
  * @author M8
  * @since 2026-12-08
  */
+@Alias("OrgBatchResult")
 public final class BatchResult {
     private final int successCount;
     private final int failCount;
