@@ -26,6 +26,8 @@ public class KnTaxon implements Serializable {
     private java.util.Date updateTime;
     private Integer isDeleted;
     private Integer childCount;
+    /** 下级物种数量（含本节点下所有层级），仅服务层填充，不落库 */
+    private Integer speciesCount;
     /** 子节点，仅树接口填充，不落库 */
     private List<KnTaxon> children = new ArrayList<KnTaxon>();
 
@@ -163,5 +165,13 @@ public class KnTaxon implements Serializable {
 
     public void setChildren(List<KnTaxon> children) {
         this.children = children;
+    }
+
+    public Integer getSpeciesCount() {
+        return speciesCount;
+    }
+
+    public void setSpeciesCount(Integer speciesCount) {
+        this.speciesCount = speciesCount;
     }
 }

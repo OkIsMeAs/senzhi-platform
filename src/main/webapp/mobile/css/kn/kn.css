@@ -1,0 +1,169 @@
+/* 森知移动端 kn 模块样式：卡片化列表、底部导航、分类抽屉。主题色沿用 #2E7D32 / #1B5E20。
+   模块：kn　作者：M2　日期：2026-12-09 */
+.km-body *, .km-body *::before, .km-body *::after { box-sizing: border-box; }
+
+.km-body {
+    margin: 0;
+    padding: 0 0 64px;
+    background: #f4f6f4;
+    color: #333;
+    font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    font-size: 14px;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.km-main { padding: 58px 10px 12px; max-width: 480px; margin: 0 auto; }
+
+.km-topbar {
+    position: fixed; top: 0; left: 0; right: 0; height: 48px; z-index: 20;
+    display: flex; align-items: center; justify-content: center;
+    background: #1B5E20; color: #fff;
+}
+.km-topbar .km-title { font-size: 16px; font-weight: 600; }
+.km-topbar .km-back {
+    position: absolute; left: 0; top: 0; width: 48px; height: 48px; line-height: 48px;
+    text-align: center; color: #fff; font-size: 18px; text-decoration: none;
+}
+.km-topbar .km-action {
+    position: absolute; right: 6px; top: 0; height: 48px; line-height: 48px; padding: 0 10px;
+    color: #fff; font-size: 13px; text-decoration: none; background: none; border: none;
+}
+
+.km-search { display: flex; gap: 8px; margin-bottom: 10px; }
+.km-input {
+    flex: 1; min-width: 0; height: 44px; padding: 0 12px;
+    border: 1px solid #d7ddd7; border-radius: 6px; background: #fff; font-size: 14px;
+}
+.km-select {
+    height: 44px; padding: 0 8px; border: 1px solid #d7ddd7; border-radius: 6px;
+    background: #fff; font-size: 14px;
+}
+.km-btn {
+    min-height: 44px; padding: 0 16px; border: 1px solid #2E7D32; border-radius: 6px;
+    background: #2E7D32; color: #fff; font-size: 14px; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.km-btn.km-btn-plain { background: #fff; color: #2E7D32; }
+.km-btn[disabled] { opacity: .5; }
+
+.km-card {
+    display: block; background: #fff; border-radius: 8px; padding: 12px; margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06); color: inherit; text-decoration: none;
+}
+.km-card-title { font-size: 15px; font-weight: 600; color: #1B5E20; }
+.km-card-sub { font-size: 12px; color: #9e9e9e; font-style: italic; margin-top: 2px; }
+.km-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.km-tag { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #e8f5e9; color: #2E7D32; }
+.km-tag.km-tag-gray { background: #f1f1f1; color: #777; }
+
+.km-entry {
+    display: flex; background: #fff; border-radius: 8px; padding: 6px 4px; margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+}
+.km-entry a { flex: 1; min-height: 52px; padding: 8px 0; text-align: center; color: #333; text-decoration: none; }
+.km-entry i { display: block; font-size: 22px; color: #2E7D32; margin-bottom: 4px; }
+.km-entry span { font-size: 12px; }
+
+.km-section { display: flex; align-items: center; justify-content: space-between; margin: 14px 2px 8px; }
+.km-section h3 { margin: 0; font-size: 14px; color: #1B5E20; }
+.km-section a { font-size: 12px; color: #2E7D32; text-decoration: none; }
+
+.km-list { background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+.km-item {
+    display: flex; align-items: center; min-height: 48px; padding: 10px 12px;
+    border-bottom: 1px solid #f0f0f0; color: #333; text-decoration: none;
+}
+.km-item:last-child { border-bottom: none; }
+.km-item-main { flex: 1; min-width: 0; }
+.km-item-t { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-item-m { font-size: 12px; color: #9e9e9e; margin-top: 2px; }
+.km-item-x { color: #bdbdbd; font-size: 16px; margin-left: 8px; }
+
+.km-kv { display: flex; padding: 8px 0; border-bottom: 1px dashed #eee; font-size: 13px; }
+.km-kv .k { flex: none; width: 84px; color: #888; }
+.km-kv .v { flex: 1; color: #333; word-break: break-all; }
+.km-text { font-size: 14px; line-height: 1.8; color: #37474f; white-space: pre-wrap; word-break: break-all; }
+.km-h4 { margin: 14px 0 6px; font-size: 14px; color: #1B5E20; }
+.km-tip { font-size: 12px; color: #9e9e9e; }
+.km-count { font-size: 12px; color: #9e9e9e; margin: 0 2px 8px; }
+.km-path { font-size: 12px; color: #777; margin-bottom: 6px; }
+.km-path span { color: #bdbdbd; margin: 0 2px; }
+
+.km-empty { text-align: center; color: #9e9e9e; padding: 36px 12px; font-size: 13px; }
+.km-empty i { display: block; font-size: 32px; margin-bottom: 8px; color: #cfd8dc; }
+.km-empty .km-btn { margin-top: 12px; }
+
+.km-loadmore { min-height: 44px; padding: 10px; text-align: center; color: #2E7D32; font-size: 13px; }
+.km-loadmore.km-loadmore-end { color: #9e9e9e; }
+
+.km-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 56px; z-index: 20;
+    display: flex; background: #fff; border-top: 1px solid #e6e6e6;
+}
+.km-nav a { flex: 1; min-height: 44px; padding-top: 6px; text-align: center; color: #9e9e9e; font-size: 11px; text-decoration: none; }
+.km-nav a i { display: block; font-size: 20px; margin-bottom: 2px; }
+.km-nav a.active { color: #2E7D32; }
+
+.km-mask { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; background: rgba(0, 0, 0, .35); display: none; }
+.km-mask.open { display: block; }
+.km-drawer {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 31; width: 82%; max-width: 340px;
+    display: flex; flex-direction: column; background: #fff;
+    transform: translateX(-100%); transition: transform .25s;
+}
+.km-drawer.open { transform: translateX(0); }
+.km-drawer-head {
+    height: 48px; padding: 0 12px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid #eee; font-weight: 600; color: #1B5E20;
+}
+.km-drawer-head button { min-width: 44px; min-height: 44px; border: none; background: none; color: #9e9e9e; font-size: 18px; }
+.km-drawer-body { flex: 1; overflow-y: auto; padding: 10px 8px; }
+
+.km-ul { list-style: none; margin: 0; padding-left: 14px; }
+.km-root { padding-left: 0; }
+.km-node { display: flex; align-items: center; min-height: 44px; padding: 0 6px; border-radius: 6px; }
+.km-node.active { background: #e8f5e9; }
+.km-caret { flex: none; width: 24px; height: 44px; line-height: 44px; text-align: center; color: #9e9e9e; font-size: 12px; }
+.km-caret.leaf { visibility: hidden; }
+.km-caret.open { transform: rotate(90deg); }
+.km-name { flex: 1; min-width: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.km-rank { flex: none; font-size: 11px; color: #9e9e9e; margin-left: 6px; }
+.km-hits { list-style: none; margin: 0 0 8px; padding: 0; }
+.km-hits li { min-height: 44px; line-height: 44px; padding: 0 8px; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
+
+.km-form textarea {
+    width: 100%; min-height: 96px; padding: 10px; border: 1px solid #d7ddd7; border-radius: 6px;
+    font-size: 14px; font-family: inherit; resize: vertical;
+}
+.km-form .km-btn { width: 100%; margin-top: 10px; }
+
+.km-stats { display: flex; gap: 8px; }
+.km-stat { flex: 1; padding: 10px 6px; text-align: center; background: #f7f9f7; border-radius: 6px; }
+.km-stat b { display: block; font-size: 20px; color: #1B5E20; }
+.km-stat span { font-size: 12px; color: #777; }
+
+/* 勾选与批量操作条：勾选区不小于 44px，按钮同样满足触控尺寸 */
+.km-check-row {
+    display: flex; align-items: stretch; background: #fff; border-radius: 8px; margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+}
+.km-check-row .km-card { flex: 1; min-width: 0; margin-bottom: 0; box-shadow: none; }
+.km-check { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; }
+.km-check input { width: 20px; height: 20px; margin: 0; accent-color: #2E7D32; }
+.km-check-body { flex: 1; min-width: 0; }
+.km-batch {
+    position: sticky; top: 58px; z-index: 10; display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px; margin-bottom: 6px; background: #fff; border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+}
+.km-batch .km-check { width: auto; gap: 6px; padding-right: 10px; font-size: 13px; color: #555; }
+.km-batch-count { flex: 1; font-size: 13px; color: #555; }
+.km-batch .km-btn { padding: 0 12px; }
+.km-btn-danger { background: #c62828; border-color: #c62828; }
+
+/* 关系图谱：图区固定高度，节点详情与关联关系在图下方 */
+.km-graph { width: 100%; height: 300px; background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+.km-rel { padding: 8px 0; border-bottom: 1px dashed #eee; font-size: 13px; color: #333; }
+.km-rel em { font-style: normal; color: #2E7D32; margin: 0 4px; }
+.km-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.km-links .km-btn { flex: 1; min-width: 120px; }

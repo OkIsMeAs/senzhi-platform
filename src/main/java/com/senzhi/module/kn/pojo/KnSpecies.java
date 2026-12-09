@@ -29,6 +29,15 @@ public class KnSpecies implements Serializable {
     private java.util.Date updateTime;
     private Integer isDeleted;
     private String taxonName;
+    private KnTaxon taxon;
+
+    public KnTaxon getTaxon() {
+        return taxon;
+    }
+
+    public void setTaxon(KnTaxon taxon) {
+        this.taxon = taxon;
+    }
 
     public Long getId() {
         return id;

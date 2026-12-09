@@ -1,82 +1,218 @@
+<%@ page pageEncoding="UTF-8" %>
 <%@ include file="../common/taglib.jsp" %>
 <jsp:include page="../common/head.jsp"><jsp:param name="title" value="物种详情"/></jsp:include>
-<jsp:include page="../common/sidebar.jsp"><jsp:param name="crumb" value="物种图鉴 / 物种详情"/></jsp:include>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/module/kn.css">
+<script src="${pageContext.request.contextPath}/static/js/module/kn.js"></script>
+<c:choose>
+    <c:when test="${empty sessionScope.LOGIN_USER}">
+        <div style="padding:16px">
+            <div class="sz-topbar">
+                <a href="${pageContext.request.contextPath}/home/index">平台首页</a>
+                <a href="${pageContext.request.contextPath}/sys/auth/login">登录</a>
+            </div>
+    </c:when>
+    <c:otherwise>
+        <jsp:include page="../common/sidebar.jsp"><jsp:param name="crumb" value="物种图鉴 / 物种详情"/></jsp:include>
+    </c:otherwise>
+</c:choose>
 
-<div class="sz-panel">
-    <div class="sz-toolbar">
-        <a class="layui-btn layui-btn-primary" href="javascript:history.back();">返回</a>
-        <button class="layui-btn sz-btn-primary" id="btnFavorite">收藏</button>
+<div class="sz-kn-layout">
+    <div class="sz-kn-tree" id="taxonTree"></div>
+
+    <div class="sz-kn-main">
+        <div class="sz-panel">
+            <div class="sz-toolbar">
+                <button class="layui-btn layui-btn-primary sz-kn-tree-btn" id="btnTree">分类树</button>
+                <a class="layui-btn layui-btn-primary" href="javascript:history.back();">返回</a>
+                <button class="layui-btn sz-btn-primary" id="btnFavorite">收藏</button>
+                <button class="layui-btn layui-btn-normal" id="btnSuggest" style="display:none">提交修改建议</button>
+                <a class="layui-btn layui-btn-primary" id="linkGraph">关系图谱</a>
+                <a class="layui-btn layui-btn-warm" id="linkIdentify">拍照识别</a>
+                <a class="layui-btn layui-btn-normal" id="linkQa">智能问答</a>
+                <a class="layui-btn layui-btn-normal" id="linkExpert">专家求证</a>
+            </div>
+            <div id="detailBox"></div>
+        </div>
+
+        <div class="sz-panel" style="margin-top:14px">
+            <div class="sz-toolbar"><span style="font-weight:600;color:#1b5e20">关联知识</span></div>
+            <table id="relationTable" lay-filter="relationTable"></table>
+        </div>
     </div>
-    <div id="detailBox" style="padding:8px 4px"></div>
-</div>
-
-<div class="sz-panel">
-    <div class="sz-toolbar"><span style="font-weight:600;color:#1b5e20">关联知识</span></div>
-    <table id="relationTable" lay-filter="relationTable"></table>
 </div>
 
 <script>
     layui.use(['table', 'layer'], function () {
         var table = layui.table, layer = layui.layer, $ = layui.jquery;
+        var readBase = sz.ctx + '${knPublic ? "/home" : "/kn"}';
         var id = new URLSearchParams(location.search).get('id');
-        var favorited = false;
+        var statusText = {DRAFT: '草稿', PENDING: '待审', PUBLISHED: '已发布', REJECTED: '已驳回'};
+        var relationText = {FOOD: '食物', HABITAT: '生境', CLASSIFY: '分类', ECOLOGY: '生态'};
+        var loggedIn = ${not empty sessionScope.LOGIN_USER};
+        if (!loggedIn) { $('#btnFavorite').text('登录后收藏'); }
 
-        sz.ajax({
-            url: sz.ctx + '/kn/species/detail', type: 'get', data: {id: id},
-            success: function (s) {
-                var rows = [
-                    ['编号', s.speciesNo], ['中文名', s.cnName], ['学名', s.latinName],
-                    ['类别', s.category === 'ANIMAL' ? '动物' : '植物'], ['所属分类', s.taxonName || ''],
-                    ['生境', s.habitat || ''], ['保护等级', s.protectionLevel || ''],
-                    ['资料来源', s.source || ''], ['状态', s.auditStatus]
-                ];
-                var html = '<table class="layui-table" lay-even><tbody>';
-                rows.forEach(function (r) {
-                    html += '<tr><td style="width:140px;background:#fafafa">' + r[0] + '</td><td>' + (r[1] || '') + '</td></tr>';
-                });
-                html += '</tbody></table>';
-                html += '<div style="margin-top:16px"><h4 style="color:#1b5e20;margin-bottom:8px">形态特征</h4>'
-                    + '<div style="line-height:1.9;color:#424242">' + (s.morphology || '暂无') + '</div></div>';
-                html += '<div style="margin-top:16px"><h4 style="color:#1b5e20;margin-bottom:8px">物种简介</h4>'
-                    + '<div style="line-height:1.9;color:#424242">' + (s.intro || '暂无') + '</div></div>';
-                $('#detailBox').html(html);
-            }
-        });
+        if (!/^[1-9][0-9]*$/.test(id || '')) {
+            $('#detailBox').html(kn.empty('缺少物种编号，请从物种档案进入'));
+            return;
+        }
+
+        // 识别、问答、专家求证入口带上物种主键，便于对应模块定位上下文
+        $('#linkGraph').attr('href', sz.ctx + '/mobile/kn/graph.html?speciesId=' + id);
+        $('#linkIdentify').attr('href', sz.ctx + '/idt/task?speciesId=' + id);
+        $('#linkQa').attr('href', sz.ctx + '/qa/session?speciesId=' + id);
+        $('#linkExpert').attr('href', sz.ctx + '/ex/question?speciesId=' + id);
+
+        loadDetail();
+
+        function loadDetail() {
+            sz.ajax({
+                url: readBase + '/species/detail', type: 'get', data: {id: id},
+                success: function (s) {
+                    var rows = [
+                        ['编号', s.speciesNo], ['中文名', s.cnName], ['学名', s.latinName],
+                        ['类别', s.category === 'ANIMAL' ? '动物' : '植物'],
+                        ['所属分类', s.taxonName || '—'], ['生境', s.habitat || '—'],
+                        ['保护等级', s.protectionLevel || '—'], ['资料来源', s.source || '—'],
+                        ['状态', statusText[s.auditStatus] || s.auditStatus],
+                        ['更新时间', kn.time(s.updateTime)]
+                    ];
+                    var html = '<div class="sz-kn-path" id="taxonPath">分类路径：加载中…</div>'
+                        + '<div class="sz-kn-title">' + kn.esc(s.cnName) + '<em>' + kn.esc(s.latinName) + '</em></div>'
+                        + '<table class="layui-table" lay-even style="margin-top:12px"><tbody>';
+                    rows.forEach(function (r) {
+                        html += '<tr><td style="width:140px;background:#fafafa">' + r[0] + '</td>'
+                            + '<td>' + kn.esc(r[1]) + '</td></tr>';
+                    });
+                    html += '</tbody></table>'
+                        + '<div class="sz-kn-section"><h4>形态特征</h4>'
+                        + '<div class="sz-kn-text">' + kn.esc(s.morphology || '暂无') + '</div></div>'
+                        + '<div class="sz-kn-section"><h4>物种简介</h4>'
+                        + '<div class="sz-kn-text">' + kn.esc(s.intro || '暂无') + '</div></div>'
+                        + '<div class="sz-kn-section"><h4>样本与观察</h4><div class="sz-cards">'
+                        + '<div class="sz-card" id="imageSamples">图像样本 · 暂不可用</div>'
+                        + '<div class="sz-card" id="audioSamples">音频样本 · 暂不可用</div>'
+                        + '</div><div id="publicObservations" class="sz-tip">公开观察暂不可用</div></div>';
+                    $('#detailBox').html(html);
+                    kn.tree({el: '#taxonTree', selectedId: s.taxonId, readBase: readBase});
+                    sz.ajax({url: sz.ctx + '/home/role', type: 'get', success: function (role) {
+                        $('#btnSuggest').toggle(role.canManage && s.auditStatus === 'PUBLISHED');
+                        kn.loadSpeciesExtras(role, id, function (counts) {
+                            $('#imageSamples').html(sampleLink(id, 'IMAGE', '图像样本', counts.IMAGE));
+                            $('#audioSamples').html(sampleLink(id, 'AUDIO', '音频样本', counts.AUDIO));
+                        }, function (rows) {
+                            $('#publicObservations').empty().append($('<h4>').text('公开观察'));
+                            if (!rows.length) {
+                                $('#publicObservations').append($('<p>').text('暂无已审核的公开观察'));
+                            }
+                            rows.forEach(function (record) {
+                                $('<a>', {href: sz.ctx + '/obs/observation/detailView?id=' + record.id})
+                                    .text(record.observationNo || '观察记录 ' + record.id)
+                                    .appendTo($('<p>').appendTo('#publicObservations'));
+                            });
+                        });
+                    }});
+
+                    sz.ajax({
+                        url: readBase + '/taxon/ancestors', type: 'get', data: {id: s.taxonId},
+                        success: function (nodes) {
+                            var path = nodes.map(function (node) { return node.taxonName; }).join(' / ');
+                            $('#taxonPath').text('分类路径：' + path);
+                        },
+                        error: function () { $('#taxonPath').text('分类路径暂不可用'); }
+                    });
+                },
+                error: function () {
+                    $('#detailBox').html(kn.empty('该物种不存在或尚未发布'));
+                }
+            });
+        }
+
+        function sampleLink(id, type, label, count) {
+            return '<a href="' + sz.ctx + '/sm/sample?speciesId=' + id + '&mediaType=' + type + '">'
+                + label + '（' + count + '）</a>';
+        }
 
         table.render({
-            elem: '#relationTable', url: sz.ctx + '/kn/knowledge/relation/page', page: true, limit: 10,
-            where: {subjectType: 'SPECIES', subjectId: id},
+            elem: '#relationTable', url: readBase + '/knowledge/relation/page', page: true, limit: 10,
+            where: {subjectType: 'SPECIES', subjectId: id, auditStatus: 'PUBLISHED'},
             headers: {'X-Requested-With': 'XMLHttpRequest'},
+            text: {none: '暂无关联知识'},
             parseData: function (res) {
                 return {code: res.code, msg: res.msg, count: res.data ? res.data.total : 0,
                     data: res.data ? res.data.list : []};
             },
             cols: [[
-                {field: 'relationType', title: '关系', width: 120},
-                {field: 'objectName', title: '客体', width: 220},
-                {field: 'description', title: '说明'},
-                {field: 'auditStatus', title: '状态', width: 100}
+                {type: 'numbers', title: '序号', width: 60},
+                {field: 'relationType', title: '关系', width: 100, templet: function (d) {
+                    return relationText[d.relationType] || kn.esc(d.relationType);
+                }},
+                {field: 'objectName', title: '客体', width: 200, templet: function (d) {
+                    return kn.esc(d.objectName);
+                }},
+                {field: 'description', title: '说明', minWidth: 200, templet: function (d) {
+                    return kn.esc(d.description);
+                }},
+                {field: 'source', title: '来源', width: 160, templet: function (d) {
+                    return kn.esc(d.source);
+                }}
             ]]
         });
 
-        $('#btnFavorite').on('click', function () {
-            sz.ajax({url: sz.ctx + '/kn/favorite/change', data: {speciesId: id},
-                success: function (flag) {
-                    favorited = flag;
-                    layer.msg(flag ? '已加入收藏' : '已取消收藏');
-                    $('#btnFavorite').text(flag ? '取消收藏' : '收藏');
-                }});
+        $('#btnTree').on('click', function () {
+            $('#taxonTree').toggleClass('open');
         });
 
-        sz.ajax({url: sz.ctx + '/kn/favorite/list', type: 'get',
-            success: function (list) {
-                (list || []).forEach(function (f) {
-                    if (String(f.speciesId) === String(id)) {
-                        favorited = true;
+        $('#btnFavorite').on('click', function () {
+            if (!loggedIn) {
+                location.href = sz.ctx + '/sys/auth/login';
+                return;
+            }
+            var $btn = $(this);
+            if ($btn.hasClass('layui-btn-disabled')) { return; }
+            $btn.addClass('layui-btn-disabled');
+            sz.ajax({
+                url: sz.ctx + '/kn/favorite/change', data: {speciesId: id},
+                success: function (favorited) {
+                    $btn.removeClass('layui-btn-disabled');
+                    $btn.text(favorited ? '取消收藏' : '收藏');
+                    layer.msg(favorited ? '已加入收藏' : '已取消收藏');
+                },
+                error: function () { $btn.removeClass('layui-btn-disabled'); }
+            });
+        });
+
+        if (loggedIn) {
+            sz.ajax({
+                url: sz.ctx + '/kn/favorite/list', type: 'get',
+                success: function (list) {
+                    if ((list || []).some(function (f) { return String(f.speciesId) === id; })) {
                         $('#btnFavorite').text('取消收藏');
                     }
-                });
-            }});
+                }
+            });
+        }
+
+        $('#btnSuggest').on('click', function () {
+            var html = '<form class="layui-form sz-dialog" id="suggestForm" style="padding:16px 20px">'
+                + '<div class="layui-form-item layui-form-text"><label class="layui-form-label">建议内容</label>'
+                + '<div class="layui-input-block"><textarea name="suggestContent" class="layui-textarea"'
+                + ' style="height:180px" placeholder="写明修改点与依据，不少于 10 字"></textarea></div></div>'
+                + '</form>';
+            layer.open({
+                type: 1, title: '提交物种修改建议', area: ['600px', '380px'], content: html,
+                btn: ['提交', '取消'],
+                yes: function (index, layero) {
+                    var data = {speciesId: id};
+                    layero.find('#suggestForm').serializeArray().forEach(function (item) { data[item.name] = item.value; });
+                    if (!data.suggestContent || data.suggestContent.length < 10) {
+                        layer.msg('建议内容不少于 10 字');
+                        return;
+                    }
+                    sz.ajax({url: sz.ctx + '/kn/suggest/submit', data: data,
+                        success: function () { layer.msg('建议已提交，等待审核'); layer.close(index); }});
+                }
+            });
+        });
     });
 </script>
 <jsp:include page="../common/footer.jsp"/>

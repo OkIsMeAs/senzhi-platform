@@ -1,129 +1,361 @@
+<%@ page pageEncoding="UTF-8" %>
 <%@ include file="../common/taglib.jsp" %>
 <jsp:include page="../common/head.jsp"><jsp:param name="title" value="分类体系"/></jsp:include>
+<link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/module/kn.css">
+<script src="${pageContext.request.contextPath}/static/js/module/kn.js"></script>
 <jsp:include page="../common/sidebar.jsp"><jsp:param name="crumb" value="物种图鉴 / 分类体系"/></jsp:include>
+<c:set var="knRoles" value="${sessionScope.LOGIN_USER.roleCodes}"/>
+<c:set var="knCanManage"
+       value="${knRoles.contains('ROLE_ADMIN') || knRoles.contains('ROLE_SUPER_ADMIN') || knRoles.contains('ROLE_EXPERT')}"/>
 
-<div class="sz-panel">
-    <div class="sz-toolbar">
-        <input type="text" id="kw" placeholder="分类名称 / 拉丁名" class="layui-input sz-input">
-        <select id="rankSel" class="sz-input">
-            <option value="">全部层级</option>
-            <option value="KINGDOM">界</option><option value="PHYLUM">门</option>
-            <option value="CLASS">纲</option><option value="ORDER">目</option>
-            <option value="FAMILY">科</option><option value="GENUS">属</option>
-            <option value="SPECIES">种</option>
-        </select>
-        <button class="layui-btn sz-btn-primary" id="btnSearch">查询</button>
-        <button class="layui-btn layui-btn-normal" id="btnAdd">新增分类</button>
+<div class="sz-kn-layout">
+    <div class="sz-kn-tree" id="taxonTree"></div>
+
+    <div class="sz-kn-main">
+        <div class="sz-panel">
+            <div class="sz-toolbar">
+                <button class="layui-btn layui-btn-primary sz-kn-tree-btn" id="btnTree">分类树</button>
+                <input type="text" id="kw" placeholder="分类名称 / 拉丁名" class="layui-input sz-input">
+                <select id="rankSel" class="sz-input">
+                    <option value="">全部层级</option>
+                    <option value="KINGDOM">界</option><option value="PHYLUM">门</option>
+                    <option value="CLASS">纲</option><option value="ORDER">目</option>
+                    <option value="FAMILY">科</option><option value="GENUS">属</option>
+                    <option value="SPECIES">种</option>
+                </select>
+                <select id="statusSel" class="sz-input">
+                    <option value="">全部状态</option>
+                    <option value="ENABLED">启用</option>
+                    <option value="DISABLED">停用</option>
+                </select>
+                <button class="layui-btn sz-btn-primary" id="btnSearch">查询</button>
+                <button class="layui-btn layui-btn-primary" id="btnReset">重置</button>
+            </div>
+            <div class="sz-toolbar">
+                <button class="layui-btn layui-btn-normal" id="btnAdd">新增分类</button>
+                <button class="layui-btn layui-btn-danger layui-btn-disabled" id="btnBatchDel"
+                        title="请先勾选记录">批量删除</button>
+                <span class="sz-kn-selected" id="selectedCount">已选 0 条</span>
+                <span class="sz-tip" id="permTip"></span>
+            </div>
+            <div class="sz-kn-path" id="scopePath"></div>
+            <table id="taxonTable" lay-filter="taxonTable"></table>
+        </div>
     </div>
-    <table id="taxonTable" lay-filter="taxonTable"></table>
 </div>
 
 <script>
-    layui.use(['table', 'layer'], function () {
+    layui.use(['table', 'layer', 'form'], function () {
         var table = layui.table, layer = layui.layer, $ = layui.jquery;
-        var rankText = {KINGDOM: '界', PHYLUM: '门', CLASS: '纲', ORDER: '目', FAMILY: '科', GENUS: '属', SPECIES: '种'};
+        var init = kn.params();
+        var canManage = ${knCanManage};
         var allNodes = [];
+        var currentParent = init.parentId || 0;
+        var lastPage = null;
 
-        layui.jquery.ajax({
-            url: sz.ctx + '/kn/taxon/list', dataType: 'json', headers: {'X-Requested-With': 'XMLHttpRequest'},
-            success: function (res) {
-                if (res.code === 0) { allNodes = res.data || []; }
-                renderTable();
-            }
-        });
+        $('#kw').val(init.keyword || '');
+        $('#rankSel').val(init.rank || '');
+        $('#statusSel').val(init.status || '');
+
+        if (!canManage) {
+            $('#statusSel').hide();
+            $('#permTip').text('当前账号为浏览权限：可查看与勾选，新增、编辑、删除需管理员或专家角色');
+            $('#btnAdd').addClass('layui-btn-disabled').attr('title', '需要管理员或专家角色');
+        }
 
         function nameOf(id) {
-            var hit = allNodes.filter(function (n) { return n.id === id; })[0];
+            var hit = allNodes.filter(function (n) { return String(n.id) === String(id); })[0];
             return hit ? hit.taxonName : '—';
         }
 
-        function renderTable() {
-            var data = allNodes.filter(function (n) {
-                var kw = $('#kw').val() || '';
-                var okKw = !kw || (n.taxonName && n.taxonName.indexOf(kw) >= 0)
-                    || (n.latinName && n.latinName.indexOf(kw) >= 0);
-                var okRank = !$('#rankSel').val() || n.rank === $('#rankSel').val();
-                return okKw && okRank;
-            });
-            table.render({
-                elem: '#taxonTable', data: data, page: false,
-                cols: [[
-                    {field: 'taxonName', title: '分类名称', width: 200, templet: function (d) {
-                        return new Array(d.levelNo || 1).join('　') + d.taxonName;
-                    }},
-                    {field: 'latinName', title: '拉丁名', width: 220},
-                    {field: 'rank', title: '层级', width: 90, templet: function (d) { return rankText[d.rank] || d.rank; }},
-                    {field: 'parentId', title: '上级', width: 180, templet: function (d) {
-                        return d.parentId === 0 ? '—' : nameOf(d.parentId);
-                    }},
-                    {field: 'path', title: '路径', width: 200},
-                    {field: 'status', title: '状态', width: 90, templet: function (d) {
-                        return d.status === 'ENABLED' ? '启用' : '停用';
-                    }},
-                    {title: '操作', width: 230, templet: function () {
-                        return '<a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>'
-                            + '<a class="layui-btn layui-btn-xs layui-btn-warm" lay-event="toggle">启停</a>'
-                            + '<a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>';
-                    }}
-                ]]
+        function where() {
+            var keyword = $('#kw').val() || '';
+            var rank = $('#rankSel').val();
+            return {
+                keyword: keyword, rank: rank, status: $('#statusSel').val(),
+                // 有关键词或层级条件时全局检索，否则只看当前节点的下级
+                parentId: (keyword || rank) ? '' : currentParent,
+                pageNum: init.pageNum || 1,
+                sortField: init.sortField || '', sortDir: init.sortDir || ''
+            };
+        }
+
+        function writeBtn(event, text, cls) {
+            if (!canManage) {
+                return '<a class="layui-btn layui-btn-xs layui-btn-disabled" title="需要管理员或专家角色">'
+                    + text + '</a>';
+            }
+            return '<a class="layui-btn layui-btn-xs' + (cls || '') + '" lay-event="' + event + '">' + text + '</a>';
+        }
+
+        table.render({
+            elem: '#taxonTable', url: sz.ctx + '/kn/taxon/page',
+            page: {limits: [10, 20, 50], limit: Number(init.limit) || 10},
+            where: where(),
+            autoSort: false,
+            initSort: init.sortField ? {field: init.sortField, type: init.sortDir || 'desc'} : undefined,
+            headers: {'X-Requested-With': 'XMLHttpRequest'},
+            text: {none: '该节点下暂无分类，可点击「新增分类」添加'},
+            parseData: function (res) {
+                return {code: res.code, msg: res.msg, count: res.data ? res.data.total : 0,
+                    data: res.data ? res.data.list : [], pageNum: res.data ? res.data.pageNum : 1};
+            },
+            done: function (res, curr) {
+                if (res.pageNum && res.pageNum !== curr) {
+                    reload(res.pageNum);
+                    return;
+                }
+                if (lastPage !== null && lastPage !== curr) {
+                    table.checkStatus('taxonTable').data = [];
+                    refreshSelected();
+                    layer.msg('已切换到第 ' + curr + ' 页，已清空勾选');
+                }
+                lastPage = curr;
+                kn.syncParams({pageNum: curr > 1 ? curr : ''});
+            },
+            cols: [[
+                {type: 'checkbox', width: 50},
+                {type: 'numbers', title: '序号', width: 60},
+                {field: 'taxonName', title: '分类名称', width: 180, sort: true, templet: function (d) {
+                    return new Array(d.levelNo || 1).join('　') + kn.esc(d.taxonName);
+                }},
+                {field: 'latinName', title: '拉丁名', width: 200},
+                {field: 'rank', title: '层级', width: 70, templet: function (d) {
+                    return kn.rankText[d.rank] || d.rank;
+                }},
+                {field: 'parentId', title: '上级', width: 140, templet: function (d) {
+                    return d.parentId === 0 ? '—' : kn.esc(nameOf(d.parentId));
+                }},
+                {field: 'speciesCount', title: '下级物种', width: 90, templet: function (d) {
+                    return d.speciesCount || 0;
+                }},
+                {field: 'status', title: '状态', width: 70, templet: function (d) {
+                    return d.status === 'ENABLED' ? '启用' : '停用';
+                }},
+                {field: 'updateTime', title: '更新时间', width: 160, sort: true, templet: function (d) {
+                    return kn.time(d.updateTime);
+                }},
+                {title: '操作', width: 200, fixed: 'right', templet: function () {
+                    return writeBtn('edit', '编辑')
+                        + writeBtn('toggle', '启停', ' layui-btn-warm')
+                        + writeBtn('del', '删除', ' layui-btn-danger');
+                }}
+            ]]
+        });
+
+        /** 全量节点只用于上级名称回显与上级下拉，不参与列表分页。 */
+        sz.ajax({
+            url: sz.ctx + '/kn/taxon/list', type: 'get',
+            success: function (list) { allNodes = list || []; }
+        });
+
+        var treeApi = kn.tree({
+            el: '#taxonTree', selectedId: init.parentId,
+            onSelect: function (taxonId) {
+                currentParent = taxonId;
+                $('#kw').val('');
+                $('#rankSel').val('');
+                kn.syncParams({parentId: taxonId, keyword: '', rank: '', pageNum: ''});
+                showScope();
+                reload(1);
+            }
+        });
+
+        /** 路径导航：展示当前节点的完整分类路径。 */
+        function showScope() {
+            if (!currentParent || String(currentParent) === '0') {
+                $('#scopePath').text('当前显示：根节点');
+                return;
+            }
+            sz.ajax({
+                url: sz.ctx + '/kn/taxon/ancestors', type: 'get', data: {id: currentParent},
+                success: function (list) {
+                    if (!list || !list.length) {
+                        $('#scopePath').text('当前显示：根节点');
+                        return;
+                    }
+                    var html = '当前显示：';
+                    list.forEach(function (node, i) {
+                        html += (i > 0 ? '<span>/</span>' : '') + kn.esc(node.taxonName);
+                    });
+                    $('#scopePath').html(html);
+                }
             });
         }
 
-        $('#btnSearch').on('click', renderTable);
+        showScope();
+
+        $('#btnTree').on('click', function () {
+            $('#taxonTree').toggleClass('open');
+        });
+
+        function refreshSelected() {
+            var rows = table.checkStatus('taxonTable').data || [];
+            $('#selectedCount').text('已选 ' + rows.length + ' 条');
+            $('#btnBatchDel').toggleClass('layui-btn-disabled', !rows.length || !canManage)
+                .attr('title', !canManage ? '需要管理员或专家角色' : (rows.length ? '' : '请先勾选记录'));
+        }
+
+        function reload(pageNum) {
+            var condition = where();
+            condition.pageNum = pageNum || 1;
+            init.pageNum = condition.pageNum;
+            kn.syncParams({
+                keyword: condition.keyword, rank: condition.rank, status: condition.status,
+                parentId: String(currentParent) === '0' ? '' : currentParent,
+                sortField: init.sortField || '', sortDir: init.sortDir || '',
+                pageNum: condition.pageNum > 1 ? condition.pageNum : ''
+            });
+            table.reload('taxonTable', {where: condition, page: {curr: condition.pageNum}});
+        }
+
+        $('#btnSearch').on('click', function () { reload(1); });
+
+        $('#btnReset').on('click', function () {
+            $('#kw').val('');
+            $('#rankSel').val('');
+            $('#statusSel').val('');
+            currentParent = 0;
+            init.sortField = '';
+            init.sortDir = '';
+            kn.syncParams({keyword: '', rank: '', status: '', parentId: '', sortField: '', sortDir: '', pageNum: ''});
+            showScope();
+            reload(1);
+        });
+
+        table.on('checkbox(taxonTable)', refreshSelected);
+
+        table.on('sort(taxonTable)', function (obj) {
+            init.sortField = obj.field;
+            init.sortDir = obj.type || '';
+            reload(1);
+        });
 
         function openForm(row) {
             row = row || {};
             var opts = '<option value="0">无（作为根节点）</option>';
             allNodes.forEach(function (n) {
-                if (row.id && n.id === row.id) { return; }
-                opts += '<option value="' + n.id + '"' + (row.parentId === n.id ? ' selected' : '') + '>'
-                    + new Array(n.levelNo || 1).join('　') + n.taxonName + '</option>';
+                if (row.id && String(n.id) === String(row.id)) { return; }
+                opts += '<option value="' + n.id + '"' + (String(row.parentId) === String(n.id) ? ' selected' : '') + '>'
+                    + new Array(n.levelNo || 1).join('　') + kn.esc(n.taxonName) + '</option>';
             });
             var ranks = '';
-            Object.keys(rankText).forEach(function (k) {
-                ranks += '<option value="' + k + '"' + (row.rank === k ? ' selected' : '') + '>' + rankText[k] + '</option>';
+            Object.keys(kn.rankText).forEach(function (k) {
+                ranks += '<option value="' + k + '"' + (row.rank === k ? ' selected' : '') + '>' + kn.rankText[k] + '</option>';
             });
+            var editing = !!row.id;
             var html = '<form class="layui-form sz-dialog" id="taxonForm" style="padding:16px 20px">'
                 + '<div class="layui-form-item"><label class="layui-form-label">名称</label>'
-                + '<div class="layui-input-block"><input name="taxonName" value="' + (row.taxonName || '') + '" class="layui-input"></div></div>'
+                + '<div class="layui-input-block"><input name="taxonName" value="' + kn.esc(row.taxonName) + '" class="layui-input"></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">拉丁名</label>'
-                + '<div class="layui-input-block"><input name="latinName" value="' + (row.latinName || '') + '" class="layui-input"></div></div>'
+                + '<div class="layui-input-block"><input name="latinName" value="' + kn.esc(row.latinName) + '" class="layui-input"></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">层级</label>'
                 + '<div class="layui-input-block"><select name="rank">' + ranks + '</select></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">上级</label>'
-                + '<div class="layui-input-block"><select name="parentId">' + opts + '</select></div></div>'
+                + '<div class="layui-input-block"><select name="parentId"' + (editing ? ' disabled' : '') + '>' + opts + '</select>'
+                + (editing ? '<div class="sz-tip">上级不支持调整，如需迁移请新建节点</div>' : '') + '</div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">排序</label>'
                 + '<div class="layui-input-block"><input name="sortNo" value="' + (row.sortNo || 0) + '" class="layui-input"></div></div>'
+                + '<div class="layui-form-item"><label class="layui-form-label">来源</label>'
+                + '<div class="layui-input-block"><input name="source" value="' + kn.esc(row.source) + '" class="layui-input"></div></div>'
                 + '</form>';
             layer.open({
-                type: 1, title: row.id ? '编辑分类' : '新增分类', area: ['600px', '420px'], content: html,
+                type: 1, title: editing ? '编辑分类' : '新增分类', area: ['600px', '480px'], content: html,
                 btn: ['保存', '取消'],
                 yes: function (index, layero) {
+                    var $btn = layero.find('.layui-layer-btn0');
+                    if ($btn.hasClass('layui-btn-disabled')) { return; }
+                    $btn.addClass('layui-btn-disabled').text('保存中…');
                     var data = {};
                     layero.find('#taxonForm').serializeArray().forEach(function (item) { data[item.name] = item.value; });
-                    if (!row.id) { data.id = ''; } else { data.id = row.id; }
-                    sz.ajax({url: sz.ctx + '/kn/taxon/save', data: data,
-                        success: function () { layer.msg('保存成功'); layer.close(index); location.reload(); }});
+                    if (editing) { data.parentId = row.parentId; }
+                    data.id = editing ? row.id : '';
+                    sz.ajax({
+                        url: sz.ctx + '/kn/taxon/save', data: data,
+                        success: function () {
+                            layer.msg('保存成功');
+                            layer.close(index);
+                            treeApi.refresh();
+                            reload(init.pageNum || 1);
+                        },
+                        error: function (res) {
+                            $btn.removeClass('layui-btn-disabled').text('保存');
+                            layer.alert((res && res.msg) || '保存失败', {title: '保存失败'});
+                        }
+                    });
                 }
             });
         }
 
-        $('#btnAdd').on('click', function () { openForm(null); });
+        $('#btnAdd').on('click', function () {
+            if (!canManage) {
+                layer.msg('当前账号没有维护权限');
+                return;
+            }
+            openForm(null);
+        });
 
         table.on('tool(taxonTable)', function (obj) {
             var d = obj.data;
+            if (!canManage) {
+                layer.msg('当前账号没有维护权限');
+                return;
+            }
             if (obj.event === 'edit') { openForm(d); }
             if (obj.event === 'toggle') {
                 sz.ajax({url: sz.ctx + '/kn/taxon/updateStatus',
                     data: {id: d.id, status: d.status === 'ENABLED' ? 'DISABLED' : 'ENABLED'},
-                    success: function () { layer.msg('状态已更新'); location.reload(); }});
+                    success: function () {
+                        layer.msg('状态已更新');
+                        treeApi.refresh();
+                        reload(init.pageNum || 1);
+                    }});
             }
             if (obj.event === 'del') {
-                layer.confirm('确定删除分类「' + d.taxonName + '」？', function (index) {
-                    sz.ajax({url: sz.ctx + '/kn/taxon/remove', data: {id: d.id},
-                        success: function () { layer.msg('已删除'); layer.close(index); location.reload(); }});
-                });
+                layer.confirm('确定删除分类「' + kn.esc(d.taxonName) + '」？存在子节点或已挂载物种时删除会被拒绝。',
+                    function (index) {
+                        sz.ajax({
+                            url: sz.ctx + '/kn/taxon/remove', data: {id: d.id},
+                            success: function () {
+                                layer.msg('已删除');
+                                layer.close(index);
+                                treeApi.refresh();
+                                reload(init.pageNum || 1);
+                            },
+                            error: function (res) {
+                                layer.close(index);
+                                layer.alert(((res && res.msg) || '删除失败') + '。请先移除子节点或迁移该节点下的物种。',
+                                    {title: '无法删除'});
+                            }
+                        });
+                    });
             }
+        });
+
+        $('#btnBatchDel').on('click', function () {
+            var rows = table.checkStatus('taxonTable').data || [];
+            if (!canManage) {
+                layer.msg('当前账号没有维护权限');
+                return;
+            }
+            if (!rows.length) {
+                layer.msg('请先勾选要删除的分类');
+                return;
+            }
+            var ids = rows.map(function (r) { return r.id; });
+            layer.confirm('确定批量删除选中的 ' + ids.length + ' 个分类节点？<br>删除为逻辑删除，'
+                + '存在子节点或已挂靠物种的节点会被逐条拒绝，其余节点照常删除。', function (index) {
+                sz.ajax({url: sz.ctx + '/kn/taxon/batchRemove', data: {ids: ids.join(',')},
+                    success: function (result) {
+                        layer.close(index);
+                        layer.alert(kn.batchHtml(result), {title: '批量删除结果'}, function () {
+                            table.checkStatus('taxonTable').data = [];
+                            refreshSelected();
+                            treeApi.refresh();
+                            reload(init.pageNum || 1);
+                        });
+                    }});
+            });
         });
     });
 </script>

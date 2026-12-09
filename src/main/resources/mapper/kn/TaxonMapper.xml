@@ -23,15 +23,25 @@
         <result column="child_count" property="childCount"/>
     </resultMap>
 
+    <resultMap id="taxonWithChildren" type="com.senzhi.module.kn.pojo.KnTaxon" extends="taxonMap">
+        <collection property="children" resultMap="taxonMap" columnPrefix="child_" notNullColumn="id"/>
+    </resultMap>
+
     <sql id="taxonColumns">
         t.id, t.parent_id, t.taxon_name, t.latin_name, t.rank, t.level_no, t.path, t.source,
         t.sort_no, t.status, t.create_by, t.create_time, t.update_by, t.update_time, t.is_deleted,
         (SELECT COUNT(1) FROM kn_taxon c WHERE c.parent_id = t.id AND c.is_deleted = 0) AS child_count
     </sql>
 
-    <select id="list" resultMap="taxonMap">
-        SELECT <include refid="taxonColumns"/>
-        FROM kn_taxon t
+    <sql id="noDisabledAncestor">
+        NOT EXISTS (
+            SELECT 1 FROM kn_taxon ancestor
+            WHERE ancestor.is_deleted = 0 AND ancestor.status = 'DISABLED'
+              AND t.path LIKE CONCAT(ancestor.path, '%')
+        )
+    </sql>
+
+    <sql id="taxonWhere">
         <where>
             t.is_deleted = 0
             <if test="q.keyword != null and q.keyword != ''">
@@ -46,15 +56,91 @@
             </if>
             <if test="q.status != null and q.status != ''">
                 AND t.status = #{q.status}
+                <if test="q.status == 'ENABLED'">
+                    AND <include refid="noDisabledAncestor"/>
+                </if>
             </if>
         </where>
+    </sql>
+
+    <!-- 排序字段只接受白名单键值，未命中时按层级与排序号，避免拼接用户输入 -->
+    <sql id="taxonOrder">
+        <choose>
+            <when test="q.sortField == 'taxonName' and q.sortDir == 'asc'">ORDER BY t.taxon_name ASC, t.id ASC</when>
+            <when test="q.sortField == 'taxonName'">ORDER BY t.taxon_name DESC, t.id ASC</when>
+            <when test="q.sortField == 'updateTime' and q.sortDir == 'asc'">ORDER BY t.update_time ASC, t.id ASC</when>
+            <when test="q.sortField == 'updateTime'">ORDER BY t.update_time DESC, t.id ASC</when>
+            <otherwise>ORDER BY t.level_no ASC, t.sort_no ASC, t.id ASC</otherwise>
+        </choose>
+    </sql>
+
+    <select id="list" resultMap="taxonMap">
+        SELECT <include refid="taxonColumns"/>
+        FROM kn_taxon t
+        <include refid="taxonWhere"/>
         ORDER BY t.level_no ASC, t.sort_no ASC, t.id ASC
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1) FROM kn_taxon t
+        <include refid="taxonWhere"/>
+    </select>
+
+    <select id="page" resultMap="taxonMap">
+        SELECT <include refid="taxonColumns"/>
+        FROM kn_taxon t
+        <include refid="taxonWhere"/>
+        <include refid="taxonOrder"/>
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 返回键：taxonId 分类主键、speciesCount 该节点及其下级物种数 -->
+    <select id="countSpeciesUnder" resultType="map">
+        SELECT t.id AS taxonId,
+               (SELECT COUNT(1) FROM kn_species s
+                 INNER JOIN kn_taxon st ON st.id = s.taxon_id AND st.is_deleted = 0
+                 WHERE s.is_deleted = 0 AND st.path LIKE CONCAT(t.path, '%')
+                 <if test="publishedOnly">
+                     AND s.audit_status = 'PUBLISHED' AND st.status = 'ENABLED'
+                     AND NOT EXISTS (
+                         SELECT 1 FROM kn_taxon ancestor
+                         WHERE ancestor.is_deleted = 0 AND ancestor.status = 'DISABLED'
+                           AND st.path LIKE CONCAT(ancestor.path, '%')
+                     )
+                 </if>
+               ) AS speciesCount
+        FROM kn_taxon t
+        WHERE t.is_deleted = 0
+    </select>
+
+    <select id="lockTaxon" resultMap="taxonMap" useCache="false" flushCache="true">
+        SELECT t.id, t.parent_id, t.rank, t.level_no, t.path, t.status
+        FROM kn_taxon t WHERE t.id = #{id} AND t.is_deleted = 0 FOR UPDATE
+    </select>
+
+    <select id="detailWithEnabledChildren" resultMap="taxonWithChildren" resultOrdered="true">
+        SELECT <include refid="taxonColumns"/>,
+               c.id AS child_id, c.parent_id AS child_parent_id, c.taxon_name AS child_taxon_name,
+               c.latin_name AS child_latin_name, c.rank AS child_rank, c.level_no AS child_level_no,
+               c.path AS child_path, c.source AS child_source, c.sort_no AS child_sort_no,
+               c.status AS child_status,
+               (SELECT COUNT(1) FROM kn_taxon gc
+                WHERE gc.parent_id = c.id AND gc.is_deleted = 0 AND gc.status = 'ENABLED') AS child_child_count
+        FROM kn_taxon t
+        LEFT JOIN kn_taxon c ON c.parent_id = t.id AND c.is_deleted = 0 AND c.status = 'ENABLED'
+        WHERE t.id = #{id} AND t.is_deleted = 0 AND t.status = 'ENABLED'
+          AND <include refid="noDisabledAncestor"/>
+        ORDER BY t.id, c.sort_no, c.id
+    </select>
+
+    <select id="countDisabledAncestors" resultType="int">
+        SELECT COUNT(1) FROM kn_taxon t WHERE t.id = #{id} AND NOT (<include refid="noDisabledAncestor"/>)
     </select>
 
     <select id="listAll" resultMap="taxonMap">
         SELECT <include refid="taxonColumns"/>
         FROM kn_taxon t
-        WHERE t.is_deleted = 0 AND t.status = 'ENABLED'
+        WHERE t.is_deleted = 0 AND t.status = 'ENABLED' AND <include refid="noDisabledAncestor"/>
         ORDER BY t.level_no ASC, t.sort_no ASC, t.id ASC
     </select>
 
@@ -62,6 +148,14 @@
         SELECT <include refid="taxonColumns"/>
         FROM kn_taxon t
         WHERE t.id = #{id} AND t.is_deleted = 0
+    </select>
+
+    <select id="listByIds" resultMap="taxonMap">
+        SELECT <include refid="taxonColumns"/>
+        FROM kn_taxon t
+        WHERE t.is_deleted = 0 AND t.id IN
+        <foreach collection="ids" item="item" open="(" separator="," close=")">#{item}</foreach>
+        ORDER BY t.level_no ASC, t.sort_no ASC, t.id ASC
     </select>
 
     <select id="selectByName" resultMap="taxonMap">
@@ -72,7 +166,7 @@
     </select>
 
     <select id="countChildren" resultType="int">
-        SELECT COUNT(1) FROM kn_taxon WHERE parent_id = #{parentId} AND is_deleted = 0
+        SELECT COUNT(1) FROM kn_taxon WHERE parent_id = #{parentId} AND is_deleted = 0 FOR UPDATE
     </select>
 
     <select id="countSpecies" resultType="int">
@@ -81,7 +175,7 @@
 
     <insert id="insertTaxon" parameterType="com.senzhi.module.kn.pojo.KnTaxon"
             useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO kn_taxon (parent_id, taxon_name, latin_name, rank, level_no, path, source,
+        INSERT INTO kn_taxon (parent_id, taxon_name, latin_name, `rank`, level_no, path, source,
                               sort_no, status, create_by)
         VALUES (#{parentId}, #{taxonName}, #{latinName}, #{rank}, #{levelNo}, #{path}, #{source},
                 #{sortNo}, #{status}, #{createBy})
@@ -91,7 +185,7 @@
         UPDATE kn_taxon
         SET taxon_name = #{taxonName},
             latin_name = #{latinName},
-            rank = #{rank},
+            `rank` = #{rank},
             level_no = #{levelNo},
             path = #{path},
             source = #{source},
@@ -109,5 +203,6 @@
         UPDATE kn_taxon SET is_deleted = 1, update_by = #{operator}
         WHERE id = #{id} AND is_deleted = 0
     </update>
+
 
 </mapper>

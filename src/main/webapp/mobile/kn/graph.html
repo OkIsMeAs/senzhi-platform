@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>关系图谱 - 森知平台</title>
+    <link rel="stylesheet" href="../../static/lib/layui/css/layui.css">
+    <link rel="stylesheet" href="../css/kn/kn.css">
+    <script>
+        (function () {
+            var index = location.pathname.indexOf('/mobile/');
+            window.SZ_CTX = index > 0 ? location.pathname.substring(0, index) : '';
+        })();
+    </script>
+</head>
+<body class="km-body">
+
+<main class="km-main">
+    <div class="km-search">
+        <select id="typeSel" class="km-select" style="flex:1">
+            <option value="">全部关系</option>
+            <option value="FOOD">食物</option>
+            <option value="HABITAT">生境</option>
+            <option value="CLASSIFY">分类</option>
+            <option value="ECOLOGY">生态</option>
+        </select>
+        <button type="button" class="km-btn km-btn-plain" id="btnReload">刷新</button>
+    </div>
+    <div class="km-tip" id="graphTip"></div>
+    <div class="km-graph" id="graphBox"></div>
+
+    <div class="km-section"><h3>节点详情</h3></div>
+    <div class="km-card" id="nodePanel">
+        <span class="km-tip">点图中的节点，查看生境说明、关联物种与关系来源。</span>
+    </div>
+</main>
+
+<script src="../../static/lib/layui/layui.js"></script>
+<script src="../../static/lib/echarts/echarts.min.js"></script>
+<script src="../../static/js/sz.core.js"></script>
+<script src="../js/kn/kn.js"></script>
+<script>
+    layui.use(['layer'], function () {
+        var speciesId = km.param('speciesId');
+        var typeSel = document.querySelector('#typeSel');
+        var tip = document.querySelector('#graphTip');
+        var panel = document.querySelector('#nodePanel');
+        var chart = null;
+        var relations = [];
+        var intros = {};
+
+        km.topbar(speciesId ? '物种关系图谱' : '关系图谱', 'javascript:history.back();');
+
+        function load() {
+            tip.textContent = '加载中…';
+            var data = {auditStatus: 'PUBLISHED', pageNum: 1, pageSize: 100};
+            if (speciesId) {
+                data.nodeType = 'SPECIES';
+                data.nodeId = speciesId;
+            }
+            sz.ajax({
+                url: sz.ctx + '/home/knowledge/relation/page', type: 'get', data: data,
+                error: function (res) {
+                    tip.textContent = '';
+                    document.querySelector('#graphBox').innerHTML = km.failState(res);
+                },
+                success: function (page) {
+                    var list = (page && page.list) || [];
+                    var total = (page && page.total) || list.length;
+                    tip.textContent = total > 100
+                        ? '已发布关系共 ' + total + ' 条，图谱展示前 100 条' : '';
+                    if (!list.length) {
+                        document.querySelector('#graphBox').innerHTML = km.empty('暂无已发布的知识关系');
+                        return;
+                    }
+                    intros = {};
+                    list.forEach(function (relation) {
+                        if (relation.objectType === 'ENTITY') {
+                            intros['ENTITY:' + relation.objectId] = {
+                                intro: relation.objectIntro || '', source: relation.objectSource || ''
+                            };
+                        }
+                    });
+                    relations = list;
+                    render();
+                }
+            });
+        }
+
+        function nodeKey(type, id) {
+            return type + ':' + id;
+        }
+
+        /** 力导布局会把节点推到画布外，布局稳定后按节点包围盒缩放居中，保证手机上一屏能看全。 */
+        function fit() {
+            if (!chart) {
+                return;
+            }
+            var data = chart.getModel().getSeriesByIndex(0).getData();
+            var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+            for (var i = 0; i < data.count(); i++) {
+                var p = data.getItemLayout(i);
+                if (!p) {
+                    continue;
+                }
+                minX = Math.min(minX, p[0]);
+                maxX = Math.max(maxX, p[0]);
+                minY = Math.min(minY, p[1]);
+                maxY = Math.max(maxY, p[1]);
+            }
+            if (!isFinite(minX)) {
+                return;
+            }
+            var zoom = Math.min(chart.getWidth() / (maxX - minX + 120),
+                (chart.getHeight() - 40) / (maxY - minY + 120), 1.2);
+            chart.setOption({
+                series: [{zoom: zoom, center: [(minX + maxX) / 2, (minY + maxY) / 2]}]
+            });
+        }
+
+        function render() {
+            var type = typeSel.value;
+            var rows = relations.filter(function (r) {
+                return !type || r.relationType === type;
+            });
+            var graphBox = document.querySelector('#graphBox');
+            if (!rows.length) {
+                graphBox.innerHTML = km.empty('该关系类型下暂无已发布关系');
+                return;
+            }
+            var nodes = [], links = [], seen = {};
+            rows.forEach(function (r) {
+                [[r.subjectType, r.subjectId, r.subjectName], [r.objectType, r.objectId, r.objectName]]
+                    .forEach(function (item) {
+                        var key = nodeKey(item[0], item[1]);
+                        if (seen[key]) {
+                            return;
+                        }
+                        seen[key] = true;
+                        var extra = intros[key] || {};
+                        nodes.push({
+                            id: key,
+                            name: item[2] || (km.nodeTypeText[item[0]] + ' ' + item[1]),
+                            nodeType: item[0], rawId: item[1],
+                            intro: extra.intro || '', source: extra.source || '',
+                            symbolSize: item[0] === 'SPECIES' ? 26 : 20,
+                            category: km.nodeTypeText[item[0]] || item[0],
+                            itemStyle: {color: km.nodeColor[item[0]] || '#616161'}
+                        });
+                    });
+                links.push({
+                    source: nodeKey(r.subjectType, r.subjectId),
+                    target: nodeKey(r.objectType, r.objectId),
+                    relationType: r.relationType,
+                    description: r.description || '', from: r.source || '',
+                    label: {show: true, formatter: km.relationText[r.relationType] || r.relationType}
+                });
+            });
+
+            graphBox.innerHTML = '';
+            if (chart) {
+                chart.dispose();
+            }
+            chart = echarts.init(graphBox);
+            chart.setOption({
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function (params) {
+                        if (params.dataType === 'edge') {
+                            var d = params.data;
+                            return '关系：' + km.esc(km.relationText[d.relationType] || d.relationType)
+                                + '<br>说明：' + km.esc(d.description || '—')
+                                + '<br>来源：' + km.esc(d.from || '—');
+                        }
+                        var n = params.data;
+                        var html = km.esc(n.name) + '（' + km.esc(km.nodeTypeText[n.nodeType] || n.nodeType) + '）';
+                        if (n.intro) {
+                            html += '<br>' + km.esc(n.intro);
+                        }
+                        if (n.source) {
+                            html += '<br>来源：' + km.esc(n.source);
+                        }
+                        return html;
+                    }
+                },
+                legend: {data: ['物种', '分类', '知识实体', '观察记录'], top: 0, left: 0, itemWidth: 10, itemHeight: 10,
+                    textStyle: {fontSize: 11}},
+                series: [{
+                    type: 'graph', layout: 'force', roam: true, draggable: true,
+                    categories: [
+                        {name: '物种', itemStyle: {color: km.nodeColor.SPECIES}},
+                        {name: '分类', itemStyle: {color: km.nodeColor.TAXON}},
+                        {name: '知识实体', itemStyle: {color: km.nodeColor.ENTITY}},
+                        {name: '观察记录', itemStyle: {color: km.nodeColor.OBSERVATION}}
+                    ],
+                    data: nodes, links: links,
+                    label: {show: true, position: 'right', fontSize: 11},
+                    edgeSymbol: ['none', 'arrow'], edgeSymbolSize: 6,
+                    edgeLabel: {show: true, fontSize: 10, color: '#616161'},
+                    force: {repulsion: 140, edgeLength: 70, gravity: 0.1},
+                    lineStyle: {color: '#9ccc65', width: 1.2, curveness: 0.12}
+                }]
+            });
+            chart.off('click');
+            chart.on('click', function (params) {
+                if (params.dataType === 'node') {
+                    showNode(params.data);
+                }
+            });
+            setTimeout(fit, 1500);
+        }
+
+        function showNode(node) {
+            var related = relations.filter(function (r) {
+                return (r.subjectType === node.nodeType && String(r.subjectId) === String(node.rawId))
+                    || (r.objectType === node.nodeType && String(r.objectId) === String(node.rawId));
+            });
+            var html = '<div class="km-card-title">' + km.esc(node.name) + '</div>'
+                + '<div class="km-card-sub">' + km.esc(km.nodeTypeText[node.nodeType] || node.nodeType) + '</div>';
+            if (node.intro) {
+                html += '<div class="km-text" style="margin-top:6px">' + km.esc(node.intro) + '</div>';
+            }
+            if (node.source) {
+                html += '<div class="km-tip">来源：' + km.esc(node.source) + '</div>';
+            }
+            html += '<div class="km-links">';
+            if (node.nodeType === 'SPECIES') {
+                html += '<a class="km-btn km-btn-plain" href="speciesDetail.html?id=' + node.rawId + '">物种详情</a>';
+            }
+            if (node.nodeType === 'OBSERVATION') {
+                html += '<a class="km-btn km-btn-plain" href="' + sz.ctx + '/obs/observation/page?id='
+                    + node.rawId + '">公开观察记录</a>';
+            }
+            html += '</div>';
+            html += '<div class="km-h4">关联关系（' + related.length + '）</div>';
+            if (!related.length) {
+                html += '<div class="km-tip">暂无关联关系</div>';
+            }
+            related.forEach(function (r) {
+                html += '<div class="km-rel">'
+                    + nodeLink(r.subjectType, r.subjectId, r.subjectName)
+                    + '<em>' + km.esc(km.relationText[r.relationType] || r.relationType) + '</em>'
+                    + nodeLink(r.objectType, r.objectId, r.objectName)
+                    + (r.description ? '<div class="km-tip">' + km.esc(r.description) + '</div>' : '')
+                    + (r.source ? '<div class="km-tip">来源：' + km.esc(r.source) + '</div>' : '')
+                    + '</div>';
+            });
+            panel.innerHTML = html;
+            panel.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+        }
+
+        /** 关系两端若是物种或观察记录，直接给出跳转入口，便于从生境节点跳到关联物种。 */
+        function nodeLink(type, id, name) {
+            var text = km.esc(name || (km.nodeTypeText[type] + ' ' + id));
+            if (type === 'SPECIES') {
+                return '<a href="speciesDetail.html?id=' + id + '">' + text + '</a>';
+            }
+            if (type === 'OBSERVATION') {
+                return '<a href="' + sz.ctx + '/obs/observation/page?id=' + id + '">' + text + '</a>';
+            }
+            return text;
+        }
+
+        document.querySelector('#btnReload').addEventListener('click', load);
+        typeSel.addEventListener('change', render);
+        window.addEventListener('resize', function () {
+            if (chart) {
+                chart.resize();
+            }
+        });
+
+        load();
+    });
+</script>
+</body>
+</html>

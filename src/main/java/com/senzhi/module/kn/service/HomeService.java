@@ -8,5 +8,10 @@ import java.util.Map;
  */
 public interface HomeService {
 
+    /**
+     * 聚合首页数据，只读调用本模块与公告模块的服务。
+     *
+     * @return 键为 recommend、latest、notices 的聚合结果
+     */
     Map<String, Object> homeData();
 }

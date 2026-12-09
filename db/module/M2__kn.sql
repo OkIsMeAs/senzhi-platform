@@ -121,39 +121,4 @@ CREATE TABLE `kn_species_suggest` (
   KEY `idx_species_status` (`species_id`, `audit_status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='条目修改建议';
 
--- 分类与物种初始化数据（演示用，可重复执行）
-INSERT IGNORE INTO `kn_taxon` (`id`, `parent_id`, `taxon_name`, `latin_name`, `rank`, `level_no`, `path`, `source`, `sort_no`, `status`, `create_by`)
-VALUES
-(1, 0, '动物界', 'Animalia', 'KINGDOM', 1, '/1/', '中国生物物种名录', 1, 'ENABLED', 1),
-(2, 1, '脊索动物门', 'Chordata', 'PHYLUM', 2, '/1/2/', '中国生物物种名录', 1, 'ENABLED', 1),
-(3, 2, '鸟纲', 'Aves', 'CLASS', 3, '/1/2/3/', '中国生物物种名录', 1, 'ENABLED', 1),
-(4, 3, '雀形目', 'Passeriformes', 'ORDER', 4, '/1/2/3/4/', '中国生物物种名录', 1, 'ENABLED', 1),
-(5, 4, '鹎科', 'Pycnonotidae', 'FAMILY', 5, '/1/2/3/4/5/', '中国生物物种名录', 1, 'ENABLED', 1),
-(6, 5, '鹎属', 'Pycnonotus', 'GENUS', 6, '/1/2/3/4/5/6/', '中国生物物种名录', 1, 'ENABLED', 1),
-(7, 6, '白头鹎', 'Pycnonotus sinensis', 'SPECIES', 7, '/1/2/3/4/5/6/7/', '中国生物物种名录', 1, 'ENABLED', 1),
-(8, 0, '植物界', 'Plantae', 'KINGDOM', 1, '/8/', '中国生物物种名录', 2, 'ENABLED', 1),
-(9, 8, '被子植物门', 'Angiospermae', 'PHYLUM', 2, '/8/9/', '中国生物物种名录', 1, 'ENABLED', 1),
-(10, 9, '双子叶植物纲', 'Dicotyledoneae', 'CLASS', 3, '/8/9/10/', '中国生物物种名录', 1, 'ENABLED', 1),
-(11, 10, '蔷薇目', 'Rosales', 'ORDER', 4, '/8/9/10/11/', '中国生物物种名录', 1, 'ENABLED', 1),
-(12, 11, '蔷薇科', 'Rosaceae', 'FAMILY', 5, '/8/9/10/11/12/', '中国生物物种名录', 1, 'ENABLED', 1),
-(13, 12, '李属', 'Prunus', 'GENUS', 6, '/8/9/10/11/12/13/', '中国生物物种名录', 1, 'ENABLED', 1),
-(14, 13, '山桃', 'Prunus davidiana', 'SPECIES', 7, '/8/9/10/11/12/13/14/', '中国生物物种名录', 1, 'ENABLED', 1);
-
-INSERT IGNORE INTO `kn_species` (`id`, `species_no`, `taxon_id`, `cn_name`, `latin_name`, `category`, `habitat`, `morphology`, `intro`, `protection_level`, `source`, `audit_status`, `is_recommend`, `recommend_sort`, `maintainer_id`, `create_by`)
-VALUES
-(1, 'SP-0001', 7, '白头鹎', 'Pycnonotus sinensis', 'ANIMAL', '城市绿地、公园灌丛与林缘',
- '体长约 18 厘米，头顶黑色，眼后至枕部白色，喉白，背橄榄灰，腹部灰白。喙短而尖。',
- '留鸟，常见于城市绿地。杂食，取食浆果与昆虫。繁殖期 4—7 月，巢呈碗状。观察时保持距离，不投喂、不使用鸟鸣引诱。',
- '三有名录', '中国生物物种名录', 'PUBLISHED', 1, 1, 3, 1),
-(2, 'SP-0002', 7, '领雀嘴鹎', 'Spizixos semitorques', 'ANIMAL', '山地与丘陵的林缘、灌丛',
- '体长约 20 厘米，嘴粗厚呈象牙色，头黑色，具白色颈环，尾端白色。',
- '群居，性活泼，以果实、种子与昆虫为食。常与白头鹎混群活动，识别以粗厚喙与白色颈环为关键特征。',
- NULL, '中国生物物种名录', 'PUBLISHED', 1, 2, 3, 1),
-(3, 'SP-0003', 14, '山桃', 'Prunus davidiana', 'PLANT', '山坡、沟谷与林缘，耐旱耐寒',
- '落叶小乔木，树皮暗紫红色有光泽，叶片卵状披针形，花单生、淡粉色，果球形被毛。',
- '华北地区常见早春观花树种，花期 3—4 月。与桃的区别在于树皮颜色与果实被毛程度，识别时可结合花期与树皮特征。',
- NULL, '中国植物志', 'PUBLISHED', 0, 0, 3, 1),
-(4, 'SP-0004', 14, '山杏', 'Prunus sibirica', 'PLANT', '向阳山坡与灌丛',
- '灌木或小乔木，叶片宽卵形，花白色至淡粉，果肉薄、核卵形有网纹。',
- '耐旱耐瘠薄，常与山桃伴生。花期较早，是早春蜜源植物，识别以叶形与核纹为主要依据。',
- NULL, '中国植物志', 'PUBLISHED', 0, 0, 3, 1);
+-- 增量字段见 M2__kn_patch_relation_source.sql，演示数据见 M2__kn_demo.sql。

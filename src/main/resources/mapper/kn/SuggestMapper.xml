@@ -42,15 +42,25 @@
         <include refid="suggestWhere"/>
     </select>
 
+    <!-- 排序字段只接受白名单键值，未命中时按主键倒序，避免拼接用户输入 -->
+    <sql id="suggestOrder">
+        <choose>
+            <when test="q.sortField == 'auditStatus' and q.sortDir == 'asc'">ORDER BY g.audit_status ASC, g.id DESC</when>
+            <when test="q.sortField == 'auditStatus'">ORDER BY g.audit_status DESC, g.id DESC</when>
+            <when test="q.sortField == 'createTime' and q.sortDir == 'asc'">ORDER BY g.create_time ASC, g.id DESC</when>
+            <when test="q.sortField == 'createTime'">ORDER BY g.create_time DESC, g.id DESC</when>
+            <otherwise>ORDER BY g.id DESC</otherwise>
+        </choose>
+    </sql>
+
     <select id="page" resultMap="suggestMap">
         SELECT g.id, g.species_id, g.suggest_content, g.submitter_id, g.audit_status, g.audit_by,
                g.audit_time, g.audit_opinion, g.create_by, g.create_time, g.update_by,
                g.update_time, g.is_deleted,
-               (SELECT s.cn_name FROM kn_species s WHERE s.id = g.species_id) AS species_name,
-               (SELECT u.real_name FROM sys_user u WHERE u.id = g.submitter_id) AS submitter_name
+               (SELECT s.cn_name FROM kn_species s WHERE s.id = g.species_id) AS species_name
         FROM kn_species_suggest g
         <include refid="suggestWhere"/>
-        ORDER BY g.id DESC
+        <include refid="suggestOrder"/>
         LIMIT #{offset}, #{size}
     </select>
 
@@ -81,7 +91,8 @@
 
     <update id="remove">
         UPDATE kn_species_suggest SET is_deleted = 1, update_by = #{operator}
-        WHERE id = #{id} AND is_deleted = 0
+        WHERE id = #{id} AND is_deleted = 0 AND audit_status = 'PENDING'
     </update>
+
 
 </mapper>

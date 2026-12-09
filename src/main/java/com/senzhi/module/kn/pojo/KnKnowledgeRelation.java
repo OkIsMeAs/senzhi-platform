@@ -15,6 +15,7 @@ public class KnKnowledgeRelation implements Serializable {
     private String objectType;
     private Long objectId;
     private String description;
+    private String source;
     private String auditStatus;
     private Long createBy;
     private java.util.Date createTime;
@@ -23,6 +24,24 @@ public class KnKnowledgeRelation implements Serializable {
     private Integer isDeleted;
     private String subjectName;
     private String objectName;
+    private String objectIntro;
+    private String objectSource;
+
+    public String getObjectIntro() {
+        return objectIntro;
+    }
+
+    public void setObjectIntro(String objectIntro) {
+        this.objectIntro = objectIntro;
+    }
+
+    public String getObjectSource() {
+        return objectSource;
+    }
+
+    public void setObjectSource(String objectSource) {
+        this.objectSource = objectSource;
+    }
 
     public Long getId() {
         return id;
@@ -142,5 +161,13 @@ public class KnKnowledgeRelation implements Serializable {
 
     public void setObjectName(String objectName) {
         this.objectName = objectName;
+    }
+
+    public String getSource() {
+        return source;
+    }
+
+    public void setSource(String source) {
+        this.source = source;
     }
 }

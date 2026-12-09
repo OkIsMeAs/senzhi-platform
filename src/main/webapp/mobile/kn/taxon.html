@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>分类目录 - 森知平台</title>
+    <link rel="stylesheet" href="../../static/lib/layui/css/layui.css">
+    <link rel="stylesheet" href="../css/kn/kn.css">
+    <script>
+        (function () {
+            var index = location.pathname.indexOf('/mobile/');
+            window.SZ_CTX = index > 0 ? location.pathname.substring(0, index) : '';
+        })();
+    </script>
+</head>
+<body class="km-body">
+
+<main class="km-main">
+    <div class="km-card">
+        <span class="km-tip">点节点查看该分类下的物种，点左侧箭头展开下级。</span>
+        <a href="species.html" style="margin-left:8px;color:#2E7D32;font-size:12px">查看全部物种</a>
+    </div>
+    <div id="treeBox"></div>
+</main>
+
+<script src="../../static/lib/layui/layui.js"></script>
+<script src="../../static/js/sz.core.js"></script>
+<script src="../js/kn/kn.js"></script>
+<script>
+    layui.use(['layer'], function () {
+        km.topbar('分类目录', 'index.html');
+
+        km.tree('#treeBox', {
+            selectedId: km.param('taxonId'),
+            onSelect: function (nodeId, rank) {
+                km.syncParams({taxonId: nodeId});
+                var listUrl = 'species.html?taxonId=' + nodeId;
+                if (rank !== 'SPECIES') {
+                    location.href = listUrl;
+                    return;
+                }
+                sz.ajax({
+                    url: sz.ctx + '/home/species/page', type: 'get', data: {taxonId: nodeId, pageSize: 2},
+                    success: function (page) {
+                        location.href = page.total === 1 ? 'speciesDetail.html?id=' + page.list[0].id : listUrl;
+                    }
+                });
+            }
+        });
+    });
+</script>
+</body>
+</html>

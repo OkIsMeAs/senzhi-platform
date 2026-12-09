@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>我的收藏 - 森知平台</title>
+    <link rel="stylesheet" href="../../static/lib/layui/css/layui.css">
+    <link rel="stylesheet" href="../css/kn/kn.css">
+    <script>
+        (function () {
+            var index = location.pathname.indexOf('/mobile/');
+            window.SZ_CTX = index > 0 ? location.pathname.substring(0, index) : '';
+        })();
+    </script>
+</head>
+<body class="km-body">
+
+<main class="km-main">
+    <div id="batchBar"></div>
+    <div id="list"></div>
+</main>
+
+<script src="../../static/lib/layui/layui.js"></script>
+<script src="../../static/js/sz.core.js"></script>
+<script src="../js/kn/kn.js"></script>
+<script>
+    layui.use(['layer'], function () {
+        var layer = layui.layer;
+
+        km.topbar('我的收藏', 'index.html');
+        km.nav('mine');
+
+        var bar = null;
+        var list = km.pager({
+            url: sz.ctx + '/kn/favorite/page',
+            data: {},
+            box: '#list',
+            render: km.favoriteCard,
+            size: 10,
+            emptyText: '还没有收藏任何物种',
+            emptyLink: '<br><a class="km-btn" href="species.html">去物种图鉴看看</a>',
+            selectable: true,
+            idOf: function (f) {
+                return f.speciesId;
+            },
+            onSelectChange: function (ids) {
+                if (bar) {
+                    bar.refresh(ids);
+                }
+            }
+        });
+
+        document.querySelector('#list').addEventListener('click', function (event) {
+            var btn = event.target.closest('.km-unfav');
+            if (!btn) {
+                return;
+            }
+            btn.disabled = true;
+            sz.ajax({
+                url: sz.ctx + '/kn/favorite/remove', data: {speciesId: btn.getAttribute('data-id')},
+                success: function () {
+                    layer.msg('已取消收藏');
+                    list.reload();
+                },
+                error: function () {
+                    btn.disabled = false;
+                }
+            });
+        });
+
+        km.role(function (r) {
+            bar = km.batchBar({
+                el: '#batchBar',
+                pager: list,
+                url: sz.ctx + '/kn/favorite/batchCancel',
+                paramName: 'speciesIds',
+                objectName: '收藏',
+                buttonText: '批量取消收藏',
+                impact: '取消后这些物种会从我的收藏中移除，可再次收藏。',
+                canBatch: r.login,
+                denyReason: '请先登录后管理收藏',
+                onDone: function () {
+                    list.reload();
+                }
+            });
+            bar.refresh(list.selectedIds());
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,7 +1,9 @@
 package com.senzhi.module.kn.controller;
 
 import java.util.List;
+
 import javax.servlet.http.HttpSession;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -10,30 +12,32 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+
 import com.senzhi.common.BusinessException;
 import com.senzhi.common.ErrorCode;
 import com.senzhi.common.LoginUser;
-import com.senzhi.common.Result;
-import com.senzhi.common.SessionKeys;
 import com.senzhi.common.PageResult;
 import com.senzhi.common.RequireRole;
+import com.senzhi.common.Result;
+import com.senzhi.common.SessionKeys;
+import com.senzhi.module.kn.constant.KnConstants;
+import com.senzhi.module.kn.pojo.BatchResult;
 import com.senzhi.module.kn.pojo.KnSpeciesSuggest;
 import com.senzhi.module.kn.query.SuggestQuery;
 import com.senzhi.module.kn.service.SuggestService;
+import com.senzhi.module.kn.util.KnRoleUtil;
 
 /**
- * 物种建议：专家提交、管理员审核。
+ * 物种建议：专家提交、管理员审核，全部接口仅管理员与专家可用。
  * 模块：kn（M2）　日期：2026-12-09
  */
 @Controller
 @RequestMapping("/kn/suggest")
-@RequireRole({"ROLE_ADMIN", "ROLE_SUPER_ADMIN", "ROLE_EXPERT"})
+@RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN, KnConstants.ROLE_EXPERT})
 public class SuggestController {
-
 
     @Autowired
     private SuggestService suggestService;
-
 
     @GetMapping("")
     public String pageView() {
@@ -42,7 +46,11 @@ public class SuggestController {
 
     @GetMapping("/page")
     @ResponseBody
-    public Result<PageResult<KnSpeciesSuggest>> page(@ModelAttribute SuggestQuery query) {
+    public Result<PageResult<KnSpeciesSuggest>> page(@ModelAttribute SuggestQuery query, HttpSession session) {
+        LoginUser user = currentUser(session);
+        if (!KnRoleUtil.canReviewSuggestions(user)) {
+            query.setSubmitterId(user.getId());
+        }
         return Result.ok(suggestService.page(query));
     }
 
@@ -55,6 +63,7 @@ public class SuggestController {
 
     @PostMapping("/audit")
     @ResponseBody
+    @RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN})
     public Result<Void> audit(@RequestParam("id") Long id,
                               @RequestParam("auditStatus") String auditStatus,
                               @RequestParam(value = "auditOpinion", required = false) String auditOpinion,
@@ -66,16 +75,20 @@ public class SuggestController {
     @PostMapping("/remove")
     @ResponseBody
     public Result<Void> remove(@RequestParam("id") Long id, HttpSession session) {
-        suggestService.remove(id, currentId(session));
+        LoginUser user = currentUser(session);
+        suggestService.remove(id, user.getId(), KnRoleUtil.canReviewSuggestions(user));
         return Result.ok("删除成功", null);
     }
 
+    @PostMapping("/batchRemove")
+    @ResponseBody
+    public Result<BatchResult> batchRemove(@RequestParam("ids") List<Long> ids, HttpSession session) {
+        LoginUser user = currentUser(session);
+        return Result.ok(suggestService.batchRemove(ids, user.getId(), KnRoleUtil.canReviewSuggestions(user)));
+    }
+
     private Long currentId(HttpSession session) {
-        LoginUser loginUser = (LoginUser) session.getAttribute(SessionKeys.LOGIN_USER);
-        if (loginUser == null) {
-            throw new BusinessException(ErrorCode.NOT_LOGIN, "登录已失效，请重新登录");
-        }
-        return loginUser.getId();
+        return currentUser(session).getId();
     }
 
     private LoginUser currentUser(HttpSession session) {
