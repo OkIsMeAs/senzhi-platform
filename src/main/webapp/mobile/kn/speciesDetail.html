@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>物种详情 - 森知平台</title>
+    <link rel="stylesheet" href="../../static/lib/layui/css/layui.css">
+    <link rel="stylesheet" href="../css/kn/kn.css">
+    <script>
+        (function () {
+            var index = location.pathname.indexOf('/mobile/');
+            window.SZ_CTX = index > 0 ? location.pathname.substring(0, index) : '';
+        })();
+    </script>
+</head>
+<body class="km-body">
+
+<main class="km-main">
+    <div id="detailBox"></div>
+
+    <div id="extras">
+        <div class="km-card">
+            <button type="button" class="km-btn" id="btnFavorite" style="width:100%">收藏</button>
+            <div class="km-links">
+                <a class="km-btn km-btn-plain" id="linkIdentify">拍照识别</a>
+                <a class="km-btn km-btn-plain" id="linkQa">智能问答</a>
+                <a class="km-btn km-btn-plain" id="linkExpert">专家求证</a>
+                <a class="km-btn km-btn-plain" id="linkGraph">关系图谱</a>
+            </div>
+        </div>
+
+        <div class="km-section"><h3>样本与观察</h3></div>
+        <div class="km-list" id="entries"></div>
+
+        <div class="km-section">
+            <h3>关联知识</h3>
+            <a id="linkGraph2" href="javascript:void(0);">查看图谱</a>
+        </div>
+        <div class="km-list" id="relations"></div>
+
+        <div id="suggestSection" hidden>
+            <div class="km-section"><h3>提交修改建议</h3></div>
+            <div class="km-card km-form">
+                <textarea id="suggestContent" placeholder="写明修改点与依据，不少于 10 字"></textarea>
+                <button type="button" class="km-btn" id="btnSuggest">提交建议</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script src="../../static/lib/layui/layui.js"></script>
+<script src="../../static/js/sz.core.js"></script>
+<script src="../../static/js/module/kn.js"></script>
+<script src="../js/kn/kn.js"></script>
+<script>
+    layui.use(['layer'], function () {
+        var layer = layui.layer;
+        var id = km.param('id');
+
+        var statusText = {DRAFT: '草稿', PENDING: '待审', PUBLISHED: '已发布', REJECTED: '已驳回'};
+
+        km.topbar('物种详情', 'javascript:history.back();');
+
+        if (!/^[1-9][0-9]*$/.test(id)) {
+            document.querySelector('#detailBox').innerHTML = km.empty('缺少物种编号，请从物种图鉴进入');
+            document.querySelector('#extras').style.display = 'none';
+            return;
+        }
+
+        // 识别、问答、专家求证入口带上物种主键，便于对应模块定位上下文
+        document.querySelector('#linkIdentify').href = sz.ctx + '/idt/task?speciesId=' + id;
+        document.querySelector('#linkQa').href = sz.ctx + '/qa/session?speciesId=' + id;
+        document.querySelector('#linkExpert').href = sz.ctx + '/ex/question?speciesId=' + id;
+        document.querySelector('#linkGraph').href = 'graph.html?speciesId=' + id;
+        document.querySelector('#linkGraph2').href = 'graph.html?speciesId=' + id;
+
+        loadDetail();
+
+        function kv(label, value) {
+            return '<div class="km-kv"><div class="k">' + label + '</div>'
+                + '<div class="v">' + km.esc(value === null || value === undefined || value === '' ? '—' : value)
+                + '</div></div>';
+        }
+
+        function section(title, text) {
+            return '<div class="km-card"><div class="km-h4" style="margin-top:0">' + title + '</div>'
+                + '<div class="km-text">' + km.esc(text || '暂无') + '</div></div>';
+        }
+
+        function entry(label, url) {
+            return '<a class="km-item" href="' + sz.ctx + url + '">'
+                + '<div class="km-item-main"><div class="km-item-t">' + label + '</div></div>'
+                + '<i class="layui-icon layui-icon-right km-item-x"></i></a>';
+        }
+
+        function loadDetail() {
+            sz.ajax({
+                url: sz.ctx + '/home/species/detail', type: 'get', data: {id: id},
+                success: function (s) {
+                    var html = '<div class="km-path" id="taxonPath">分类路径：加载中…</div>'
+                        + '<div class="km-card"><div class="km-card-title">' + km.esc(s.cnName) + '</div>'
+                        + '<div class="km-card-sub">' + km.esc(s.latinName || '—') + '</div>'
+                        + '<div style="margin-top:8px">'
+                        + kv('编号', s.speciesNo) + kv('类别', km.categoryText[s.category] || s.category)
+                        + kv('所属分类', s.taxonName) + kv('生境', s.habitat)
+                        + kv('保护等级', s.protectionLevel) + kv('资料来源', s.source)
+                        + kv('状态', statusText[s.auditStatus] || s.auditStatus)
+                        + kv('更新时间', km.time(s.updateTime)) + '</div></div>'
+                        + section('形态特征', s.morphology) + section('物种简介', s.intro);
+                    document.querySelector('#detailBox').innerHTML = html;
+
+                    document.querySelector('#entries').innerHTML =
+                        '<div class="km-tip" id="sampleLinks">图像与音频样本暂不可用</div>'
+                        + '<div class="km-tip" id="observationLinks">公开观察暂不可用</div>';
+
+                    sz.ajax({
+                        url: sz.ctx + '/home/taxon/ancestors', type: 'get', data: {id: s.taxonId},
+                        success: function (nodes) {
+                            document.querySelector('#taxonPath').innerHTML = '分类路径：' + km.esc(nodes.map(function (node) { return node.taxonName; }).join(' / '));
+                        }
+                    });
+
+                    loadRelations();
+                    km.role(function (role) {
+                        var btn = document.querySelector('#btnFavorite');
+                        if (role.login) {
+                            initFavorite();
+                        } else {
+                            btn.textContent = '登录后收藏';
+                            btn.onclick = function () { location.href = sz.ctx + '/sys/auth/login'; };
+                        }
+                        document.querySelector('#suggestSection').hidden = !role.canManage;
+                        kn.loadSpeciesExtras(role, id, function (counts) {
+                            document.querySelector('#sampleLinks').innerHTML =
+                                entry('图像样本（' + counts.IMAGE + '）', '/sm/sample?speciesId=' + id + '&mediaType=IMAGE')
+                                + entry('音频样本（' + counts.AUDIO + '）', '/sm/sample?speciesId=' + id + '&mediaType=AUDIO');
+                        }, function (rows) {
+                            document.querySelector('#observationLinks').innerHTML = rows.length
+                                ? rows.map(function (record) {
+                                    return entry(km.esc(record.observationNo || '观察记录 ' + record.id),
+                                        '/obs/observation/detailView?id=' + encodeURIComponent(record.id));
+                                }).join('')
+                                : '暂无已审核的公开观察';
+                        });
+                    });
+                },
+                error: function (res) {
+                    document.querySelector('#detailBox').innerHTML = km.failState(res);
+                    document.querySelector('#extras').style.display = 'none';
+                }
+            });
+        }
+
+        function loadRelations() {
+            sz.ajax({
+                url: sz.ctx + '/home/knowledge/relation/page', type: 'get',
+                data: {subjectType: 'SPECIES', subjectId: id, auditStatus: 'PUBLISHED', pageNum: 1, pageSize: 10},
+                success: function (page) {
+                    var list = (page && page.list) || [];
+                    var el = document.querySelector('#relations');
+                    if (!list.length) {
+                        el.innerHTML = km.empty('暂无关联知识');
+                        return;
+                    }
+                    el.innerHTML = list.map(function (r) {
+                        return '<div class="km-item"><div class="km-item-main">'
+                            + '<div class="km-item-t">'
+                            + km.esc(km.relationText[r.relationType] || r.relationType) + ' → '
+                            + km.esc(r.objectName || (km.nodeTypeText[r.objectType] + ' ' + r.objectId)) + '</div>'
+                            + '<div class="km-item-m">' + km.esc(r.description || '—') + '</div>'
+                            + (r.source ? '<div class="km-item-m">来源：' + km.esc(r.source) + '</div>' : '')
+                            + '</div></div>';
+                    }).join('');
+                },
+                error: function (res) {
+                    document.querySelector('#relations').innerHTML = km.failState(res);
+                }
+            });
+        }
+
+        function initFavorite() {
+            var btn = document.querySelector('#btnFavorite');
+            sz.ajax({
+                url: sz.ctx + '/kn/favorite/list', type: 'get',
+                success: function (list) {
+                    (list || []).forEach(function (f) {
+                        if (String(f.speciesId) === String(id)) {
+                            btn.textContent = '取消收藏';
+                        }
+                    });
+                }
+            });
+            btn.addEventListener('click', function () {
+                if (btn.disabled) {
+                    return;
+                }
+                btn.disabled = true;
+                sz.ajax({
+                    url: sz.ctx + '/kn/favorite/change', data: {speciesId: id},
+                    success: function (favorited) {
+                        btn.disabled = false;
+                        btn.textContent = favorited ? '取消收藏' : '收藏';
+                        layer.msg(favorited ? '已加入收藏' : '已取消收藏');
+                    },
+                    error: function () {
+                        btn.disabled = false;
+                    }
+                });
+            });
+        }
+
+        document.querySelector('#btnSuggest').addEventListener('click', function () {
+            var btn = this;
+            var content = document.querySelector('#suggestContent').value.replace(/^\s+|\s+$/g, '');
+            if (content.length < 10) {
+                layer.msg('建议内容不少于 10 字');
+                return;
+            }
+            btn.disabled = true;
+            sz.ajax({
+                url: sz.ctx + '/kn/suggest/submit', data: {speciesId: id, suggestContent: content},
+                success: function () {
+                    btn.disabled = false;
+                    document.querySelector('#suggestContent').value = '';
+                    layer.msg('建议已提交，等待审核');
+                },
+                error: function () {
+                    btn.disabled = false;
+                }
+            });
+        });
+    });
+</script>
+</body>
+</html>

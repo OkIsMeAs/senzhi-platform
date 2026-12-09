@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：kn　作者：M2　说明：物种收藏，取消收藏物理删除（表无 is_deleted 列） -->
+<mapper namespace="com.senzhi.module.kn.mapper.FavoriteMapper">
+
+    <resultMap id="favoriteMap" type="com.senzhi.module.kn.pojo.KnSpeciesFavorite">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="species_id" property="speciesId"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="cn_name" property="cnName"/>
+        <result column="latin_name" property="latinName"/>
+        <result column="category" property="category"/>
+    </resultMap>
+
+    <sql id="favoriteColumns">
+        f.id, f.user_id, f.species_id, f.create_by, f.create_time,
+        s.cn_name, s.latin_name, s.category
+    </sql>
+
+    <sql id="favoriteSpecies">
+        INNER JOIN kn_species s ON s.id = f.species_id AND s.is_deleted = 0 AND s.audit_status = 'PUBLISHED'
+        INNER JOIN kn_taxon t ON t.id = s.taxon_id AND t.is_deleted = 0 AND t.status = 'ENABLED'
+        AND NOT EXISTS (
+            SELECT 1 FROM kn_taxon ancestor
+            WHERE ancestor.is_deleted = 0 AND ancestor.status = 'DISABLED'
+              AND t.path LIKE CONCAT(ancestor.path, '%')
+        )
+    </sql>
+
+    <sql id="favoriteFrom">
+        FROM kn_species_favorite f
+        <include refid="favoriteSpecies"/>
+        WHERE f.user_id = #{q.userId}
+    </sql>
+
+    <!-- 排序字段只接受白名单键值，未命中时按收藏时间倒序，避免拼接用户输入 -->
+    <sql id="favoriteOrder">
+        <choose>
+            <when test="q.sortField == 'cnName' and q.sortDir == 'asc'">ORDER BY s.cn_name ASC, f.id DESC</when>
+            <when test="q.sortField == 'cnName'">ORDER BY s.cn_name DESC, f.id DESC</when>
+            <when test="q.sortField == 'createTime' and q.sortDir == 'asc'">ORDER BY f.create_time ASC, f.id DESC</when>
+            <otherwise>ORDER BY f.create_time DESC, f.id DESC</otherwise>
+        </choose>
+    </sql>
+
+    <select id="countByUserSpecies" resultType="int">
+        SELECT COUNT(1) FROM kn_species_favorite WHERE user_id = #{userId} AND species_id = #{speciesId}
+    </select>
+
+    <select id="countByUser" resultType="long">
+        SELECT COUNT(1)
+        <include refid="favoriteFrom"/>
+    </select>
+
+    <select id="pageByUser" resultMap="favoriteMap">
+        SELECT <include refid="favoriteColumns"/>
+        <include refid="favoriteFrom"/>
+        <include refid="favoriteOrder"/>
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="listByUser" resultMap="favoriteMap">
+        SELECT f.id, f.user_id, f.species_id, f.create_by, f.create_time,
+               s.cn_name, s.latin_name, s.category
+        FROM kn_species_favorite f
+        <include refid="favoriteSpecies"/>
+        WHERE f.user_id = #{userId}
+        ORDER BY f.id DESC
+    </select>
+
+    <insert id="insertFavorite" parameterType="com.senzhi.module.kn.pojo.KnSpeciesFavorite"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO kn_species_favorite (user_id, species_id, create_by)
+        VALUES (#{userId}, #{speciesId}, #{createBy})
+    </insert>
+
+    <delete id="deleteFavorite">
+        DELETE FROM kn_species_favorite WHERE user_id = #{userId} AND species_id = #{speciesId}
+    </delete>
+
+
+</mapper>

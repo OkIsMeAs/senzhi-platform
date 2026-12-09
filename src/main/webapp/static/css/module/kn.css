@@ -1,0 +1,154 @@
+/* 森知 kn 模块样式：分类树三栏、空态、详情与图谱。维护人 M2，主色沿用 senzhi.css。 */
+
+.sz-kn-layout { display: flex; align-items: flex-start; gap: 14px; }
+
+.sz-kn-tree {
+    width: 240px;
+    flex: none;
+    background: #fff;
+    border-radius: 6px;
+    padding: 12px 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+    max-height: calc(100vh - 110px);
+    overflow-y: auto;
+}
+
+.sz-kn-tree-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.sz-kn-tree-head .layui-input { height: 30px; font-size: 12px; }
+
+.sz-kn-ul { list-style: none; margin: 0; padding: 0; }
+.sz-kn-ul .sz-kn-ul { padding-left: 14px; }
+
+.sz-kn-node {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+    line-height: 20px;
+    cursor: pointer;
+}
+.sz-kn-node:hover { background: #f1f6f1; }
+.sz-kn-node.active { background: #e8f5e9; color: #1B5E20; font-weight: 600; }
+
+.sz-kn-caret {
+    width: 14px;
+    flex: none;
+    color: #9e9e9e;
+    font-size: 12px;
+    text-align: center;
+}
+.sz-kn-caret.leaf { visibility: hidden; }
+.sz-kn-caret.open { transform: rotate(90deg); }
+
+.sz-kn-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sz-kn-rank { flex: none; font-size: 11px; color: #9e9e9e; }
+.sz-kn-count {
+    flex: none;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #f1f6f1;
+    color: #2E7D32;
+    font-size: 11px;
+    text-align: center;
+}
+
+.sz-kn-hits { margin: 0 0 8px; padding: 0; list-style: none; }
+.sz-kn-hits li {
+    padding: 4px 6px;
+    font-size: 12px;
+    color: #2E7D32;
+    cursor: pointer;
+    border-bottom: 1px dashed #eee;
+}
+.sz-kn-hits li:hover { background: #f1f6f1; }
+
+.sz-kn-main { flex: 1; min-width: 0; }
+
+.sz-kn-tree-btn { display: none; }
+
+.sz-kn-empty {
+    padding: 36px 12px;
+    text-align: center;
+    color: #9e9e9e;
+    font-size: 13px;
+}
+.sz-kn-empty i { display: block; font-size: 34px; color: #c8e6c9; margin-bottom: 8px; }
+.sz-kn-empty a { color: #2E7D32; }
+
+.sz-kn-path {
+    font-size: 12px;
+    color: #616161;
+    margin-bottom: 10px;
+}
+.sz-kn-path span { color: #9e9e9e; margin: 0 4px; }
+
+.sz-kn-title { font-size: 20px; color: #1B5E20; font-weight: 600; }
+.sz-kn-title em { font-size: 13px; color: #8d8d8d; font-style: italic; font-weight: 400; margin-left: 10px; }
+
+.sz-kn-section { margin-top: 18px; }
+.sz-kn-section h4 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: #1B5E20;
+    padding-left: 8px;
+    border-left: 3px solid #2E7D32;
+}
+.sz-kn-text { line-height: 1.9; color: #424242; font-size: 14px; }
+
+.sz-kn-graph { width: 100%; height: 460px; }
+
+.sz-kn-graph-wrap { display: flex; align-items: flex-start; gap: 12px; }
+.sz-kn-graph-wrap .sz-kn-graph { flex: 1 1 auto; min-width: 0; }
+.sz-kn-graph-panel {
+    width: 280px;
+    flex: none;
+    max-height: 460px;
+    overflow-y: auto;
+    background: #fafafa;
+    border: 1px solid #eee;
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 13px;
+}
+.sz-kn-graph-panel h4 { margin: 0 0 6px; font-size: 14px; color: #1B5E20; }
+.sz-kn-rel { padding: 6px 0; border-bottom: 1px dashed #e0e0e0; line-height: 1.7; }
+.sz-kn-rel em { color: #EF6C00; font-style: normal; margin: 0 2px; }
+
+@media (max-width: 992px) {
+    .sz-kn-graph-wrap { flex-direction: column; }
+    .sz-kn-graph-panel { width: auto; max-height: none; }
+}
+
+.sz-kn-selected { font-size: 12px; color: #616161; margin-left: 6px; }
+
+/* 992—1200px 分类树收为按钮，小于 992px 全部收为抽屉 */
+@media (max-width: 1200px) {
+    .sz-kn-tree { display: none; }
+    .sz-kn-tree-btn { display: inline-block; }
+    .sz-kn-tree.open {
+        display: block;
+        position: fixed;
+        z-index: 1001;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: 280px;
+        max-height: none;
+        border-radius: 0;
+        box-shadow: 2px 0 12px rgba(0, 0, 0, .18);
+    }
+}
+
+@media (max-width: 992px) {
+    .sz-main { margin-left: 0; padding: 0 12px 40px; }
+    .sz-side { display: none; }
+}

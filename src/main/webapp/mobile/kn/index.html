@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>移动端首页 - 森知平台</title>
+    <link rel="stylesheet" href="../../static/lib/layui/css/layui.css">
+    <link rel="stylesheet" href="../css/kn/kn.css">
+    <script>
+        (function () {
+            var index = location.pathname.indexOf('/mobile/');
+            window.SZ_CTX = index > 0 ? location.pathname.substring(0, index) : '';
+        })();
+    </script>
+</head>
+<body class="km-body">
+
+<main class="km-main">
+    <p class="km-tip">查阅野生动植物档案、识别影像和声音、记录自然观察。</p>
+    <div class="km-entry">
+        <a id="homeIdentify"><i class="layui-icon layui-icon-camera"></i><span>识图</span></a>
+        <a id="homeAudio"><i class="layui-icon layui-icon-music"></i><span>知音</span></a>
+        <a href="species.html"><i class="layui-icon layui-icon-tree"></i><span>图鉴</span></a>
+        <a id="homeQa"><i class="layui-icon layui-icon-dialogue"></i><span>问答</span></a>
+    </div>
+
+    <div class="km-section">
+        <h3>推荐物种</h3>
+        <a href="species.html">全部物种</a>
+    </div>
+    <div id="recommend"></div>
+
+    <div class="km-section">
+        <h3>最新收录</h3>
+        <a href="taxon.html">分类目录</a>
+    </div>
+    <div id="latest"></div>
+
+    <div class="km-section">
+        <h3>知识关系</h3>
+        <a href="graph.html">关系图谱</a>
+    </div>
+    <div class="km-card">
+        <span class="km-tip">查看物种、生境、分类与观察记录之间的关系网络，点节点可看生境说明与关联物种。</span>
+    </div>
+
+    <div class="km-section"><h3>科普精选</h3></div>
+    <div id="featured" class="km-list"></div>
+    <div class="km-section"><h3>社区动态</h3></div>
+    <div id="posts" class="km-list"></div>
+    <div class="km-section"><h3>公开问答</h3></div>
+    <div id="qa" class="km-list"></div>
+
+    <div class="km-section">
+        <h3>平台公告</h3>
+        <a href="favorite.html">我的收藏</a>
+    </div>
+    <div class="km-list" id="notices"></div>
+</main>
+
+<script src="../../static/lib/layui/layui.js"></script>
+<script src="../../static/js/sz.core.js"></script>
+<script src="../../static/js/module/kn.js"></script>
+<script src="../js/kn/kn.js"></script>
+<script>
+    layui.use(['layer'], function () {
+        var layer = layui.layer;
+
+        km.topbar('森知平台', '', '<a class="km-action" href="taxon.html">分类</a>');
+        km.nav('home');
+
+        document.querySelector('#homeIdentify').href = sz.ctx + '/idt/task';
+        document.querySelector('#homeAudio').href = sz.ctx + '/sm/audio';
+        document.querySelector('#homeQa').href = sz.ctx + '/qa/session';
+        sz.ajax({
+            url: sz.ctx + '/home/data', type: 'get',
+            success: function (data) {
+                var d = data || {};
+                renderSpecies('#recommend', d.recommend, '暂无推荐物种');
+                renderSpecies('#latest', d.latest, '暂无最新收录');
+                renderNotices(d.notices);
+            },
+            error: function (res) {
+                document.querySelector('#recommend').innerHTML = km.failState(res);
+            }
+        });
+
+        var emptyText = {featured: '暂无精选内容', posts: '暂无社区动态', qa: '暂无公开问答'};
+        Object.keys(emptyText).forEach(function (key) { renderContent(key, []); });
+        kn.loadHomeContent(renderContent);
+
+        function renderContent(key, rows) {
+            var section = document.getElementById(key);
+            if (!rows || !rows.length) {
+                section.innerHTML = km.empty(emptyText[key]);
+                return;
+            }
+            var path = key === 'qa' ? '/ex/question/detail?id=' : '/cm/post/detailView?id=';
+            section.replaceChildren();
+            rows.forEach(function (record) {
+                var item = document.createElement('a');
+                item.className = 'km-item';
+                item.href = sz.ctx + path + encodeURIComponent(record.id);
+                item.textContent = record.title || '';
+                section.appendChild(item);
+            });
+        }
+
+        function renderSpecies(selector, list, emptyText) {
+            var html = (list || []).map(km.speciesCard).join('');
+            document.querySelector(selector).innerHTML = html || km.empty(emptyText);
+        }
+
+        function renderNotices(list) {
+            if (!list || !list.length) {
+                document.querySelector('#notices').innerHTML = km.empty('暂无公告');
+                return;
+            }
+            document.querySelector('#notices').innerHTML = list.map(function (n) {
+                return '<a class="km-item" href="javascript:void(0);" data-title="' + km.esc(n.title)
+                    + '" data-content="' + km.esc(n.content) + '">'
+                    + '<div class="km-item-main"><div class="km-item-t">' + km.esc(n.title) + '</div>'
+                    + '<div class="km-item-m">' + km.esc(km.shortTime(n.publishTime)) + '</div></div>'
+                    + '<i class="layui-icon layui-icon-right km-item-x"></i></a>';
+            }).join('');
+        }
+
+        document.querySelector('#notices').addEventListener('click', function (event) {
+            var item = event.target.closest('.km-item');
+            if (!item) {
+                return;
+            }
+            layer.alert(km.esc(item.getAttribute('data-content') || '暂无内容'),
+                {title: km.esc(item.getAttribute('data-title') || '公告')});
+        });
+    });
+</script>
+</body>
+</html>

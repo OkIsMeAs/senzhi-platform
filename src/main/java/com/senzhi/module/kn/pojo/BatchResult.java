@@ -1,0 +1,98 @@
+package com.senzhi.module.kn.pojo;
+
+import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Consumer;
+
+import com.senzhi.common.BusinessException;
+import com.senzhi.common.ErrorCode;
+
+/**
+ * 批量删除结果：提交总数、成功条数与逐条失败原因。
+ * 服务端逐项校验归属、状态与关联约束，部分失败不回滚已成功项。
+ * 模块：kn（M2）　日期：2026-12-09
+ */
+public class BatchResult implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    private int total;
+    private int successCount;
+    private List<BatchFailure> failures = new ArrayList<BatchFailure>();
+
+    public static BatchResult process(List<Long> ids, Consumer<Long> remove) {
+        if (ids == null || ids.isEmpty() || ids.size() > 500) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "请选择 1 至 500 条记录");
+        }
+        BatchResult result = new BatchResult();
+        result.setTotal(ids.size());
+        Set<Long> seen = new HashSet<Long>();
+        for (Long id : ids) {
+            if (id == null || id.longValue() <= 0) {
+                result.addFailure(id, "记录编号不合法");
+            } else if (!seen.add(id)) {
+                result.addFailure(id, "重复选择该记录");
+            } else {
+                try {
+                    remove.accept(id);
+                    result.increaseSuccess();
+                } catch (BusinessException ex) {
+                    result.addFailure(id, ex.getMessage());
+                }
+            }
+        }
+        return result;
+    }
+
+    public int getFailCount() {
+        return failures.size();
+    }
+
+    public List<BatchFailure> getFailList() {
+        return failures;
+    }
+
+    /**
+     * 记录一条失败项。
+     *
+     * @param id     对象主键
+     * @param reason 失败原因
+     */
+    public void addFailure(Long id, String reason) {
+        failures.add(new BatchFailure(id, reason));
+    }
+
+    /**
+     * 成功条数加一。
+     */
+    public void increaseSuccess() {
+        successCount++;
+    }
+
+    public int getTotal() {
+        return total;
+    }
+
+    public void setTotal(int total) {
+        this.total = total;
+    }
+
+    public int getSuccessCount() {
+        return successCount;
+    }
+
+    public void setSuccessCount(int successCount) {
+        this.successCount = successCount;
+    }
+
+    public List<BatchFailure> getFailures() {
+        return failures;
+    }
+
+    public void setFailures(List<BatchFailure> failures) {
+        this.failures = failures;
+    }
+}

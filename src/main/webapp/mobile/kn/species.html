@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>物种图鉴 - 森知平台</title>
+    <link rel="stylesheet" href="../../static/lib/layui/css/layui.css">
+    <link rel="stylesheet" href="../css/kn/kn.css">
+    <script>
+        (function () {
+            var index = location.pathname.indexOf('/mobile/');
+            window.SZ_CTX = index > 0 ? location.pathname.substring(0, index) : '';
+        })();
+    </script>
+</head>
+<body class="km-body">
+
+<main class="km-main">
+    <div class="km-search">
+        <input type="text" id="kw" class="km-input" placeholder="中文名 / 学名 / 编号">
+        <select id="category" class="km-select">
+            <option value="">全部类别</option>
+            <option value="ANIMAL">动物</option>
+            <option value="PLANT">植物</option>
+        </select>
+    </div>
+    <div class="km-search">
+        <button type="button" class="km-btn" id="btnSearch" style="flex:1">查询</button>
+        <button type="button" class="km-btn km-btn-plain" id="btnReset" style="flex:1">重置</button>
+    </div>
+
+    <div id="taxonTip"></div>
+    <div id="batchBar"></div>
+    <div id="list"></div>
+</main>
+
+<div class="km-mask" id="mask"></div>
+<aside class="km-drawer" id="drawer">
+    <div class="km-drawer-head">
+        <span>分类目录</span>
+        <button type="button" id="btnCloseDrawer" class="layui-icon layui-icon-close"></button>
+    </div>
+    <div class="km-drawer-body" id="treeBox"></div>
+</aside>
+
+<script src="../../static/lib/layui/layui.js"></script>
+<script src="../../static/js/sz.core.js"></script>
+<script src="../js/kn/kn.js"></script>
+<script>
+    layui.use(['layer'], function () {
+        var state = {
+            keyword: km.param('keyword'),
+            category: km.param('category'),
+            taxonId: km.param('taxonId')
+        };
+        var kw = document.querySelector('#kw');
+        var category = document.querySelector('#category');
+        kw.value = state.keyword;
+        category.value = state.category;
+
+        km.topbar('物种图鉴', 'index.html',
+            '<button type="button" class="km-action" id="btnTree">分类</button>');
+        km.nav('home');
+
+        function query() {
+            var data = {auditStatus: 'PUBLISHED'};
+            if (state.keyword) {
+                data.keyword = state.keyword;
+            }
+            if (state.category) {
+                data.category = state.category;
+            }
+            if (state.taxonId) {
+                data.taxonId = state.taxonId;
+            }
+            return data;
+        }
+
+        var bar = null;
+        var list = km.pager({
+            url: sz.ctx + '/home/species/page',
+            data: query(),
+            box: '#list',
+            render: km.speciesCard,
+            size: 10,
+            emptyText: '没有符合条件的物种',
+            emptyLink: '<br><a class="km-btn km-btn-plain" href="species.html">查看全部物种</a>',
+            selectable: true,
+            idOf: function (s) {
+                return s.id;
+            },
+            onSelectChange: function (ids) {
+                if (bar) {
+                    bar.refresh(ids);
+                }
+            }
+        });
+
+        function apply() {
+            km.syncParams({keyword: state.keyword, category: state.category, taxonId: state.taxonId});
+            renderTaxonTip();
+            list.reload(query());
+        }
+
+        function renderTaxonTip() {
+            var tip = document.querySelector('#taxonTip');
+            if (!state.taxonId) {
+                tip.innerHTML = '';
+                return;
+            }
+            sz.ajax({
+                url: sz.ctx + '/home/taxon/detail', type: 'get', data: {id: state.taxonId},
+                success: function (t) {
+                    tip.innerHTML = '<div class="km-card"><span class="km-tip">当前分类：'
+                        + km.esc(t.taxonName) + '（' + km.esc(km.rankText[t.rank] || '') + '）</span>'
+                        + '<a href="javascript:void(0);" id="btnClearTaxon"'
+                        + ' style="margin-left:8px;color:#2E7D32">查看全部分类</a></div>';
+                },
+                error: function () {
+                    tip.innerHTML = '';
+                }
+            });
+        }
+
+        document.querySelector('#btnSearch').addEventListener('click', function () {
+            state.keyword = kw.value.replace(/^\s+|\s+$/g, '');
+            state.category = category.value;
+            apply();
+        });
+
+        document.querySelector('#btnReset').addEventListener('click', function () {
+            state.keyword = '';
+            state.category = '';
+            state.taxonId = '';
+            kw.value = '';
+            category.value = '';
+            apply();
+        });
+
+        document.querySelector('#taxonTip').addEventListener('click', function (event) {
+            if (event.target.id !== 'btnClearTaxon') {
+                return;
+            }
+            state.taxonId = '';
+            apply();
+        });
+
+        var drawer = document.querySelector('#drawer');
+        var mask = document.querySelector('#mask');
+        var taxonTree = null;
+
+        function closeDrawer() {
+            mask.classList.remove('open');
+            drawer.classList.remove('open');
+        }
+
+        document.querySelector('#btnTree').addEventListener('click', function () {
+            mask.classList.add('open');
+            drawer.classList.add('open');
+            if (!taxonTree) {
+                taxonTree = km.tree('#treeBox', {
+                    selectedId: state.taxonId,
+                    onSelect: function (nodeId, rank) {
+                        state.taxonId = nodeId;
+                        closeDrawer();
+                        if (rank !== 'SPECIES') {
+                            apply();
+                            return;
+                        }
+                        sz.ajax({
+                            url: sz.ctx + '/home/species/page', type: 'get', data: {taxonId: nodeId, pageSize: 2},
+                            success: function (page) {
+                                if (page.total === 1) {
+                                    km.syncParams({taxonId: nodeId});
+                                    location.href = 'speciesDetail.html?id=' + page.list[0].id;
+                                } else {
+                                    apply();
+                                }
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        document.querySelector('#btnCloseDrawer').addEventListener('click', closeDrawer);
+        mask.addEventListener('click', closeDrawer);
+
+        renderTaxonTip();
+
+        km.role(function (r) {
+            bar = km.batchBar({
+                el: '#batchBar',
+                pager: list,
+                url: sz.ctx + '/kn/species/batchRemove',
+                paramName: 'ids',
+                objectName: '物种',
+                impact: '删除为逻辑删除，物种将从图鉴与首页推荐中移除，已有的收藏与知识关系记录保留。',
+                canBatch: r.canManage,
+                denyReason: r.login ? '需要管理员或专家角色才能删除物种'
+                    : '请先登录，管理员或专家角色才能删除物种',
+                onDone: apply
+            });
+            bar.refresh(list.selectedIds());
+        });
+    });
+</script>
+</body>
+</html>

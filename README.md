@@ -90,12 +90,14 @@ senzhi/
 | 层 | 内容 |
 | --- | --- |
 | 包结构 | `com.senzhi.module.kn.{pojo,query,mapper,service,service.impl,controller}`；`controller/HomeController` 挂 `/home` |
-| 表 | `kn_taxon`、`kn_species`、`kn_species_favorite`、`kn_knowledge_entity`、`kn_knowledge_relation`、`kn_species_suggest`（分片 `db/module/M2__kn.sql`，含 14 条分类与 4 条物种种子） |
+| 表 | `kn_taxon`、`kn_species`、`kn_species_favorite`、`kn_knowledge_entity`、`kn_knowledge_relation`、`kn_species_suggest`（分片 `db/module/M2__kn.sql`，演示数据独立导入） |
 | 功能 | 分类树维护（path/level 自维护，有子节点或挂靠物种时拒删）、物种档案增删改查与批量删、审核状态流转、首页推荐位、知识实体与知识关系（关系默认待审）、物种建议提交与审核、收藏切换、平台首页（推荐物种 / 最新收录 / 公告） |
 | 页面 | `home/index.jsp`、`kn/{species,speciesDetail,taxon,knowledge,suggest}.jsp` |
 | 接口 | 见 `docs/接口清单/M2-物种与首页.md`；物种编号按 `SP-0001` 递增生成，列表用 LEFT JOIN 取分类名 |
 
-注意：物种编号在 Service 内按 `max + 1` 生成并格式化，并发生成前需加行锁或改造为序列表，多人同时新增时可能出现编号冲突（当前并发量可接受，验收前若并发压测需先改）。
+**M2 部署**：完成通用建库与初始化后，在 `senzhi` 库依次执行 `db/module/M2__kn_patch_relation_source.sql`、`db/module/M2__kn_demo.sql`。前者为可重跑的增量迁移，后者仅用于课设演示。已有数据库升级时不要执行含 `DROP TABLE` 的 `M2__kn.sql`。
+
+游客从首页进入已发布图鉴，也可直接访问 `/home/species`；维护端仍使用 `/kn/species`。物种编号按数字后缀递增，分配锁在事务结束后释放。
 
 ### M5 已交付内容（2026-12-09，分支 feat/M5-qa）
 
@@ -123,7 +125,7 @@ senzhi/
 
 Tomcat 9.0.124 + MySQL 8.0.28 临时实例，war 部署于 `/senzhi`：
 
-- 建库：`V1.0__schema.sql` + `V1.1__init_data.sql` + `db/module/M2__kn.sql`、`M5__qa_msg.sql`、`M6__cm.sql` 依次导入无报错，得 14 分类 / 4 物种 / 4 样例 / 2 帖。
+- 建库：当时使用旧版 M2 分片，导入结果为 14 分类 / 4 物种 / 4 样例 / 2 帖。新版 M2 按上方部署步骤初始化。
 - 接口：`/home/data` 免登录返回推荐 2 条、最新 4 条、公告 2 条；`/kn/species/page`、`/kn/taxon/list`、`/kn/species/detail`、`/qa/faq/page`、`/cm/post/page`、`/cm/post/featuredList` 全部 `code:0`。
 - 全流程：新建会话 → 提问命中样例返回 `RULE` + 1 条引用、会话标题回填首问 → 未命中返回 `MODEL/MOCK`；发帖存草稿 → 提交审核 → 待审列表 1 条 → 审核通过 → 帖子 `PUBLISHED` 且作者收到 `REPLY_PUBLISHED` 通知（未读 1 → 全部已读后 0）；点赞切换、评论发表、举报提交与处理均返回预期。
 - 页面：13 个 M2/M5/M6 页面（含详情页）全部 200 渲染；普通用户访问 `/cm/review` 得到越权提示页、AJAX 越权返回 `10003`。
