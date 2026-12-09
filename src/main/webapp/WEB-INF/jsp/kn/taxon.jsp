@@ -51,6 +51,8 @@
         var canManage = ${knCanManage};
         var allNodes = [];
         var currentParent = init.parentId || 0;
+        var pageSizes = [10, 20, 50];
+        var initialPageSize = Number(init.limit);
         var lastPage = null;
 
         $('#kw').val(init.keyword || '');
@@ -75,7 +77,6 @@
                 keyword: keyword, rank: rank, status: $('#statusSel').val(),
                 // 有关键词或层级条件时全局检索，否则只看当前节点的下级
                 parentId: (keyword || rank) ? '' : currentParent,
-                pageNum: init.pageNum || 1,
                 sortField: init.sortField || '', sortDir: init.sortDir || ''
             };
         }
@@ -90,7 +91,9 @@
 
         table.render({
             elem: '#taxonTable', url: sz.ctx + '/kn/taxon/page',
-            page: {limits: [10, 20, 50], limit: Number(init.limit) || 10},
+            request: {pageName: 'pageNum', limitName: 'pageSize'},
+            limit: pageSizes.indexOf(initialPageSize) >= 0 ? initialPageSize : 10,
+            page: {limits: pageSizes, curr: Math.max(1, parseInt(init.pageNum, 10) || 1)},
             where: where(),
             autoSort: false,
             initSort: init.sortField ? {field: init.sortField, type: init.sortDir || 'desc'} : undefined,
@@ -98,20 +101,24 @@
             text: {none: '该节点下暂无分类，可点击「新增分类」添加'},
             parseData: function (res) {
                 return {code: res.code, msg: res.msg, count: res.data ? res.data.total : 0,
-                    data: res.data ? res.data.list : [], pageNum: res.data ? res.data.pageNum : 1};
+                    data: res.data ? res.data.list : [], pageNum: res.data ? res.data.pageNum : null,
+                    pageSize: res.data ? res.data.pageSize : null};
             },
             done: function (res, curr) {
+                if (res.code !== 0) {
+                    return;
+                }
                 if (res.pageNum && res.pageNum !== curr) {
                     reload(res.pageNum);
                     return;
                 }
                 if (lastPage !== null && lastPage !== curr) {
-                    table.checkStatus('taxonTable').data = [];
-                    refreshSelected();
                     layer.msg('已切换到第 ' + curr + ' 页，已清空勾选');
                 }
                 lastPage = curr;
-                kn.syncParams({pageNum: curr > 1 ? curr : ''});
+                init.pageNum = curr;
+                kn.syncParams({pageNum: curr > 1 ? curr : '', limit: res.pageSize === 10 ? '' : res.pageSize});
+                refreshSelected();
             },
             cols: [[
                 {type: 'checkbox', width: 50},
@@ -198,15 +205,14 @@
 
         function reload(pageNum) {
             var condition = where();
-            condition.pageNum = pageNum || 1;
-            init.pageNum = condition.pageNum;
+            var targetPage = pageNum || 1;
             kn.syncParams({
                 keyword: condition.keyword, rank: condition.rank, status: condition.status,
                 parentId: String(currentParent) === '0' ? '' : currentParent,
                 sortField: init.sortField || '', sortDir: init.sortDir || '',
-                pageNum: condition.pageNum > 1 ? condition.pageNum : ''
+                pageNum: targetPage > 1 ? targetPage : ''
             });
-            table.reload('taxonTable', {where: condition, page: {curr: condition.pageNum}});
+            table.reload('taxonTable', {where: condition, page: {curr: targetPage}});
         }
 
         $('#btnSearch').on('click', function () { reload(1); });

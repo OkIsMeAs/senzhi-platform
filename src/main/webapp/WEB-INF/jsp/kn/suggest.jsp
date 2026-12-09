@@ -28,6 +28,8 @@
     layui.use(['table', 'layer'], function () {
         var table = layui.table, layer = layui.layer, $ = layui.jquery;
         var init = kn.params();
+        var pageSizes = [10, 20, 50];
+        var initialPageSize = Number(init.limit);
         var lastPage = null;
         var canReview = ${sessionScope.LOGIN_USER.roleCodes.contains('ROLE_ADMIN')
             || sessionScope.LOGIN_USER.roleCodes.contains('ROLE_SUPER_ADMIN')};
@@ -37,8 +39,10 @@
 
         table.render({
             elem: '#suggestTable', url: sz.ctx + '/kn/suggest/page',
-            page: {limits: [10, 20, 50], limit: Number(init.limit) || 10},
-            where: {auditStatus: $('#statusSel').val(), pageNum: init.pageNum || 1,
+            request: {pageName: 'pageNum', limitName: 'pageSize'},
+            limit: pageSizes.indexOf(initialPageSize) >= 0 ? initialPageSize : 10,
+            page: {limits: pageSizes, curr: Math.max(1, parseInt(init.pageNum, 10) || 1)},
+            where: {auditStatus: $('#statusSel').val(),
                 sortField: init.sortField || '', sortDir: init.sortDir || ''},
             autoSort: false,
             initSort: init.sortField ? {field: init.sortField, type: init.sortDir || 'desc'} : undefined,
@@ -46,20 +50,24 @@
             text: {none: '暂无物种建议'},
             parseData: function (res) {
                 return {code: res.code, msg: res.msg, count: res.data ? res.data.total : 0,
-                    data: res.data ? res.data.list : [], pageNum: res.data ? res.data.pageNum : 1};
+                    data: res.data ? res.data.list : [], pageNum: res.data ? res.data.pageNum : null,
+                    pageSize: res.data ? res.data.pageSize : null};
             },
             done: function (res, curr) {
+                if (res.code !== 0) {
+                    return;
+                }
                 if (res.pageNum && res.pageNum !== curr) {
                     reload(res.pageNum);
                     return;
                 }
                 if (lastPage !== null && lastPage !== curr) {
-                    table.checkStatus('suggestTable').data = [];
-                    refreshSelected();
                     layer.msg('已切换到第 ' + curr + ' 页，已清空勾选');
                 }
                 lastPage = curr;
-                kn.syncParams({pageNum: curr > 1 ? curr : ''});
+                init.pageNum = curr;
+                kn.syncParams({pageNum: curr > 1 ? curr : '', limit: res.pageSize === 10 ? '' : res.pageSize});
+                refreshSelected();
             },
             cols: [[
                 {type: 'checkbox', width: 50},
@@ -107,17 +115,17 @@
         }
 
         function reload(pageNum) {
+            var targetPage = pageNum || 1;
             var condition = {
-                auditStatus: $('#statusSel').val(), pageNum: pageNum || 1,
+                auditStatus: $('#statusSel').val(),
                 sortField: init.sortField || '', sortDir: init.sortDir || ''
             };
-            init.pageNum = condition.pageNum;
             kn.syncParams({
                 auditStatus: condition.auditStatus,
                 sortField: init.sortField || '', sortDir: init.sortDir || '',
-                pageNum: condition.pageNum > 1 ? condition.pageNum : ''
+                pageNum: targetPage > 1 ? targetPage : ''
             });
-            table.reload('suggestTable', {where: condition, page: {curr: condition.pageNum}});
+            table.reload('suggestTable', {where: condition, page: {curr: targetPage}});
         }
 
         $('#btnSearch').on('click', function () { reload(1); });

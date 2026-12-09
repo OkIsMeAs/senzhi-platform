@@ -59,6 +59,7 @@
     <!-- 排序字段只接受白名单键值，未命中时按主键倒序，避免拼接用户输入 -->
     <sql id="entityOrder">
         <choose>
+            <when test="q.sortField == 'id' and q.sortDir == 'asc'">ORDER BY e.id ASC</when>
             <when test="q.sortField == 'entityName' and q.sortDir == 'asc'">ORDER BY e.entity_name ASC, e.id DESC</when>
             <when test="q.sortField == 'entityName'">ORDER BY e.entity_name DESC, e.id DESC</when>
             <when test="q.sortField == 'updateTime' and q.sortDir == 'asc'">ORDER BY e.update_time ASC, e.id DESC</when>

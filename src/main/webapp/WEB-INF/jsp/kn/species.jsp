@@ -49,6 +49,9 @@
                         title="请先勾选记录">批量删除</button>
                 <span class="sz-kn-selected" id="selectedCount">已选 0 条</span>
                 <span class="sz-tip" id="permTip"></span>
+                <c:if test="${knCanManage}">
+                    <span class="sz-tip">分类树统计已发布物种，档案列表按状态筛选</span>
+                </c:if>
                 <c:if test="${not empty sessionScope.LOGIN_USER}">
                     <a class="layui-btn layui-btn-primary" href="${pageContext.request.contextPath}/kn/favorite">我的收藏</a>
                 </c:if>
@@ -64,7 +67,13 @@
         var table = layui.table, layer = layui.layer, $ = layui.jquery;
         var readBase = sz.ctx + '${knPublic ? "/home" : "/kn"}';
         var init = kn.params();
+        var pageSizes = [10, 20, 50];
+        var initialPageSize = Number(init.limit);
+        if (pageSizes.indexOf(initialPageSize) < 0) {
+            initialPageSize = 10;
+        }
         var lastPage = null;
+        var lastPageSize = null;
         var canManage = ${knCanManage};
         if (!canManage) { $('#statusSel').hide(); }
         var statusText = {DRAFT: '草稿', PENDING: '待审', PUBLISHED: '已发布', REJECTED: '已驳回'};
@@ -83,7 +92,7 @@
             return {
                 keyword: $('#kw').val(), category: $('#categorySel').val(),
                 habitat: $('#habitatKw').val(), auditStatus: $('#statusSel').val(),
-                taxonId: init.taxonId || '', pageNum: init.pageNum || 1,
+                taxonId: init.taxonId || '',
                 sortField: init.sortField || '', sortDir: init.sortDir || ''
             };
         }
@@ -98,7 +107,9 @@
 
         table.render({
             elem: '#speciesTable', url: readBase + '/species/page',
-            page: {limits: [10, 20, 50], limit: Number(init.limit) || 10},
+            request: {pageName: 'pageNum', limitName: 'pageSize'},
+            limit: initialPageSize,
+            page: {limits: pageSizes, curr: Math.max(1, Number(init.pageNum) || 1)},
             where: where(),
             autoSort: false,
             initSort: init.sortField ? {field: init.sortField, type: init.sortDir || 'desc'} : undefined,
@@ -106,21 +117,26 @@
             text: {none: '暂无物种档案，可点击「新增物种」添加'},
             parseData: function (res) {
                 return {code: res.code, msg: res.msg, count: res.data ? res.data.total : 0,
-                    data: res.data ? res.data.list : [], pageNum: res.data ? res.data.pageNum : 1};
+                    data: res.data ? res.data.list : [], pageNum: res.data ? res.data.pageNum : null,
+                    pageSize: res.data ? res.data.pageSize : null};
             },
             done: function (res, curr) {
-                if (res.pageNum && res.pageNum !== curr) {
+                if (res.code === 0 && res.pageNum && res.pageNum !== curr) {
                     // 服务端已回退到最后一个有效页
                     reload(res.pageNum);
                     return;
                 }
-                if (lastPage !== null && lastPage !== curr) {
-                    table.checkStatus('speciesTable').data = [];
-                    refreshSelected();
-                    layer.msg('已切换到第 ' + curr + ' 页，已清空勾选');
+                refreshSelected();
+                if (res.code !== 0) {
+                    return;
+                }
+                if (lastPage !== null && (lastPage !== curr || lastPageSize !== res.pageSize)) {
+                    layer.msg('已切换分页，已清空勾选');
                 }
                 lastPage = curr;
-                kn.syncParams({pageNum: curr > 1 ? curr : ''});
+                lastPageSize = res.pageSize;
+                init.pageNum = curr;
+                kn.syncParams({pageNum: curr > 1 ? curr : '', limit: res.pageSize === 10 ? '' : res.pageSize});
             },
             cols: [[
                 {type: 'checkbox', width: 50},
@@ -166,7 +182,7 @@
             });
         }
 
-        kn.tree({
+        var treeApi = kn.tree({
             el: '#taxonTree', selectedId: init.taxonId, readBase: readBase,
             onSelect: function (taxonId, rank) {
                 if (rank !== 'SPECIES') {
@@ -233,15 +249,19 @@
 
         function reload(pageNum) {
             var condition = where();
-            condition.pageNum = pageNum || 1;
-            init.pageNum = condition.pageNum;
+            var targetPage = pageNum || 1;
             kn.syncParams({
                 keyword: condition.keyword, category: condition.category, habitat: condition.habitat,
                 auditStatus: condition.auditStatus, taxonId: init.taxonId || '',
                 sortField: init.sortField || '', sortDir: init.sortDir || '',
-                pageNum: condition.pageNum > 1 ? condition.pageNum : ''
+                pageNum: targetPage > 1 ? targetPage : ''
             });
-            table.reload('speciesTable', {where: condition, page: {curr: condition.pageNum}});
+            table.reload('speciesTable', {where: condition, page: {curr: targetPage}});
+        }
+
+        function reloadSpeciesAndTree() {
+            reload(init.pageNum || 1);
+            treeApi.refresh();
         }
 
         $('#btnSearch').on('click', function () { reload(1); });
@@ -309,7 +329,11 @@
                     layero.find('#speciesForm').serializeArray().forEach(function (item) { data[item.name] = item.value; });
                     data.id = row.id;
                     sz.ajax({url: sz.ctx + '/kn/species/save', data: data,
-                        success: function () { layer.msg('保存成功'); layer.close(index); reload(init.pageNum || 1); },
+                        success: function () {
+                            layer.msg('保存成功');
+                            layer.close(index);
+                            reloadSpeciesAndTree();
+                        },
                         error: function (res) {
                             $btn.removeClass('layui-btn-disabled').text('保存');
                             layer.alert((res && res.msg) || '保存失败，请检查表单后重试', {title: '保存失败'});
@@ -339,7 +363,7 @@
             if (obj.event === 'edit') { openForm(d); }
             if (obj.event === 'publish') {
                 sz.ajax({url: sz.ctx + '/kn/species/updateStatus', data: {id: d.id, auditStatus: 'PUBLISHED'},
-                    success: function () { layer.msg('已发布'); reload(init.pageNum || 1); }});
+                    success: function () { layer.msg('已发布'); reloadSpeciesAndTree(); }});
             }
             if (obj.event === 'recommend') {
                 sz.ajax({url: sz.ctx + '/kn/species/changeRecommend',
@@ -350,7 +374,11 @@
                 layer.confirm('确定删除物种「' + kn.esc(d.cnName) + '」？删除为逻辑删除，物种将从图鉴与首页推荐中移除，'
                     + '已有的收藏与知识关系记录保留。', function (index) {
                     sz.ajax({url: sz.ctx + '/kn/species/remove', data: {id: d.id},
-                        success: function () { layer.msg('已删除 1 条'); layer.close(index); reload(init.pageNum || 1); }});
+                        success: function () {
+                            layer.msg('已删除 1 条');
+                            layer.close(index);
+                            reloadSpeciesAndTree();
+                        }});
                 });
             }
         });
@@ -371,11 +399,8 @@
                 sz.ajax({url: sz.ctx + '/kn/species/batchRemove', data: {ids: ids.join(',')},
                     success: function (result) {
                         layer.close(index);
-                        layer.alert(kn.batchHtml(result), {title: '批量删除结果'}, function () {
-                            table.checkStatus('speciesTable').data = [];
-                            refreshSelected();
-                            reload(init.pageNum || 1);
-                        });
+                        reloadSpeciesAndTree();
+                        layer.alert(kn.batchHtml(result), {title: '批量删除结果'});
                     }});
             });
         });

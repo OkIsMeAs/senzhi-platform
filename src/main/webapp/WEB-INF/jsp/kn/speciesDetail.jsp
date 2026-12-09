@@ -181,6 +181,7 @@
 
         table.render({
             elem: '#relationTable', url: readBase + '/knowledge/relation/page', page: true, limit: 10,
+            request: {pageName: 'pageNum', limitName: 'pageSize'},
             where: {subjectType: 'SPECIES', subjectId: id, auditStatus: 'PUBLISHED'},
             headers: {'X-Requested-With': 'XMLHttpRequest'},
             text: {none: '暂无关联知识'},

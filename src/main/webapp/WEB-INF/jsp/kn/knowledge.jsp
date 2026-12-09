@@ -363,26 +363,38 @@
 
         /* ================= 知识实体 ================= */
 
+        function entityWhere() {
+            return {
+                keyword: $('#entityKw').val(), entityType: $('#entityTypeSel').val(),
+                sortField: 'id', sortDir: 'asc'
+            };
+        }
+
         table.render({
             elem: '#entityTable', url: sz.ctx + '/kn/knowledge/entity/page',
-            page: {limits: [10, 20, 50], limit: 10},
+            request: {pageName: 'pageNum', limitName: 'pageSize'},
+            limit: 10,
+            page: {limits: [10, 20, 50]},
+            where: entityWhere(),
             headers: {'X-Requested-With': 'XMLHttpRequest'},
             text: {none: '暂无知识实体'},
             parseData: function (res) {
                 return {code: res.code, msg: res.msg, count: res.data ? res.data.total : 0,
-                    data: res.data ? res.data.list : [], pageNum: res.data ? res.data.pageNum : 1};
+                    data: res.data ? res.data.list : [], pageNum: res.data ? res.data.pageNum : null};
             },
             done: function (res, curr) {
+                if (res.code !== 0) {
+                    return;
+                }
                 if (res.pageNum && res.pageNum !== curr) {
                     reloadEntity(res.pageNum);
                     return;
                 }
                 if (lastEntityPage !== null && lastEntityPage !== curr) {
-                    table.checkStatus('entityTable').data = [];
-                    refreshEntitySelected();
                     layer.msg('已切换到第 ' + curr + ' 页，已清空勾选');
                 }
                 lastEntityPage = curr;
+                refreshEntitySelected();
             },
             cols: [[
                 {type: 'checkbox', width: 50},
@@ -405,24 +417,28 @@
 
         table.render({
             elem: '#relationTable', url: sz.ctx + '/kn/knowledge/relation/page',
-            page: {limits: [10, 20, 50], limit: 10},
+            request: {pageName: 'pageNum', limitName: 'pageSize'},
+            limit: 10,
+            page: {limits: [10, 20, 50]},
             headers: {'X-Requested-With': 'XMLHttpRequest'},
             text: {none: '暂无知识关系'},
             parseData: function (res) {
                 return {code: res.code, msg: res.msg, count: res.data ? res.data.total : 0,
-                    data: res.data ? res.data.list : [], pageNum: res.data ? res.data.pageNum : 1};
+                    data: res.data ? res.data.list : [], pageNum: res.data ? res.data.pageNum : null};
             },
             done: function (res, curr) {
+                if (res.code !== 0) {
+                    return;
+                }
                 if (res.pageNum && res.pageNum !== curr) {
                     reloadRelation(res.pageNum);
                     return;
                 }
                 if (lastRelPage !== null && lastRelPage !== curr) {
-                    table.checkStatus('relationTable').data = [];
-                    refreshRelSelected();
                     layer.msg('已切换到第 ' + curr + ' 页，已清空勾选');
                 }
                 lastRelPage = curr;
+                refreshRelSelected();
             },
             cols: [[
                 {type: 'checkbox', width: 50},
@@ -469,14 +485,12 @@
         }
 
         function reloadEntity(pageNum) {
-            table.reload('entityTable', {where: {
-                keyword: $('#entityKw').val(), entityType: $('#entityTypeSel').val(), pageNum: pageNum || 1
-            }, page: {curr: pageNum || 1}});
+            table.reload('entityTable', {where: entityWhere(), page: {curr: pageNum || 1}});
         }
 
         function reloadRelation(pageNum) {
             table.reload('relationTable', {where: {
-                auditStatus: $('#relStatusSel').val(), relationType: $('#relTypeSel').val(), pageNum: pageNum || 1
+                auditStatus: $('#relStatusSel').val(), relationType: $('#relTypeSel').val()
             }, page: {curr: pageNum || 1}});
         }
 
