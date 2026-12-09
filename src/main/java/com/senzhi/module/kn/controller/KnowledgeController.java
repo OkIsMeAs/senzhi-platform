@@ -82,7 +82,13 @@ public class KnowledgeController {
         return Result.ok(knowledgeService.batchRemoveEntity(ids, currentId(session)));
     }
 
-    @GetMapping({"/knowledge/relation/page", "/relation/graph"})
+    @GetMapping("/relation/graph")
+    @ResponseBody
+    public Result<PageResult<KnKnowledgeRelation>> graph(@ModelAttribute RelationQuery query) {
+        return Result.ok(knowledgeService.relationPagePublished(query));
+    }
+
+    @GetMapping("/knowledge/relation/page")
     @ResponseBody
     public Result<PageResult<KnKnowledgeRelation>> relationPage(@ModelAttribute RelationQuery query,
                                                                 HttpSession session) {

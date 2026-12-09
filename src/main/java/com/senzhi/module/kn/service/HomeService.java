@@ -1,5 +1,6 @@
 package com.senzhi.module.kn.service;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -11,7 +12,11 @@ public interface HomeService {
     /**
      * 聚合首页数据，只读调用本模块与公告模块的服务。
      *
-     * @return 键为 recommend、latest、notices 的聚合结果
+     * @return 公告、物种和已部署模块的公开内容
      */
     Map<String, Object> homeData();
+
+    Map<String, Object> speciesExtras(Long speciesId);
+
+    List<Map<String, Object>> publicObservations(Long observationId, Long speciesId);
 }

@@ -1,6 +1,8 @@
 package com.senzhi.module.kn.service.impl;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +30,9 @@ public class HomeServiceImpl implements HomeService {
     @Autowired
     private NoticeService noticeService;
 
+    @Autowired
+    private KnPartnerReads partnerReads;
+
     @Override
     public Map<String, Object> homeData() {
         NoticeQuery query = new NoticeQuery();
@@ -38,6 +43,32 @@ public class HomeServiceImpl implements HomeService {
         data.put("recommend", speciesService.listRecommend(KnConstants.HOME_RECOMMEND_LIMIT));
         data.put("latest", speciesService.listLatest(KnConstants.HOME_LATEST_LIMIT));
         data.put("notices", noticeService.page(query).getList());
+        data.put("featured", partnerReads.listPosts(true, 6));
+        data.put("posts", partnerReads.listPosts(false, 5));
+        data.put("qa", partnerReads.listQuestions(5));
         return data;
+    }
+    @Override
+    public Map<String, Object> speciesExtras(Long speciesId) {
+        speciesService.detailPublished(speciesId);
+        Map<String, Object> result = new HashMap<String, Object>(2);
+        result.put("sampleCounts", partnerReads.countSamples(speciesId));
+        result.put("observations", partnerReads.listPublicObservations(speciesId, 5));
+        return result;
+    }
+
+    @Override
+    public List<Map<String, Object>> publicObservations(Long observationId, Long speciesId) {
+        if (!partnerReads.hasObservations()) {
+            return null;
+        }
+        if (observationId != null) {
+            Map<String, Object> row = partnerReads.findPublicObservations(Collections.singleton(observationId))
+                    .get(observationId);
+            return row != null
+                    ? Collections.singletonList(row) : Collections.emptyList();
+        }
+        speciesService.detailPublished(speciesId);
+        return partnerReads.listPublicObservations(speciesId, 100);
     }
 }

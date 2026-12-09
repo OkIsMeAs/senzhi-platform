@@ -78,7 +78,9 @@ public interface KnowledgeMapper {
      * @param q 查询条件
      * @return 条数
      */
-    long countRelation(@Param("q") RelationQuery q);
+    long countRelation(@Param("q") RelationQuery q, @Param("visibleObservationRelations") List<Long> visibleObservationRelations);
+
+    List<KnKnowledgeRelation> listObservationRelations(@Param("q") RelationQuery q);
 
     /**
      * 分页查询知识关系，并带出主体名与客体名。
@@ -89,7 +91,8 @@ public interface KnowledgeMapper {
      * @return 当前页数据
      */
     List<KnKnowledgeRelation> pageRelation(@Param("q") RelationQuery q, @Param("offset") int offset,
-                                           @Param("size") int size);
+                                           @Param("size") int size,
+                                           @Param("visibleObservationRelations") List<Long> visibleObservationRelations);
 
     /**
      * 按主键查询知识关系。

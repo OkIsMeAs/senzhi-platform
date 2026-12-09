@@ -57,7 +57,7 @@
         }
 
         // 识别、问答、专家求证入口带上物种主键，便于对应模块定位上下文
-        $('#linkGraph').attr('href', sz.ctx + '/mobile/kn/graph.html?speciesId=' + id);
+        $('#linkGraph').attr('href', sz.ctx + '/home/knowledge/graph?speciesId=' + id);
         $('#linkIdentify').attr('href', sz.ctx + '/idt/task?speciesId=' + id);
         $('#linkQa').attr('href', sz.ctx + '/qa/session?speciesId=' + id);
         $('#linkExpert').attr('href', sz.ctx + '/ex/question?speciesId=' + id);
@@ -91,26 +91,26 @@
                         + '<div class="sz-kn-section"><h4>样本与观察</h4><div class="sz-cards">'
                         + '<div class="sz-card" id="imageSamples">图像样本 · 暂不可用</div>'
                         + '<div class="sz-card" id="audioSamples">音频样本 · 暂不可用</div>'
-                        + '</div><div id="publicObservations" class="sz-tip">公开观察暂不可用</div></div>';
+                        + '</div><div id="sampleList" aria-live="polite"></div>'
+                        + '<div id="publicObservations" class="sz-tip">公开观察暂不可用</div></div>';
                     $('#detailBox').html(html);
                     kn.tree({el: '#taxonTree', selectedId: s.taxonId, readBase: readBase});
                     sz.ajax({url: sz.ctx + '/home/role', type: 'get', success: function (role) {
                         $('#btnSuggest').toggle(role.canManage && s.auditStatus === 'PUBLISHED');
-                        kn.loadSpeciesExtras(role, id, function (counts) {
-                            $('#imageSamples').html(sampleLink(id, 'IMAGE', '图像样本', counts.IMAGE));
-                            $('#audioSamples').html(sampleLink(id, 'AUDIO', '音频样本', counts.AUDIO));
-                        }, function (rows) {
-                            $('#publicObservations').empty().append($('<h4>').text('公开观察'));
-                            if (!rows.length) {
-                                $('#publicObservations').append($('<p>').text('暂无已审核的公开观察'));
-                            }
-                            rows.forEach(function (record) {
-                                $('<a>', {href: sz.ctx + '/obs/observation/detailView?id=' + record.id})
-                                    .text(record.observationNo || '观察记录 ' + record.id)
-                                    .appendTo($('<p>').appendTo('#publicObservations'));
-                            });
-                        });
                     }});
+                    if (s.auditStatus === 'PUBLISHED') {
+                        sz.ajax({url: sz.ctx + '/home/species/extras', type: 'get', data: {id: id},
+                            success: function (extras) {
+                                if (extras.sampleCounts) {
+                                    $('#imageSamples').html(sampleLink('IMAGE', '图像样本', extras.sampleCounts.IMAGE));
+                                    $('#audioSamples').html(sampleLink('AUDIO', '音频样本', extras.sampleCounts.AUDIO));
+                                }
+                                if (extras.observations) {
+                                    renderObservations(extras.observations);
+                                }
+                            }
+                        });
+                    }
 
                     sz.ajax({
                         url: readBase + '/taxon/ancestors', type: 'get', data: {id: s.taxonId},
@@ -127,10 +127,57 @@
             });
         }
 
-        function sampleLink(id, type, label, count) {
-            return '<a href="' + sz.ctx + '/sm/sample?speciesId=' + id + '&mediaType=' + type + '">'
-                + label + '（' + count + '）</a>';
+        function renderObservations(rows) {
+            var box = $('#publicObservations').empty().append($('<h4>').text('公开观察'));
+            if (!rows.length) {
+                box.append($('<p>').text('暂无已审核的公开观察'));
+                return;
+            }
+            rows.forEach(function (record) {
+                $('<a>', {href: sz.ctx + '/home/observations/view?id=' + record.id})
+                    .text(record.obsNo || '观察记录 ' + record.id)
+                    .appendTo($('<p>').appendTo(box));
+            });
+            $('<a>', {href: sz.ctx + '/home/observations/view?speciesId=' + id})
+                .text('查看公开观察列表').appendTo(box);
         }
+
+        function sampleLink(type, label, count) {
+            var text = label + '（' + count + '）';
+            if (!loggedIn || !count) {
+                return text;
+            }
+            return '<button type="button" class="layui-btn layui-btn-primary kn-view-samples" data-type="'
+                + type + '">' + text + '</button>';
+        }
+
+        $('#detailBox').on('click', '.kn-view-samples', function () {
+            var type = $(this).attr('data-type');
+            var title = type === 'IMAGE' ? '图像样本' : '音频样本';
+            sz.ajax({
+                url: sz.ctx + '/sm/sample/page', type: 'get',
+                data: {speciesId: id, mediaType: type, pageSize: 100},
+                success: function (page) {
+                    var list = $('<ul>').css('padding', '8px 0');
+                    page.list.forEach(function (sample) {
+                        if (sample.auditStatus === 'APPROVED') {
+                            $('<a>', {
+                                href: sz.ctx + '/sm/sample/preview?id=' + encodeURIComponent(sample.id),
+                                target: '_blank', rel: 'noopener'
+                            }).text(sample.sampleNo || '查看样本').appendTo($('<li>').appendTo(list));
+                        }
+                    });
+                    if (!list.children().length) {
+                        list.append($('<li>').text('当前账号暂无可查看的已审核样本'));
+                    }
+                    if (page.pages > 1) {
+                        $('<a>', {href: sz.ctx + '/sm/sample'}).text('前往样本中心')
+                            .appendTo($('<li>').appendTo(list));
+                    }
+                    $('#sampleList').empty().append($('<h4>').text(title), list);
+                }
+            });
+        });
 
         table.render({
             elem: '#relationTable', url: readBase + '/knowledge/relation/page', page: true, limit: 10,

@@ -105,15 +105,10 @@
                 renderSpecies('#recommend', d.recommend);
                 renderSpecies('#latest', d.latest);
                 renderNotices(d.notices);
+                renderTextList('#featured', d.featured, 'title', '暂无精选内容');
+                renderTextList('#posts', d.posts, 'title', '暂无社区动态');
+                renderTextList('#qa', d.qa, 'title', '暂无公开问答');
             }
-        });
-
-        renderTextList('#featured', [], 'title', '暂无精选内容');
-        renderTextList('#posts', [], 'title', '暂无社区动态');
-        renderTextList('#qa', [], 'title', '暂无公开问答');
-        kn.loadHomeContent(function (key, rows) {
-            var emptyText = {featured: '暂无精选内容', posts: '暂无社区动态', qa: '暂无公开问答'};
-            renderTextList('#' + key, rows, 'title', emptyText[key]);
         });
 
         function renderSpecies(selector, list) {

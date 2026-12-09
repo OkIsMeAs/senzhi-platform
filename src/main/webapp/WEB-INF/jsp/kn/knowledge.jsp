@@ -4,19 +4,35 @@
 <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/module/kn.css">
 <script src="${pageContext.request.contextPath}/static/js/module/kn.js"></script>
 <script src="${pageContext.request.contextPath}/static/lib/echarts/echarts.min.js"></script>
-<jsp:include page="../common/sidebar.jsp"><jsp:param name="crumb" value="物种图鉴 / 知识库"/></jsp:include>
+<c:choose>
+    <c:when test="${empty sessionScope.LOGIN_USER}">
+        <div style="padding:16px">
+            <div class="sz-topbar">
+                <a href="${pageContext.request.contextPath}/home/species">物种图鉴</a>
+                <a href="${pageContext.request.contextPath}/sys/auth/login">登录</a>
+            </div>
+    </c:when>
+    <c:otherwise>
+        <jsp:include page="../common/sidebar.jsp"><jsp:param name="crumb" value="物种图鉴 / 知识库"/></jsp:include>
+    </c:otherwise>
+</c:choose>
 <c:set var="knRoles" value="${sessionScope.LOGIN_USER.roleCodes}"/>
 <c:set var="knCanManage"
-       value="${knRoles.contains('ROLE_ADMIN') || knRoles.contains('ROLE_SUPER_ADMIN') || knRoles.contains('ROLE_EXPERT')}"/>
+       value="${not empty knRoles and (knRoles.contains('ROLE_ADMIN') || knRoles.contains('ROLE_SUPER_ADMIN') || knRoles.contains('ROLE_EXPERT'))}"/>
 
 <div class="sz-panel">
     <div class="layui-tab layui-tab-brief" lay-filter="kbTab">
         <ul class="layui-tab-title">
-            <li class="layui-this">知识实体</li>
-            <li>知识关系</li>
-            <li>关系图谱</li>
+            <c:if test="${not knPublicGraph}">
+                <li class="layui-this">知识实体</li>
+                <li>知识关系</li>
+            </c:if>
+            <li class="${knPublicGraph ? 'layui-this' : ''}">关系图谱
+                <c:if test="${not empty graphSpecies}"> / <c:out value="${graphSpecies.cnName}"/></c:if>
+            </li>
         </ul>
         <div class="layui-tab-content">
+            <c:if test="${not knPublicGraph}">
             <div class="layui-tab-item layui-show">
                 <div class="sz-toolbar">
                     <input type="text" id="entityKw" placeholder="实体名称" class="layui-input sz-input">
@@ -58,7 +74,8 @@
                 </div>
                 <table id="relationTable" lay-filter="relationTable"></table>
             </div>
-            <div class="layui-tab-item">
+            </c:if>
+            <div class="layui-tab-item ${knPublicGraph ? 'layui-show' : ''}">
                 <div class="sz-toolbar">
                     <select id="graphTypeSel" class="sz-input">
                         <option value="">全部关系</option>
@@ -83,8 +100,12 @@
         layui.element.init();
 
         var canManage = ${knCanManage};
+        var publicGraph = ${not empty knPublicGraph and knPublicGraph};
+        var speciesId = '${graphSpecies.id}';
+        var speciesDetail = sz.ctx + (publicGraph ? '/home/species/detailView?id=' : '/kn/species/detailView?id=');
         var graphChart = null;
-        var graphNodes = {};
+        var graphRequest = 0;
+        var graphFitTimer;
         var graphRelations = [];
         var lastEntityPage = null;
         var lastRelPage = null;
@@ -110,51 +131,41 @@
 
         /* ================= 关系图谱 ================= */
 
+        function disposeGraph() {
+            clearTimeout(graphFitTimer);
+            if (graphChart) {
+                graphChart.dispose();
+                graphChart = null;
+            }
+            graphRelations = [];
+            $('#graphBox').empty();
+        }
+
         function loadGraph() {
+            var request = ++graphRequest;
             $('#graphPanel').empty();
+            var params = {relationType: $('#graphTypeSel').val(), pageSize: 100};
+            if (speciesId) {
+                params.nodeType = 'SPECIES';
+                params.nodeId = speciesId;
+            }
             sz.ajax({
-                url: sz.ctx + '/kn/knowledge/relation/page', type: 'get',
-                data: {auditStatus: 'PUBLISHED', pageNum: 1, pageSize: 100},
+                url: sz.ctx + (publicGraph ? '/home/knowledge/relation/page' : '/kn/relation/graph'), type: 'get',
+                data: params,
                 error: function () {
+                    if (request !== graphRequest) { return; }
+                    disposeGraph();
                     $('#graphBox').html(kn.empty('图谱加载失败，请检查网络后重试',
-                        '<div style="margin-top:10px"><a href="javascript:void(0);" id="btnGraphRetry">重新加载</a></div>'));
+                        '<div style="margin-top:10px"><button type="button" id="btnGraphRetry">重新加载</button></div>'));
                     $('#btnGraphRetry').on('click', loadGraph);
                 },
                 success: function (page) {
-                    var list = (page && page.list) || [];
-                    var total = (page && page.total) || list.length;
-                    if (!list.length) {
-                        $('#graphBox').html(kn.empty('暂无已发布的知识关系'));
-                        return;
-                    }
-                    if (total > 200) {
-                        $('#graphTip').text('已发布关系共 ' + total + ' 条，图谱仅展示前 200 条，'
-                            + '完整数据请到「知识关系」页查看');
-                    }
-                    loadEntityIntro(function () {
-                        renderGraph(list);
-                    });
-                }
-            });
-        }
-
-        /** 生境等实体的简介来自实体表，图谱节点提示与侧栏都要用。 */
-        function loadEntityIntro(done) {
-            sz.ajax({
-                url: sz.ctx + '/kn/knowledge/entity/page', type: 'get',
-                data: {pageNum: 1, pageSize: 100},
-                success: function (page) {
-                    ((page && page.list) || []).forEach(function (e) {
-                        graphNodes['ENTITY:' + e.id] = {intro: e.intro || '', source: e.source || ''};
-                    });
-                    if (done) {
-                        done();
-                    }
-                },
-                error: function () {
-                    if (done) {
-                        done();
-                    }
+                    if (request !== graphRequest) { return; }
+                    var total = page.total;
+                    $('#graphTip').text(total > 100
+                        ? '已发布关系共 ' + total + ' 条，图谱展示前 100 条'
+                        : '点击节点查看关系和来源');
+                    renderGraph(page.list, request);
                 }
             });
         }
@@ -191,20 +202,17 @@
             });
         }
 
-        function renderGraph(list, retry) {
-            var type = $('#graphTypeSel').val();
-            var rows = list.filter(function (r) {
-                return !type || r.relationType === type;
-            });
+        function renderGraph(rows, request, retry) {
+            if (request !== graphRequest) { return; }
+            disposeGraph();
             if (!rows.length) {
                 $('#graphBox').html(kn.empty('该关系类型下暂无已发布关系'));
                 return;
             }
             if (!document.getElementById('graphBox').clientHeight) {
-                // 标签页刚切换时容器还没显示，此时初始化会得到 0 高度
                 if ((retry || 0) < 20) {
                     setTimeout(function () {
-                        renderGraph(list, (retry || 0) + 1);
+                        renderGraph(rows, request, (retry || 0) + 1);
                     }, 120);
                 }
                 return;
@@ -219,10 +227,12 @@
                             return;
                         }
                         seen[key] = true;
-                        var extra = graphNodes[key] || {};
+
                         nodes.push({
                             id: key, name: item[2] || (typeText[item[0]] + ' ' + item[1]),
-                            nodeType: item[0], rawId: item[1], intro: extra.intro || '', source: extra.source || '',
+                            nodeType: item[0], rawId: item[1],
+                            intro: item[0] === 'ENTITY' ? r.objectIntro : '',
+                            source: item[0] === 'ENTITY' ? r.objectSource : '',
                             symbolSize: item[0] === 'SPECIES' ? 34 : 26,
                             category: typeText[item[0]] || item[0],
                             itemStyle: {color: categoryColor[item[0]] || '#616161'}
@@ -235,10 +245,6 @@
                 });
             });
 
-            $('#graphBox').empty();
-            if (graphChart) {
-                graphChart.dispose();
-            }
             graphChart = echarts.init(document.getElementById('graphBox'));
             graphChart.setOption({
                 tooltip: {
@@ -284,7 +290,7 @@
                     showNodePanel(params.data);
                 }
             });
-            setTimeout(fitGraph, 1500);
+            graphFitTimer = setTimeout(fitGraph, 1500);
         }
 
         /** 点击节点：列出与该节点相关的全部关系，并给出详情与观察记录入口。 */
@@ -302,11 +308,11 @@
             }
             if (node.nodeType === 'SPECIES') {
                 html += '<div style="margin:8px 0"><a class="layui-btn layui-btn-xs layui-btn-normal" href="'
-                    + sz.ctx + '/kn/species/detailView?id=' + node.rawId + '">查看物种详情</a></div>';
+                    + speciesDetail + node.rawId + '">查看物种详情</a></div>';
             }
             if (node.nodeType === 'OBSERVATION') {
                 html += '<div style="margin:8px 0"><a class="layui-btn layui-btn-xs layui-btn-normal" href="'
-                    + sz.ctx + '/obs/observation/page?id=' + node.rawId + '">查看经审核的公开观察记录</a></div>';
+                    + sz.ctx + '/home/observations/view?id=' + node.rawId + '">查看经审核的公开观察记录</a></div>';
             }
             html += '<div class="sz-kn-section"><h4>关联关系（' + related.length + '）</h4>';
             if (!related.length) {
@@ -329,10 +335,10 @@
         function nodeLink(type, id, name) {
             var text = kn.esc(name || (typeText[type] + ' ' + id));
             if (type === 'SPECIES') {
-                return '<a href="' + sz.ctx + '/kn/species/detailView?id=' + id + '">' + text + '</a>';
+                return '<a href="' + speciesDetail + id + '">' + text + '</a>';
             }
             if (type === 'OBSERVATION') {
-                return '<a href="' + sz.ctx + '/obs/observation/page?id=' + id + '">' + text + '</a>';
+                return '<a href="' + sz.ctx + '/home/observations/view?id=' + id + '">' + text + '</a>';
             }
             return text;
         }
@@ -349,6 +355,11 @@
                 graphChart.resize();
             }
         });
+
+        if (publicGraph) {
+            loadGraph();
+            return;
+        }
 
         /* ================= 知识实体 ================= */
 

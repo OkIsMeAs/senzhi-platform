@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
+import com.senzhi.common.BusinessException;
+import com.senzhi.common.ErrorCode;
 import com.senzhi.common.LoginUser;
 import com.senzhi.common.Result;
 import com.senzhi.common.SessionKeys;
@@ -97,6 +99,33 @@ public class HomeController {
     @ResponseBody
     public Result<KnSpecies> speciesDetail(@RequestParam("id") Long id) {
         return Result.ok(speciesService.detailPublished(id));
+    }
+
+    @GetMapping("/species/extras")
+    @ResponseBody
+    public Result<Map<String, Object>> speciesExtras(@RequestParam("id") Long id) {
+        return Result.ok(homeService.speciesExtras(id));
+    }
+
+    @GetMapping("/knowledge/graph")
+    public String graphView(@RequestParam(value = "speciesId", required = false) Long speciesId, Model model) {
+        if (speciesId != null) {
+            model.addAttribute("graphSpecies", speciesService.detailPublished(speciesId));
+        }
+        model.addAttribute("knPublicGraph", Boolean.TRUE);
+        return "kn/knowledge";
+    }
+
+    @GetMapping("/observations/view")
+    public String observationView(@RequestParam(value = "id", required = false) Long id,
+                                  @RequestParam(value = "speciesId", required = false) Long speciesId, Model model) {
+        if (id == null && speciesId == null) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "缺少观察记录或物种编号");
+        }
+        List<Map<String, Object>> rows = homeService.publicObservations(id, speciesId);
+        model.addAttribute("observationAvailable", Boolean.valueOf(rows != null));
+        model.addAttribute("observations", rows);
+        return "kn/publicObservations";
     }
 
     @GetMapping("/taxon/children")

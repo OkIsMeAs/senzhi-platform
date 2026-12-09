@@ -185,7 +185,7 @@ var kn = (function () {
         });
 
         function search() {
-            var keyword = jq.trim($kw.val());
+            var keyword = String($kw.val() || '').trim();
             if (!keyword) {
                 $hits.empty();
                 return;

@@ -156,6 +156,16 @@
                     )))
                 </if>
             </if>
+            <if test="visibleObservationRelations != null">
+                AND (r.object_type != 'OBSERVATION'
+                    <if test="!visibleObservationRelations.isEmpty()">
+                        OR r.id IN
+                        <foreach collection="visibleObservationRelations" item="id" open="(" separator="," close=")">
+                            #{id}
+                        </foreach>
+                    </if>
+                )
+            </if>
             <if test="q.objectType != null and q.objectType != ''">
                 AND r.object_type = #{q.objectType}
             </if>
@@ -179,6 +189,15 @@
             <otherwise>ORDER BY r.id DESC</otherwise>
         </choose>
     </sql>
+
+    <select id="listObservationRelations" resultMap="relationMap">
+        <bind name="visibleObservationRelations" value="null"/>
+        SELECT r.id, r.subject_type, r.subject_id, r.object_type, r.object_id
+        FROM kn_knowledge_relation r
+        <include refid="relationEndpoints"/>
+        <include refid="relationWhere"/>
+          AND r.object_type = 'OBSERVATION'
+    </select>
 
     <select id="countRelation" resultType="long">
         SELECT COUNT(1) FROM kn_knowledge_relation r

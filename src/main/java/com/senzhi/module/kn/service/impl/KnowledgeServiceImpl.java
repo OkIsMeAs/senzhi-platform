@@ -1,7 +1,11 @@
 package com.senzhi.module.kn.service.impl;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.dao.DuplicateKeyException;
 
@@ -39,6 +43,9 @@ public class KnowledgeServiceImpl implements KnowledgeService {
 
     @Autowired
     private TaxonService taxonService;
+
+    @Autowired
+    private KnPartnerReads partnerReads;
 
     @Override
     public PageResult<KnKnowledgeEntity> entityPage(EntityQuery query) {
@@ -112,25 +119,45 @@ public class KnowledgeServiceImpl implements KnowledgeService {
     @Override
     public PageResult<KnKnowledgeRelation> relationPage(RelationQuery query) {
         RelationQuery q = query == null ? new RelationQuery() : query;
-        long total = knowledgeMapper.countRelation(q);
-        if (total == 0L) {
-            return PageResult.empty(q);
-        }
-        List<KnKnowledgeRelation> rows = knowledgeMapper.pageRelation(q, q.getOffset(), q.getPageSize());
-        if (rows.isEmpty() && q.getPageNum() > 1) {
-            // 删除最后一页全部记录后自动回到最后一个有效页
-            q.setPageNum((int) Math.ceil(total * 1.0D / q.getPageSize()));
-            rows = knowledgeMapper.pageRelation(q, q.getOffset(), q.getPageSize());
-        }
-        return PageResult.of(q, total, rows);
+        return relationPage(q, null);
     }
 
     @Override
     public PageResult<KnKnowledgeRelation> relationPagePublished(RelationQuery query) {
         RelationQuery q = query == null ? new RelationQuery() : query;
-        // 浏览端一律覆盖为已发布，避免越权查看待审与驳回关系
         q.setAuditStatus(KnConstants.AUDIT_PUBLISHED);
-        return relationPage(q);
+        List<Long> visibleIds = new ArrayList<Long>();
+        List<KnKnowledgeRelation> candidates = partnerReads.hasObservations()
+                ? knowledgeMapper.listObservationRelations(q) : Collections.emptyList();
+        Map<Long, Map<String, Object>> observations = partnerReads.findPublicObservations(
+                candidates.stream().map(KnKnowledgeRelation::getObjectId).collect(Collectors.toSet()));
+        for (KnKnowledgeRelation candidate : candidates) {
+            Map<String, Object> row = observations.get(candidate.getObjectId());
+            if (row != null && matchesObservationSpecies(candidate, row)) {
+                visibleIds.add(candidate.getId());
+            }
+        }
+        PageResult<KnKnowledgeRelation> result = relationPage(q, visibleIds);
+        for (KnKnowledgeRelation relation : result.getList()) {
+            if (KnConstants.OBJECT_TYPE_OBSERVATION.equals(relation.getObjectType())) {
+                Map<String, Object> observation = observations.get(relation.getObjectId());
+                relation.setObjectName((String) observation.get("obsNo"));
+            }
+        }
+        return result;
+    }
+
+    private PageResult<KnKnowledgeRelation> relationPage(RelationQuery query, List<Long> visibleIds) {
+        long total = knowledgeMapper.countRelation(query, visibleIds);
+        if (total == 0L) {
+            return PageResult.empty(query);
+        }
+        int lastPage = (int) Math.ceil((double) total / query.getPageSize());
+        if (query.getPageNum() > lastPage) {
+            query.setPageNum(lastPage);
+        }
+        List<KnKnowledgeRelation> rows = knowledgeMapper.pageRelation(query, query.getOffset(), query.getPageSize(), visibleIds);
+        return PageResult.of(query, total, rows);
     }
 
     @Override
@@ -152,7 +179,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         if (!StringUtils.hasText(relation.getObjectType())) {
             relation.setObjectType(KnConstants.OBJECT_TYPE_ENTITY);
         }
-        validateEndpoints(relation);
+        validateEndpoints(relation, false);
         relation.setAuditStatus(KnConstants.AUDIT_PENDING);
         relation.setCreateBy(operatorId);
         if (knowledgeMapper.restoreRelation(relation) == 0) {
@@ -177,7 +204,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
             if (!StringUtils.hasText(relation.getSource())) {
                 throw new BusinessException(ErrorCode.PARAM_ERROR, "发布前须注明关系来源");
             }
-            validateEndpoints(relation);
+            validateEndpoints(relation, true);
         }
         if (knowledgeMapper.updateRelationAudit(id, auditStatus, operatorId) == 0) {
             throw new BusinessException(ErrorCode.STATUS_NOT_ALLOWED, "关系已审核或删除，请刷新");
@@ -195,7 +222,8 @@ public class KnowledgeServiceImpl implements KnowledgeService {
     public BatchResult batchRemoveRelation(List<Long> ids, Long operatorId) {
         return BatchResult.process(ids, id -> removeRelation(id, operatorId));
     }
-    private void validateEndpoints(KnKnowledgeRelation relation) {
+
+    private void validateEndpoints(KnKnowledgeRelation relation, boolean publishing) {
         if (KnConstants.SUBJECT_TYPE_SPECIES.equals(relation.getSubjectType())) {
             if (speciesMapper.detail(relation.getSubjectId()) == null) {
                 throw new BusinessException(KnErrorCode.SPECIES_NOT_FOUND, "主体物种不存在");
@@ -209,10 +237,33 @@ public class KnowledgeServiceImpl implements KnowledgeService {
             lockEntity(relation.getObjectId());
         } else if (KnConstants.OBJECT_TYPE_TAXON.equals(relation.getObjectType())) {
             taxonService.detail(relation.getObjectId());
-        } else if (!KnConstants.OBJECT_TYPE_OBSERVATION.equals(relation.getObjectType())
-                || relation.getObjectId().longValue() <= 0) {
+        } else if (KnConstants.OBJECT_TYPE_OBSERVATION.equals(relation.getObjectType())
+                && relation.getObjectId().longValue() > 0) {
+            validateObservation(relation, publishing);
+        } else {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "关系客体不合法");
         }
+    }
+
+    private void validateObservation(KnKnowledgeRelation relation, boolean publishing) {
+        if (!partnerReads.hasObservations()) {
+            throw new BusinessException(ErrorCode.STATUS_NOT_ALLOWED, "观察模块暂未部署，无法核验记录");
+        }
+        Map<String, Object> observation = partnerReads.findObservation(relation.getObjectId());
+        if (observation == null) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "所引用的观察记录不存在");
+        }
+        if (publishing && !partnerReads.isPublicObservation(observation)) {
+            throw new BusinessException(ErrorCode.STATUS_NOT_ALLOWED, "仅可发布与已审核公开观察记录的关系");
+        }
+        if (!matchesObservationSpecies(relation, observation)) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "观察记录的物种与关系主体不一致");
+        }
+    }
+
+    private boolean matchesObservationSpecies(KnKnowledgeRelation relation, Map<String, Object> observation) {
+        return !KnConstants.SUBJECT_TYPE_SPECIES.equals(relation.getSubjectType())
+                || relation.getSubjectId().equals(observation.get("speciesId"));
     }
 
     private void lockEntity(Long id) {

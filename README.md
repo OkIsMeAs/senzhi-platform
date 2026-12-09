@@ -95,7 +95,7 @@ senzhi/
 | 页面 | `home/index.jsp`、`kn/{species,speciesDetail,taxon,knowledge,suggest}.jsp` |
 | 接口 | 见 `docs/接口清单/M2-物种与首页.md`；物种编号按 `SP-0001` 递增生成，列表用 LEFT JOIN 取分类名 |
 
-**M2 部署**：完成通用建库与初始化后，在 `senzhi` 库依次执行 `db/module/M2__kn_patch_relation_source.sql`、`db/module/M2__kn_demo.sql`。前者为可重跑的增量迁移，后者仅用于课设演示。已有数据库升级时不要执行含 `DROP TABLE` 的 `M2__kn.sql`。
+**M2 部署**：完成通用建库与初始化后，在 `senzhi` 库依次执行 `db/module/M2__kn_patch_relation_source.sql`、`db/module/M2__kn_demo.sql`。前者为可重跑的增量迁移，后者仅用于课设演示。已有数据库升级时不要执行含 `DROP TABLE` 的 `M2__kn.sql`。如果旧版演示库仍将银杏纲挂在「裸子植物门」，在该演示库执行 `db/module/M2__kn_patch_demo_ginkgo_path.sql`。补丁可重复执行，保留分类和物种的原有 ID。
 
 游客从首页进入已发布图鉴，也可直接访问 `/home/species`；维护端仍使用 `/kn/species`。物种编号按数字后缀递增，分配锁在事务结束后释放。
 
@@ -119,7 +119,7 @@ senzhi/
 | 功能 | 发帖（存草稿）→ 提交审核 → 管理员审核（通过 / 退回 / 下架）→ 通知作者；评论增删与隐藏、点赞切换（`cm_like` 唯一约束 + `like_count` 同事务维护）、举报提交与处理、首页科普精选 |
 | 页面 | `cm/{post,postDetail,review,report}.jsp` |
 | 审核留痕 | 每次审核写一条 `cm_review`（`target_type=POST`，`review_time` 取服务器时间），记录不可改；通过时另写 `publish_time` |
-| 与 M2 对接 | 首页精选由前端调 `GET /cm/post/featuredList?limit=6`，M2 不读 `cm_post` |
+| 与 M2 对接 | 网页版首页通过 `PostService` 读取已发布的科普精选和社区动态 |
 
 ### 三个模块的冒烟结论（2026-12-09）
 
