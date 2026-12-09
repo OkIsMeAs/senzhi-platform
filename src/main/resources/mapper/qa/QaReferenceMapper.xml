@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 回答引用：模块 qa，作者 M5，日期 2026-12-09 -->
+<mapper namespace="com.senzhi.module.qa.mapper.QaReferenceMapper">
+
+    <resultMap id="ReferenceMap" type="com.senzhi.module.qa.pojo.QaReference">
+        <id column="id" property="id"/>
+        <result column="message_id" property="messageId"/>
+        <result column="ref_type" property="refType"/>
+        <result column="ref_id" property="refId"/>
+        <result column="ref_name" property="refName"/>
+        <result column="snippet" property="snippet"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <select id="listByMessage" resultMap="ReferenceMap">
+        SELECT r.id, r.message_id, r.ref_type, r.ref_id, r.ref_name, r.snippet, r.create_by, r.create_time
+        FROM qa_reference r
+        WHERE r.message_id = #{messageId}
+        ORDER BY r.id ASC
+    </select>
+
+    <insert id="insertReference" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO qa_reference (message_id, ref_type, ref_id, ref_name, snippet, create_by)
+        VALUES (#{messageId}, #{refType}, #{refId}, #{refName}, #{snippet}, #{createBy})
+    </insert>
+
+    <delete id="removeByMessage">
+        DELETE FROM qa_reference WHERE message_id = #{messageId}
+    </delete>
+</mapper>
