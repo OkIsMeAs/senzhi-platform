@@ -4,8 +4,8 @@
     const sz = window.sz = window.sz || {};
     const defaults = Object.freeze({
         center: [116.333, 40.005], zoom: 11, coordinateSystem: 'WGS84',
-        tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        tiles: 'https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · HOT'
     });
     const rounded = (value) => Number(Number(value).toFixed(6));
     const coordinate = (lon, lat) => {
@@ -32,9 +32,24 @@
         const map = L.map(element, {worldCopyJump: true});
         map.setView(latLng(settings.center || defaults.center), settings.zoom || defaults.zoom);
         if (settings.tiles !== false) {
-            L.tileLayer(settings.tiles || defaults.tiles, {
-                maxZoom: 19, attribution: settings.attribution || defaults.attribution
+            const tileLayer = L.tileLayer(settings.tiles || defaults.tiles, {
+                maxZoom: 19, subdomains: 'abc', attribution: settings.attribution || defaults.attribution
             }).addTo(map);
+            let tileErrors = 0;
+            let fallback = false;
+            tileLayer.on('tileerror', () => {
+                tileErrors++;
+                if (!fallback && tileErrors >= 3) {
+                    fallback = true;
+                    map.removeLayer(tileLayer);
+                    L.tileLayer('https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', {
+                        subdomains: '1234', maxZoom: 19, attribution: '© 高德地图'
+                    }).addTo(map);
+                    if (settings.onTileFallback) {
+                        settings.onTileFallback();
+                    }
+                }
+            });
         }
         const overlays = L.featureGroup().addTo(map);
         const drawing = L.layerGroup().addTo(map);

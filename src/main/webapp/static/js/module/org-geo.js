@@ -429,7 +429,9 @@
                     } else {
                         const mapElement = node('div', null, {class: 'sz-geo-map', 'aria-label': '作业区名录地图'});
                         result.prepend(mapElement);
-                        mapView = sz.geoMap.create(mapElement);
+                        mapView = sz.geoMap.create(mapElement, {
+                            onTileFallback: () => notify('底图加载失败，已切换高德底图（仅作参考）', 'warn')
+                        });
                         page.list.forEach((row) => {
                             mapView.showBoundary(JSON.parse(row.geometryJson), {color: '#2E7D32'}, row.workareaName)
                                 .on('click', () => { window.location.href = link(resource, 'detail', {id: row.id}); });
@@ -635,7 +637,9 @@
             }
             main.append(toolbar, area, hint);
             if (window.L) {
-                map = sz.geoMap.create(area);
+                map = sz.geoMap.create(area, {
+                    onTileFallback: () => notify('底图加载失败，已切换高德底图（仅作参考）', 'warn')
+                });
             } else {
                 area.className = 'sz-org-summary';
                 hint.textContent = 'Leaflet 地图组件尚未接入，已显示边界坐标。';
@@ -870,6 +874,7 @@
             }
             editor.append(heading, help, toolbar, area, coordinates, source);
             const map = sz.geoMap.create(area, {
+                onTileFallback: () => notify('底图加载失败，已切换高德底图（仅作参考）', 'warn'),
                 onPoint: (point) => {
                     setPointFields(point);
                     source.value = 'MAP';
