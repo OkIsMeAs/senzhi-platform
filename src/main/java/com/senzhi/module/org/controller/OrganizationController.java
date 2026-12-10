@@ -102,6 +102,19 @@ public class OrganizationController {
     }
 
     /**
+     * 读取表单可选择的单位。
+     * @param session 当前会话
+     * @return 可写范围内的启用单位
+     * @throws BusinessException 业务条件校验失败
+     */
+    @GetMapping(value = "/list", params = "options=1")
+    @RequireRole({"ROLE_SUPER_ADMIN", "ROLE_ADMIN", "ROLE_ORG_MANAGER", "ROLE_WORKER", "ROLE_EXPERT", "ROLE_USER"})
+    @ResponseBody
+    public Result<List<Organization>> options(HttpSession session) {
+        return Result.ok(service.listOrganizationOptions(M8Actor.from(session)));
+    }
+
+    /**
      * 读取一条已授权的单位。
      * @param id 记录主键
      * @param session 当前会话

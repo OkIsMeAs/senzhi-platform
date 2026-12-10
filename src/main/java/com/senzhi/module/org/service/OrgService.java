@@ -25,6 +25,14 @@ public interface OrgService {
     PageResult<Organization> pageOrganization(M8Query query, M8Actor actor);
 
     /**
+     * 读取表单可选择的单位。
+     * @param actor 会话身份
+     * @return 可写范围内的启用单位
+     * @throws BusinessException 业务条件校验失败
+     */
+    List<Organization> listOrganizationOptions(M8Actor actor);
+
+    /**
      * 读取详情。
      * @param id 业务主键
      * @param actor 会话身份

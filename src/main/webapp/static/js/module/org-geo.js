@@ -10,7 +10,7 @@
             types: ['orgType', '单位类型', {RESERVE: '保护区', PARK: '公园', UNIVERSITY: '院校', OTHER: '其他'}],
             status: enable, fields: [
                 ['orgNo', '单位编号', 'text', true, 32], ['orgName', '单位名称', 'text', true, 100],
-                ['parentId', '上级单位 ID（顶级留空）', 'id'], ['contactName', '联系人', 'text', false, 50],
+                ['parentId', '上级单位', 'org'], ['contactName', '联系人', 'text', false, 50],
                 ['contactPhone', '联系电话', 'text', false, 20], ['address', '地址', 'text', false, 200],
                 ['sortNo', '排序号', 'integer']
             ]
@@ -19,14 +19,14 @@
             scope: 'org', name: '单位成员', names: ['userId', 'orgId'],
             types: ['memberRole', '成员职责', {MANAGER: '单位管理者', STAFF: '作业人员', EXPERT: '专家', USER: '普通用户'}],
             status: {ACTIVE: '在册', REMOVED: '已移除'}, fields: [
-                ['orgId', '单位 ID', 'id', true], ['userId', '已有账号', 'account', true]
+                ['orgId', '所属单位', 'org', true], ['userId', '已有账号', 'account', true]
             ]
         },
         project: {
             scope: 'org', name: '项目', names: ['projectName', 'projectNo'],
             status: {DRAFT: '草稿', ACTIVE: '进行中', CLOSED: '已结束'}, fields: [
                 ['projectNo', '项目编号', 'text', true, 32], ['projectName', '项目名称', 'text', true, 100],
-                ['orgId', '单位 ID', 'id', true], ['leaderId', '本单位负责人账号 ID', 'id'],
+                ['orgId', '所属单位', 'org', true], ['leaderId', '本单位负责人账号 ID', 'id'],
                 ['startDate', '开始日期', 'date'], ['endDate', '结束日期', 'date'],
                 ['intro', '项目简介', 'textarea', false, 500]
             ]
@@ -36,7 +36,7 @@
             types: ['workareaType', '边界形状', workareaType],
             status: {DRAFT: '草稿', ACTIVE: '启用', DISABLED: '停用'}, fields: [
                 ['workareaNo', '作业区编号', 'text', true, 32], ['workareaName', '作业区名称', 'text', true, 100],
-                ['orgId', '单位 ID', 'id', true], ['projectId', '项目 ID', 'id'],
+                ['orgId', '所属单位', 'org', true], ['projectId', '项目 ID', 'id'],
                 ['centerLongitude', '中心经度 longitude', 'coord', true, 180],
                 ['centerLatitude', '中心纬度 latitude', 'coord', true, 90],
                 ['changeReason', '边界变更说明', 'text', false, 255]
@@ -83,6 +83,31 @@
         }
         Object.entries(values).forEach(([value, label]) => select.append(node('option', label, {value: value})));
         return select;
+    }
+
+    let orgOptionsCache;
+
+    function orgSelect(key, required, value, options) {
+        const select = node('select', null, {name: key});
+        select.append(node('option', key === 'parentId' ? '无（顶级单位）' : '请选择单位',
+            {value: key === 'parentId' ? '0' : ''}));
+        options.forEach((item) => select.append(node('option', item.orgName + '（' + item.orgNo + '）',
+            {value: item.id})));
+        const current = value === undefined || value === null ? '' : String(value);
+        if (current !== '' && !Array.from(select.options).some((option) => option.value === current)) {
+            select.append(node('option', '单位 #' + current, {value: current}));
+        }
+        select.value = current === '' ? (key === 'parentId' ? '0' : '') : current;
+        select.required = Boolean(required);
+        return select;
+    }
+
+    function orgLabel(value, options) {
+        if (value === null || value === undefined || value === '' || Number(value) === 0) {
+            return '无（顶级单位）';
+        }
+        const org = options.find((item) => String(item.id) === String(value));
+        return org ? org.orgName + '（' + org.orgNo + '）' : '单位 #' + value;
     }
 
     function field(label, input) {
@@ -202,6 +227,16 @@
 
         function pathFor(item) {
             return context + '/' + definitions[item].scope + '/' + item;
+        }
+
+        function orgOptions() {
+            if (!orgOptionsCache) {
+                orgOptionsCache = request('organization', 'list', {options: '1'}).catch((error) => {
+                    orgOptionsCache = null;
+                    throw error;
+                });
+            }
+            return orgOptionsCache;
         }
 
         function link(item, mode, options) {
@@ -568,6 +603,7 @@
                 await request(resource, 'detail', {id: id});
             message.remove();
             const item = row.workarea || row;
+            const organizations = config.fields.some(([, , type]) => type === 'org') ? await orgOptions() : [];
             const summary = node('dl', null, {class: 'sz-org-summary'});
             const fields = config.fields.slice();
             if (config.types) {
@@ -579,7 +615,8 @@
             }
             fields.forEach(([key, label, type]) => {
                 if (item[key] !== null && item[key] !== undefined) {
-                    const value = type === 'coord' ? Number(item[key]).toFixed(6) :
+                    const value = type === 'org' ? orgLabel(item[key], organizations) :
+                        type === 'coord' ? Number(item[key]).toFixed(6) :
                         (typeof type === 'object' ? type[item[key]] || item[key] : item[key]);
                     summary.append(node('dt', label), node('dd', value));
                 }
@@ -715,11 +752,27 @@
                 throw new Error('当前身份无权编辑此页面');
             }
             const original = id ? await request(resource, 'detail', {id: id}) : {};
+            const organizations = config.fields.some(([, , type]) => type === 'org') ? await orgOptions() : [];
             const editor = node('form', null, {class: 'sz-org-form'});
             const fields = {};
             main.append(editor);
             config.fields.forEach(([key, label, type, required, limit]) => {
                 if (type === 'account') {
+                    return;
+                }
+                if (type === 'org') {
+                    const value = original[key] === undefined || original[key] === null ? params.get(key) : original[key];
+                    const choices = key === 'parentId' && id
+                        ? organizations.filter((item) => String(item.id) !== String(id)) : organizations;
+                    const select = orgSelect(key, required, value, choices);
+                    fields[key] = select;
+                    if (id && ['orgId', 'workareaId'].includes(key)) {
+                        const hidden = node('input', null, {type: 'hidden', name: key, value: select.value});
+                        select.disabled = true;
+                        editor.append(field(label, select), hidden);
+                        return;
+                    }
+                    editor.append(field(label, select));
                     return;
                 }
                 const attributes = {name: key};
@@ -839,9 +892,9 @@
                     search.disabled = false;
                 }
             }, false);
-            fields.orgId.addEventListener('input', () => {
+            ['input', 'change'].forEach((event) => fields.orgId.addEventListener(event, () => {
                 accounts.replaceChildren(node('option', '请重新搜索已有账号', {value: ''}));
-            });
+            }));
             editor.append(field('账号搜索', keyword), search, field('选择已有账号', accounts));
         }
 

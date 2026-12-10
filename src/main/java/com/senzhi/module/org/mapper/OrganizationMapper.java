@@ -30,6 +30,13 @@ public interface OrganizationMapper {
     long orgCount(@Param("query") M8Query query, @Param("orgIds") List<Long> orgIds);
 
     /**
+     * 读取表单可选择的启用单位。
+     * @param orgIds 授权范围，null 表示不限
+     * @return 单位选项
+     */
+    List<Organization> orgOptions(@Param("orgIds") List<Long> orgIds);
+
+    /**
      * 单位持久化操作。
      * @param id 查询或写入参数
      * @return 查询值或影响行数

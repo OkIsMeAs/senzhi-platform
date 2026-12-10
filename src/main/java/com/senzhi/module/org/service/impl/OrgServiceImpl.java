@@ -58,6 +58,13 @@ public class OrgServiceImpl implements OrgService {
 
     /** {@inheritDoc} */
     @Override
+    public List<Organization> listOrganizationOptions(M8Actor actor) {
+        List<Long> allowed = actor.isGlobal() ? null : listScopedOrgIds(actor, true);
+        return organizationMapper.orgOptions(allowed);
+    }
+
+    /** {@inheritDoc} */
+    @Override
     public Organization findOrganization(Long id, M8Actor actor) {
         Organization row = present(organizationMapper.orgFind(id(id, "单位")), "单位");
         requireScope(row.getId(), actor, false);
