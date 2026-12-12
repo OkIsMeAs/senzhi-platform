@@ -9,7 +9,8 @@
 <c:set var="isExpertRole" value="${roles.contains('ROLE_EXPERT')}"/>
 <c:set var="isWorkerRole" value="${roles.contains('ROLE_WORKER')}"/>
 <%-- 野外作业分组只对三类人开放：野外队员、单位管理员、管理员。专家不属于野外执行角色，后端 /wk/** 也已拒绝其访问 --%>
-<c:set var="isWkManager" value="${roles.contains('ROLE_ORG_MANAGER') || isAdmin}"/>
+<c:set var="isOrgManager" value="${roles.contains('ROLE_ORG_MANAGER')}"/>
+<c:set var="isWkManager" value="${isOrgManager || isAdmin}"/>
 <c:set var="isWorker" value="${isWorkerRole || isWkManager}"/>
 <%-- 当前请求路径（去掉上下文前缀）：Spring 转发到 /WEB-INF/jsp 后 requestURI 已变，故优先取 forward 原始 URI --%>
 <c:set var="origUri" value="${empty requestScope['javax.servlet.forward.request_uri'] ? pageContext.request.requestURI : requestScope['javax.servlet.forward.request_uri']}"/>
@@ -76,7 +77,7 @@
             <li><a href="${ctx}/wk/sortie" class="${fn:startsWith(curPath, '/wk/sortie') ? 'active' : ''}"><i class="layui-icon layui-icon-location"></i> 样线记录</a></li>
         </c:if>
 
-        <c:if test="${isAdmin}">
+        <c:if test="${isAdmin || isOrgManager}">
             <li class="sz-menu-title">单位与空间</li>
             <li><a href="${ctx}/org/organization/list" class="${fn:startsWith(curPath, '/org/organization/list') ? 'active' : ''}"><i class="layui-icon layui-icon-home"></i> 单位管理</a></li>
             <li><a href="${ctx}/org/member/list" class="${fn:startsWith(curPath, '/org/member/list') ? 'active' : ''}"><i class="layui-icon layui-icon-friends"></i> 单位成员</a></li>
