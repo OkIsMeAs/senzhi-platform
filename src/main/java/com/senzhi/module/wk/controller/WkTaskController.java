@@ -65,8 +65,16 @@ public class WkTaskController {
     }
 
     @GetMapping("/detailView")
+    @RequireRole({"ROLE_WORKER", "ROLE_ORG_MANAGER", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"})
     public String detailView() {
         return "wk/task/detail";
+    }
+
+    /** 野外队员的“我的任务”页：只列分派给本人的任务，与管理端的任务管理页分开 */
+    @GetMapping("/mineView")
+    @RequireRole({"ROLE_WORKER", "ROLE_ORG_MANAGER", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"})
+    public String mineView() {
+        return "wk/task/mine";
     }
 
     @GetMapping("/page")
@@ -77,6 +85,7 @@ public class WkTaskController {
 
     @GetMapping("/detail")
     @ResponseBody
+    @RequireRole({"ROLE_WORKER", "ROLE_ORG_MANAGER", "ROLE_ADMIN", "ROLE_SUPER_ADMIN"})
     public Result<WkTaskVO> detail(@RequestParam("id") Long id) {
         return Result.ok(wkTaskService.detail(id));
     }

@@ -7,7 +7,10 @@
 <c:set var="isAdmin" value="${roles.contains('ROLE_ADMIN') || roles.contains('ROLE_SUPER_ADMIN')}"/>
 <c:set var="isExpert" value="${roles.contains('ROLE_EXPERT') || isAdmin}"/>
 <c:set var="isExpertRole" value="${roles.contains('ROLE_EXPERT')}"/>
-<c:set var="isWorker" value="${roles.contains('ROLE_WORKER') || isExpert}"/>
+<c:set var="isWorkerRole" value="${roles.contains('ROLE_WORKER')}"/>
+<%-- 野外作业分组只对三类人开放：野外队员、单位管理员、管理员。专家不属于野外执行角色，后端 /wk/** 也已拒绝其访问 --%>
+<c:set var="isWkManager" value="${roles.contains('ROLE_ORG_MANAGER') || isAdmin}"/>
+<c:set var="isWorker" value="${isWorkerRole || isWkManager}"/>
 <%-- 当前请求路径（去掉上下文前缀）：Spring 转发到 /WEB-INF/jsp 后 requestURI 已变，故优先取 forward 原始 URI --%>
 <c:set var="origUri" value="${empty requestScope['javax.servlet.forward.request_uri'] ? pageContext.request.requestURI : requestScope['javax.servlet.forward.request_uri']}"/>
 <c:set var="curPath" value="${fn:replace(origUri, ctx, '')}"/>
@@ -63,8 +66,13 @@
 
         <c:if test="${isWorker}">
             <li class="sz-menu-title">野外作业</li>
-            <li><a href="${ctx}/wk/task" class="${fn:startsWith(curPath, '/wk/task') ? 'active' : ''}"><i class="layui-icon layui-icon-list"></i> 我的任务</a></li>
-            <li><a href="${ctx}/wk/accept" class="${fn:startsWith(curPath, '/wk/accept') ? 'active' : ''}"><i class="layui-icon layui-icon-ok-circle"></i> 任务受理</a></li>
+            <c:if test="${isWorkerRole}">
+                <li><a href="${ctx}/wk/task/mineView" class="${fn:startsWith(curPath, '/wk/task/mineView') ? 'active' : ''}"><i class="layui-icon layui-icon-list"></i> 我的任务</a></li>
+            </c:if>
+            <c:if test="${isWkManager}">
+                <li><a href="${ctx}/wk/task" class="${fn:startsWith(curPath, '/wk/task') && !fn:startsWith(curPath, '/wk/task/mineView') ? 'active' : ''}"><i class="layui-icon layui-icon-list"></i> 任务管理</a></li>
+                <li><a href="${ctx}/wk/accept" class="${fn:startsWith(curPath, '/wk/accept') ? 'active' : ''}"><i class="layui-icon layui-icon-ok-circle"></i> 任务受理</a></li>
+            </c:if>
             <li><a href="${ctx}/wk/sortie" class="${fn:startsWith(curPath, '/wk/sortie') ? 'active' : ''}"><i class="layui-icon layui-icon-location"></i> 样线记录</a></li>
         </c:if>
 
