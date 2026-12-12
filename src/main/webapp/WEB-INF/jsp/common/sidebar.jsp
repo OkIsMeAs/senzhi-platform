@@ -108,35 +108,70 @@
             }});
     });
 
-    /* 侧边栏滚动位置记忆：整页刷新后回到原位置，避免每次点击都跳回顶部 */
+    /* 侧边栏滚动位置记忆：整页刷新后回到原位置，避免每次点击都跳回顶部
+       注意：新文档加载初期浏览器会把滚动容器归零（约 50~100ms），单次赋值无效，
+       因此按时间点重复还原；还原期间不写 sessionStorage，防止被归零值污染。 */
     (function () {
         var side = document.querySelector('.sz-side');
         if (!side) { return; }
         var KEY = 'sz.side.scroll';
+        var restoring = true;
+        var timers = [];
+        var saveTimer = null;
+
         function save() {
+            if (restoring) { return; }
             try { sessionStorage.setItem(KEY, String(side.scrollTop)); } catch (e) { }
         }
-        var timer = null;
-        var stored = null;
-        try { stored = sessionStorage.getItem(KEY); } catch (e) { }
-        side.addEventListener('scroll', function () {
-            if (timer) { clearTimeout(timer); }
-            timer = setTimeout(save, 120);
-        });
-        /* 点击菜单立即存，避免防抖未触发就跳走 */
-        side.addEventListener('click', function (ev) {
-            if (ev.target && ev.target.tagName === 'A') { save(); }
-        });
-        window.addEventListener('beforeunload', save);
-        if (stored !== null) {
-            side.scrollTop = parseInt(stored, 10) || 0;
-            window.requestAnimationFrame(function () { side.scrollTop = parseInt(stored, 10) || 0; });
+        function storedValue() {
+            try {
+                var v = sessionStorage.getItem(KEY);
+                return v === null ? null : (parseInt(v, 10) || 0);
+            } catch (e) { return null; }
+        }
+        function stopRestore() {
+            restoring = false;
+            for (var i = 0; i < timers.length; i++) { clearTimeout(timers[i]); }
+            timers = [];
+        }
+
+        var target = storedValue();
+        if (target !== null) {
+            function apply() {
+                if (Math.abs(side.scrollTop - target) > 1) { side.scrollTop = target; }
+            }
+            apply();
+            /* 覆盖浏览器归零时刻：逐点重试，直到 load 之后仍稳 */
+            [50, 120, 240, 400, 650, 1000].forEach(function (ms) {
+                timers.push(setTimeout(function () { apply(); if (ms >= 1000) { restoring = false; } }, ms));
+            });
+            /* 用户自己滚动/滚轮时立即停止还原，不与用户抢 */
+            ['wheel', 'touchstart', 'keydown'].forEach(function (t) {
+                side.addEventListener(t, stopRestore, {passive: true});
+            });
         } else {
+            restoring = false;
             /* 首次进入：把高亮项滚到可视区域中部 */
             var act = side.querySelector('a.active');
             if (act && act.offsetTop > side.clientHeight / 2) {
                 side.scrollTop = act.offsetTop - side.clientHeight / 2;
             }
         }
+
+        side.addEventListener('scroll', function () {
+            if (restoring) { return; }
+            if (saveTimer) { clearTimeout(saveTimer); }
+            saveTimer = setTimeout(save, 150);
+        });
+        /* 点击菜单立即存：点图标时 target 是 <i>，用 closest 兜住 */
+        side.addEventListener('click', function (ev) {
+            var t = ev.target;
+            var a = t && t.closest ? t.closest('a') : null;
+            if (a) { stopRestore(); save(); }
+        });
+        window.addEventListener('beforeunload', function () {
+            restoring = false;
+            save();
+        });
     })();
 </script>
