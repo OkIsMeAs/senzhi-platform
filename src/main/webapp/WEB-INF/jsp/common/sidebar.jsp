@@ -22,6 +22,12 @@
         <li><a href="${ctx}/kn/knowledge" class="${fn:startsWith(curPath, '/kn/knowledge') ? 'active' : ''}"><i class="layui-icon layui-icon-read"></i> 知识库</a></li>
         <li><a href="${ctx}/kn/suggest" class="${fn:startsWith(curPath, '/kn/suggest') ? 'active' : ''}"><i class="layui-icon layui-icon-edit"></i> 物种建议</a></li>
 
+        <%-- 智能识别：M3 识图工作台与 M4 知音（声音识别）。两者均无角色限制，ROLE_USER 的 perm_codes 已含 idt:use，故全员可见 --%>
+        <li class="sz-menu-title">智能识别</li>
+        <li><a href="${ctx}/idt/task" class="${fn:startsWith(curPath, '/idt/task') ? 'active' : ''}"><i class="layui-icon layui-icon-camera"></i> 识图</a></li>
+        <li><a href="${ctx}/sm/audio" class="${fn:startsWith(curPath, '/sm/audio') ? 'active' : ''}"><i class="layui-icon layui-icon-headset"></i> 知音</a></li>
+        <li><a href="${ctx}/sm/sample" class="${fn:startsWith(curPath, '/sm/sample') ? 'active' : ''}"><i class="layui-icon layui-icon-template-1"></i> 样本中心</a></li>
+
         <li class="sz-menu-title">智能问答</li>
         <li><a href="${ctx}/qa/session" class="${fn:startsWith(curPath, '/qa/session') ? 'active' : ''}"><i class="layui-icon layui-icon-dialogue"></i> 我的咨询</a></li>
         <c:if test="${isAdmin}">

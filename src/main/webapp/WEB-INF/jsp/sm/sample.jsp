@@ -4,6 +4,19 @@
 <link rel="stylesheet" href="<c:url value='/static/css/module/sm.css'/>">
 <c:set var="smSection" value="sample"/>
 <c:set var="mobileQuery" value="${param.mobile eq '1' ? '?mobile=1' : ''}"/>
+<%-- 接入 M1 公共布局：未登录给简单头部，已登录显示侧边栏与顶栏（内容仍用本模块 sm.css 样式） --%>
+<c:choose>
+    <c:when test="${empty sessionScope.LOGIN_USER}">
+        <div style="padding:16px">
+            <div class="sz-topbar">
+                <a href="${pageContext.request.contextPath}/home/index">平台首页</a>
+                <a href="${pageContext.request.contextPath}/sys/auth/login">登录</a>
+            </div>
+    </c:when>
+    <c:otherwise>
+        <jsp:include page="../common/sidebar.jsp"><jsp:param name="crumb" value="知音 / 样本中心"/></jsp:include>
+    </c:otherwise>
+</c:choose>
 <%@ include file="navigation.jspf" %>
 <main class="sm-main" id="sm-samples" data-admin="${administrator}" data-user-id="${viewerId}">
     <div class="sm-title">
@@ -82,6 +95,7 @@
         <ul id="sm-stat-values" class="sm-stat-values"></ul>
     </section>
 </main>
+<jsp:include page="../common/footer.jsp"/>
 <script src="<c:url value='/static/lib/echarts/echarts.min.js'/>"></script>
 <script src="<c:url value='/static/js/module/sm-sample.js'/>"></script>
 </body>
