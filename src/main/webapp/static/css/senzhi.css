@@ -158,3 +158,20 @@ body.sz-body {
 .sz-menu li a.active i {
     color: #c5e1a5;
 }
+
+/* 模块内页签：与卡片面板同风格的轻量 tab，各模块可直接复用，避免各自造样式 */
+.sz-tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid #e0e6e0; }
+.sz-tabs a {
+    padding: 8px 14px;
+    color: #555;
+    font-size: 14px;
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+}
+.sz-tabs a:hover { color: #2E7D32; }
+.sz-tabs a.on { color: #1B5E20; font-weight: 700; border-bottom-color: #2E7D32; }
+
+/* 侧栏滚动条收细，深色底上不显眼，避免看起来像一条灰边 */
+.sz-side::-webkit-scrollbar { width: 6px; }
+.sz-side::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .22); border-radius: 3px; }
+.sz-side::-webkit-scrollbar-track { background: transparent; }

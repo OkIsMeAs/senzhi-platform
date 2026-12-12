@@ -277,3 +277,15 @@ body:has(.sm-header) {
     .sm-upload-panel summary { padding-inline: 15px; }
     .sm-upload-panel form { padding-inline: 15px; }
 }
+
+/* ===== 统一到公共布局：内容满宽、字号与其它模块一致（M1 公共层要求） ===== */
+.sm-main { max-width: none; margin: 0; padding: 0 0 24px; }
+.sm-title { margin-bottom: 16px; }
+.sm-title h1 { font-size: 20px; font-weight: 700; color: #1B5E20; }
+.sm-title p { margin-top: 4px; font-size: 13px; color: #888; }
+.sm-panel {
+    border: 1px solid #e8ece8;
+    border-radius: 6px;
+    padding: 16px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+}
