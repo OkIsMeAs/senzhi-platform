@@ -5,10 +5,12 @@
  */
 var kn = (function () {
 
+    /** 统一使用 layui 内置的 jQuery，页面无需额外引入 jQuery。 */
     function jq(selector) {
         return layui.jquery(selector);
     }
 
+    /** 分类层级枚举值到中文名的映射，树节点层级标签与表格层级列都靠它显示。 */
     var rankText = {KINGDOM: '界', PHYLUM: '门', CLASS: '纲', ORDER: '目', FAMILY: '科', GENUS: '属', SPECIES: '种'};
 
     /** 转义后拼进 HTML，避免物种名、简介里的尖括号破坏结构。 */
@@ -76,7 +78,10 @@ var kn = (function () {
                 + '<span class="sz-kn-count" title="该分类及其下级物种数">' + (node.speciesCount || 0) + '</span>'
                 + '</div><ul class="sz-kn-ul"></ul></li>';
         }
-
+        /**
+         * 懒加载一层子节点：只请求当前节点的直接子节点，parentId=0 表示根层。
+         * 成功后把 HTML 写入 $ul 并标记 loaded，再次展开时不再发请求。
+         */
         function load(parentId, $ul, callback) {
             sz.ajax({
                 url: readBase + '/taxon/children', type: 'get', data: {parentId: parentId},
@@ -94,6 +99,7 @@ var kn = (function () {
             });
         }
 
+        /** 展开子节点容器：只切换显示状态，首次展开的数据由调用方决定是否 load。 */
         function open($li) {
             var $ul = $li.children('ul');
             $li.children('.sz-kn-node').find('.sz-kn-caret').addClass('open');
@@ -101,11 +107,13 @@ var kn = (function () {
             return $ul;
         }
 
+        /** 收起子节点：保留已加载的 DOM，再次展开不会重复请求。 */
         function close($li) {
             $li.children('.sz-kn-node').find('.sz-kn-caret').removeClass('open');
             $li.children('ul').hide();
         }
 
+        /** 选中节点：切换高亮；notify=true 时回调 onSelect，让页面按该节点过滤列表。 */
         function select($li, notify) {
             $box.find('.sz-kn-node').removeClass('active');
             $li.children('.sz-kn-node').addClass('active');
@@ -122,6 +130,7 @@ var kn = (function () {
             });
             var index = 0;
 
+            // 按 path 里的 id 逐层下钻：该层已加载就直接复用，未加载先 load 再继续
             function step($ul) {
                 if (index >= ids.length) {
                     if (done) {
@@ -184,6 +193,7 @@ var kn = (function () {
             select(jq(this).closest('li'), true);
         });
 
+        /** 名称模糊搜索：取前 10 条命中展示在树顶部，点击命中项再定位并展开祖先。 */
         function search() {
             var keyword = String($kw.val() || '').trim();
             if (!keyword) {
@@ -236,6 +246,7 @@ var kn = (function () {
         return {locate: locate, select: select, refresh: refresh};
     }
 
+    /** 首页内容按角色加载：role 由 /home/role 返回，无权限的板块直接不请求。 */
     function loadHomeContent(show) {
         sz.ajax({url: sz.ctx + '/home/role', type: 'get', success: function (role) {
             if (role.featured) {
@@ -253,6 +264,7 @@ var kn = (function () {
         }});
     }
 
+    /** 物种详情页按角色补充数据：样本统计与公开观察，未授权板块跳过请求。 */
     function loadSpeciesExtras(role, id, showSamples, showObservations) {
         if (role.samples) {
             sz.ajax({url: sz.ctx + '/sm/sample/statistics', type: 'get', data: {speciesId: id},

@@ -44,8 +44,11 @@
 <script>
     layui.use(['table', 'layer'], function () {
         var table = layui.table, layer = layui.layer, $ = layui.jquery;
+        // 入口前缀：登录态走 /kn（可看全状态），未登录公共访问走 /home（只出已发布）
         var readBase = sz.ctx + '${knPublic ? "/home" : "/kn"}';
+        // 物种主键来自地址栏，非正整数视为非法访问，直接给空态不再发请求
         var id = new URLSearchParams(location.search).get('id');
+        // 审核状态、关系类型的枚举值到中文映射，用于详情表与关联知识表回显
         var statusText = {DRAFT: '草稿', PENDING: '待审', PUBLISHED: '已发布', REJECTED: '已驳回'};
         var relationText = {FOOD: '食物', HABITAT: '生境', CLASSIFY: '分类', ECOLOGY: '生态'};
         var loggedIn = ${not empty sessionScope.LOGIN_USER};
@@ -64,6 +67,7 @@
 
         loadDetail();
 
+        /** 拉取物种详情并按字段渲染：基础信息表 + 形态/简介 + 样板块，再补路径与关联知识。 */
         function loadDetail() {
             sz.ajax({
                 url: readBase + '/species/detail', type: 'get', data: {id: id},
@@ -127,6 +131,7 @@
             });
         }
 
+        /** 渲染公开观察列表：每条记录跳观察详情，末尾再给一个按物种过滤的列表入口。 */
         function renderObservations(rows) {
             var box = $('#publicObservations').empty().append($('<h4>').text('公开观察'));
             if (!rows.length) {
@@ -142,6 +147,7 @@
                 .text('查看公开观察列表').appendTo(box);
         }
 
+        /** 样本卡片：未登录或无样本时只显示文字，有数据才渲染成可点击的按钮。 */
         function sampleLink(type, label, count) {
             var text = label + '（' + count + '）';
             if (!loggedIn || !count) {
@@ -179,6 +185,7 @@
             });
         });
 
+        // 关联知识表：主体锁定当前物种，只展示已审核通过的关系
         table.render({
             elem: '#relationTable', url: readBase + '/knowledge/relation/page', page: true, limit: 10,
             request: {pageName: 'pageNum', limitName: 'pageSize'},
@@ -210,6 +217,7 @@
             $('#taxonTree').toggleClass('open');
         });
 
+        /** 收藏开关：未登录先跳登录页，请求期间禁用按钮防止重复提交。 */
         $('#btnFavorite').on('click', function () {
             if (!loggedIn) {
                 location.href = sz.ctx + '/sys/auth/login';
@@ -229,6 +237,7 @@
             });
         });
 
+        // 已登录时回填收藏状态：当前物种在收藏列表里则按钮显示“取消收藏”
         if (loggedIn) {
             sz.ajax({
                 url: sz.ctx + '/kn/favorite/list', type: 'get',
@@ -240,6 +249,7 @@
             });
         }
 
+        // 修改建议入口：仅维护角色且物种已发布时可见，提交前校验字数不少于 10 字
         $('#btnSuggest').on('click', function () {
             var html = '<form class="layui-form sz-dialog" id="suggestForm" style="padding:16px 20px">'
                 + '<div class="layui-form-item layui-form-text"><label class="layui-form-label">建议内容</label>'

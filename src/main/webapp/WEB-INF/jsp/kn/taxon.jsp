@@ -49,7 +49,9 @@
         var table = layui.table, layer = layui.layer, $ = layui.jquery;
         var init = kn.params();
         var canManage = ${knCanManage};
+        // 全量节点缓存：只用于“上级名称”回显和上级下拉，不参与列表分页
         var allNodes = [];
+        // 列表当前挂靠的父节点，0 表示根层；点分类树或查询时会被改写
         var currentParent = init.parentId || 0;
         var pageSizes = [10, 20, 50];
         var initialPageSize = Number(init.limit);
@@ -65,11 +67,16 @@
             $('#btnAdd').addClass('layui-btn-disabled').attr('title', '需要管理员或专家角色');
         }
 
+        /** 按 id 在缓存里查分类名称，用于表格“上级”列显示上级节点的中文名。 */
         function nameOf(id) {
             var hit = allNodes.filter(function (n) { return String(n.id) === String(id); })[0];
             return hit ? hit.taxonName : '—';
         }
 
+        /**
+         * 汇总工具栏筛选条件。
+         * 有关键词或层级条件时按 parentId 为空做全局检索，否则只看当前节点的下一级。
+         */
         function where() {
             var keyword = $('#kw').val() || '';
             var rank = $('#rankSel').val();
@@ -81,6 +88,7 @@
             };
         }
 
+        /** 操作列按钮：无维护权限时直接渲染禁用态，避免用户点了才提示。 */
         function writeBtn(event, text, cls) {
             if (!canManage) {
                 return '<a class="layui-btn layui-btn-xs layui-btn-disabled" title="需要管理员或专家角色">'
@@ -89,6 +97,8 @@
             return '<a class="layui-btn layui-btn-xs' + (cls || '') + '" lay-event="' + event + '">' + text + '</a>';
         }
 
+        // layui 表格根据 url 自己发 GET 请求：首次渲染、翻页、查询、排序都走这里
+        // parseData 把统一响应 {code,msg,data} 转成 layui 需要的 {code,msg,count,data}
         table.render({
             elem: '#taxonTable', url: sz.ctx + '/kn/taxon/page',
             request: {pageName: 'pageNum', limitName: 'pageSize'},
@@ -156,6 +166,7 @@
             success: function (list) { allNodes = list || []; }
         });
 
+        // 左侧分类树：点击节点即把列表切换为查看该节点的下一级
         var treeApi = kn.tree({
             el: '#taxonTree', selectedId: init.parentId,
             onSelect: function (taxonId) {
@@ -196,6 +207,7 @@
             $('#taxonTree').toggleClass('open');
         });
 
+        /** 同步“已选 N 条”文案与批量删除按钮的可用状态。 */
         function refreshSelected() {
             var rows = table.checkStatus('taxonTable').data || [];
             $('#selectedCount').text('已选 ' + rows.length + ' 条');
@@ -203,6 +215,7 @@
                 .attr('title', !canManage ? '需要管理员或专家角色' : (rows.length ? '' : '请先勾选记录'));
         }
 
+        /** 按当前条件重载表格，同时把查询条件与当前父节点写回地址栏。 */
         function reload(pageNum) {
             var condition = where();
             var targetPage = pageNum || 1;
@@ -237,6 +250,10 @@
             reload(1);
         });
 
+        /**
+         * 新增/编辑弹窗：row 为空表示新增。
+         * 上级在编辑态禁用并回填原值，因为迁移节点会破坏 path 与层级，需新建节点。
+         */
         function openForm(row) {
             row = row || {};
             var opts = '<option value="0">无（作为根节点）</option>';
@@ -301,6 +318,7 @@
             openForm(null);
         });
 
+        /** 操作列事件：编辑、启停切换、删除；写操作成功后都要刷新树。 */
         table.on('tool(taxonTable)', function (obj) {
             var d = obj.data;
             if (!canManage) {
@@ -338,6 +356,7 @@
             }
         });
 
+        /** 批量删除：服务端逐条校验，含子节点或挂靠物种的节点会被逐条拒绝。 */
         $('#btnBatchDel').on('click', function () {
             var rows = table.checkStatus('taxonTable').data || [];
             if (!canManage) {

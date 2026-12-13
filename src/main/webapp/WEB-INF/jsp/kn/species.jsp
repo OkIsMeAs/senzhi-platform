@@ -65,7 +65,9 @@
 <script>
     layui.use(['table', 'layer', 'form'], function () {
         var table = layui.table, layer = layui.layer, $ = layui.jquery;
+        // 入口前缀：登录态走 /kn（可写），未登录公共访问走 /home（只读、只出已发布）
         var readBase = sz.ctx + '${knPublic ? "/home" : "/kn"}';
+        // 从地址栏还原筛选条件，刷新页面或复制链接后仍保持原来的列表状态
         var init = kn.params();
         var pageSizes = [10, 20, 50];
         var initialPageSize = Number(init.limit);
@@ -76,6 +78,7 @@
         var lastPageSize = null;
         var canManage = ${knCanManage};
         if (!canManage) { $('#statusSel').hide(); }
+        // 审核状态码到中文的映射，表格状态列用它回显
         var statusText = {DRAFT: '草稿', PENDING: '待审', PUBLISHED: '已发布', REJECTED: '已驳回'};
 
         if (!canManage) {
@@ -88,6 +91,7 @@
         $('#categorySel').val(init.category || '');
         $('#statusSel').val(init.auditStatus || '');
 
+        /** 汇总工具栏筛选条件，table.render 首次加载与 table.reload 翻页共用这一份参数。 */
         function where() {
             return {
                 keyword: $('#kw').val(), category: $('#categorySel').val(),
@@ -97,6 +101,7 @@
             };
         }
 
+        /** 操作列按钮：无维护权限时直接渲染禁用态，避免用户点了才提示。 */
         function writeBtn(event, text, cls) {
             if (!canManage) {
                 return '<a class="layui-btn layui-btn-xs layui-btn-disabled" title="需要管理员或专家角色">'
@@ -104,7 +109,8 @@
             }
             return '<a class="layui-btn layui-btn-xs' + (cls || '') + '" lay-event="' + event + '">' + text + '</a>';
         }
-
+        // layui 表格根据 url 自己发 GET 请求：首次渲染、翻页、查询、排序都走这里
+        // parseData 把统一响应 {code,msg,data} 转成 layui 需要的 {code,msg,count,data}
         table.render({
             elem: '#speciesTable', url: readBase + '/species/page',
             request: {pageName: 'pageNum', limitName: 'pageSize'},
@@ -174,6 +180,7 @@
             ]]
         });
 
+        // 新增/编辑弹窗里“所属分类”下拉的数据源，只有维护角色才需要加载
         var taxonList = [];
         if (canManage) {
             sz.ajax({
@@ -182,6 +189,7 @@
             });
         }
 
+        // 左侧分类树：按父节点懒加载；点击节点后交给 onSelect 决定是过滤还是跳详情
         var treeApi = kn.tree({
             el: '#taxonTree', selectedId: init.taxonId, readBase: readBase,
             onSelect: function (taxonId, rank) {
@@ -203,6 +211,7 @@
             }
         });
 
+        /** 选中分类后的统一入口：写回地址栏、刷新路径栏、回到第一页。 */
         function filterByTaxon(taxonId) {
             init.taxonId = taxonId;
             kn.syncParams({taxonId: taxonId, pageNum: ''});
@@ -240,6 +249,7 @@
             $('#taxonTree').toggleClass('open');
         });
 
+        /** 同步“已选 N 条”文案与批量删除按钮的可用状态。 */
         function refreshSelected() {
             var rows = table.checkStatus('speciesTable').data || [];
             $('#selectedCount').text('已选 ' + rows.length + ' 条');
@@ -247,6 +257,7 @@
                 .attr('title', !canManage ? '需要管理员或专家角色' : (rows.length ? '' : '请先勾选记录'));
         }
 
+        /** 按当前筛选条件重载表格，同时把条件写回地址栏便于刷新还原。 */
         function reload(pageNum) {
             var condition = where();
             var targetPage = pageNum || 1;
@@ -259,11 +270,13 @@
             table.reload('speciesTable', {where: condition, page: {curr: targetPage}});
         }
 
+        /** 列表与分类树一起刷新：物种增删改后树上的物种数会变化，必须同步。 */
         function reloadSpeciesAndTree() {
             reload(init.pageNum || 1);
             treeApi.refresh();
         }
 
+        // 查询回到第一页；重置同时清空地址栏里的分类与筛选条件
         $('#btnSearch').on('click', function () { reload(1); });
         $('#btnReset').on('click', function () {
             $('#kw').val('');
@@ -284,6 +297,7 @@
             reload(1);
         });
 
+        /** 按层级用全角空格缩进，生成“所属分类”下拉项，视觉上体现树形关系。 */
         function taxonOptions(selected) {
             var html = '<option value="">请选择</option>';
             taxonList.forEach(function (t) {
@@ -293,6 +307,10 @@
             return html;
         }
 
+        /**
+         * 新增/编辑弹窗：row 为空表示新增，有 id 表示编辑。
+         * 保存成功后同时刷新列表与分类树，保证树上的物种数同步。
+         */
         function openForm(row) {
             row = row || {};
             var html = '<form class="layui-form sz-dialog" id="speciesForm" style="padding:16px 20px">'
@@ -350,6 +368,7 @@
             openForm(null);
         });
 
+        /** 操作列事件：详情跳转、编辑、发布、推荐开关、单条删除。 */
         table.on('tool(speciesTable)', function (obj) {
             var d = obj.data;
             if (obj.event === 'detail') {
@@ -383,6 +402,7 @@
             }
         });
 
+        /** 批量删除：服务端逐条校验，结果用 kn.batchHtml 展示成功数与失败原因。 */
         $('#btnBatchDel').on('click', function () {
             var rows = table.checkStatus('speciesTable').data || [];
             if (!canManage) {
