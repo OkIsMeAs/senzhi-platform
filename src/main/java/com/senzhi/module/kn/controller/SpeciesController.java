@@ -6,7 +6,6 @@ import javax.servlet.http.HttpSession;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -52,14 +51,6 @@ public class SpeciesController {
         return "kn/speciesDetail";
     }
 
-    /** JSTL 演示页：服务端直接塞入分页结果，仅维护角色可访问。 */
-    @GetMapping("/jstl")
-    @RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN, KnConstants.ROLE_EXPERT})
-    public String jstlView(@ModelAttribute SpeciesQuery query, Model model) {
-        model.addAttribute("query", query);
-        model.addAttribute("page", speciesService.page(query));
-        return "kn/speciesJstl";
-    }
     /** 列表接口：维护角色可查全部状态，其余角色强制只出已发布，权限判断不依赖前端。 */
     @GetMapping("/page")
     @ResponseBody
@@ -125,13 +116,6 @@ public class SpeciesController {
                                         HttpSession session) {
         speciesService.changeRecommend(id, isRecommend, recommendSort, currentId(session));
         return Result.ok("推荐设置已更新", null);
-    }
-
-    /** 首页推荐列表，公开可读，只返回已发布且分类可见的物种。 */
-    @GetMapping("/recommend")
-    @ResponseBody
-    public Result<List<KnSpecies>> recommend(@RequestParam(value = "limit", defaultValue = "8") int limit) {
-        return Result.ok(speciesService.listRecommend(limit));
     }
 
     /** 取当前登录人主键，作为创建人、更新人与操作人写入。 */

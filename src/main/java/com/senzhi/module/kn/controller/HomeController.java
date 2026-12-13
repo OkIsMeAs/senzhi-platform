@@ -24,7 +24,6 @@ import com.senzhi.common.LoginUser;
 import com.senzhi.common.Result;
 import com.senzhi.common.SessionKeys;
 import com.senzhi.common.PageResult;
-import com.senzhi.module.kn.constant.KnConstants;
 import com.senzhi.module.kn.pojo.KnKnowledgeRelation;
 import com.senzhi.module.kn.pojo.KnSpecies;
 import com.senzhi.module.kn.pojo.KnTaxon;
@@ -60,7 +59,7 @@ public class HomeController {
     @Autowired
     private ApplicationContext mvcContext;
 
-    @GetMapping({"", "/index"})
+    @GetMapping("/index")
     public String index() {
         return "home/index";
     }
@@ -69,12 +68,6 @@ public class HomeController {
     @ResponseBody
     public Result<Map<String, Object>> data() {
         return Result.ok(homeService.homeData());
-    }
-
-    @GetMapping("/recommend")
-    @ResponseBody
-    public Result<List<KnSpecies>> recommend() {
-        return Result.ok(speciesService.listRecommend(KnConstants.HOME_RECOMMEND_LIMIT));
     }
 
     @GetMapping("/species")

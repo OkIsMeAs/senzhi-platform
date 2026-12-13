@@ -97,7 +97,7 @@ public class KnowledgeController {
         return Result.ok(page);
     }
 
-    @PostMapping({"/knowledge/relation/save", "/relation/save"})
+    @PostMapping("/knowledge/relation/save")
     @ResponseBody
     @RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN, KnConstants.ROLE_EXPERT})
     public Result<Void> saveRelation(@ModelAttribute KnKnowledgeRelation relation, HttpSession session) {
@@ -115,7 +115,7 @@ public class KnowledgeController {
         return Result.ok("审核完成", null);
     }
 
-    @PostMapping({"/knowledge/relation/remove", "/relation/remove"})
+    @PostMapping("/knowledge/relation/remove")
     @ResponseBody
     @RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN, KnConstants.ROLE_EXPERT})
     public Result<Void> removeRelation(@RequestParam("id") Long id, HttpSession session) {

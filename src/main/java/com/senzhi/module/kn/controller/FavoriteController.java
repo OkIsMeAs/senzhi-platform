@@ -47,13 +47,6 @@ public class FavoriteController {
         return Result.ok(favorited ? "已收藏" : "已取消收藏", Boolean.valueOf(favorited));
     }
 
-    @PostMapping("/add")
-    @ResponseBody
-    public Result<Void> add(@RequestParam("speciesId") Long speciesId, HttpSession session) {
-        favoriteService.addFavorite(speciesId, currentId(session));
-        return Result.ok();
-    }
-
     @PostMapping("/remove")
     @ResponseBody
     public Result<Void> remove(@RequestParam("speciesId") Long speciesId, HttpSession session) {

@@ -45,13 +45,6 @@ public class TaxonController {
         return "kn/taxon";
     }
 
-    /** 一次性返回整棵启用树，供其他模块做下拉使用；页面分类树走 /children 懒加载。 */
-    @GetMapping("/tree")
-    @ResponseBody
-    public Result<List<KnTaxon>> tree() {
-        return Result.ok(taxonService.tree());
-    }
-
     /**
      * 分类树懒加载入口：前端每展开一层就调一次。
      * parentId=0 返回根层；其余先查父节点再取它的启用子节点，父节点不存在或已停用时返回错误。
