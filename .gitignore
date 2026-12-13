@@ -32,3 +32,6 @@ upload/
 Thumbs.db
 ~$*
 *.tmp
+# 微信开发者工具个人配置（含本机路径与登录态，不入库）
+mobile-app/project.private.config.json
+
