@@ -1,7 +1,8 @@
 <view class="sz-page">
   <view class="sz-card hero">
-    <view class="hero-name">你好，{{user.displayName}}</view>
+    <view class="hero-name">你好，{{displayName}}</view>
     <view class="hero-role">{{roleText}}</view>
+    <view wx:if="{{guest}}" class="hero-guest" bindtap="goLogin">游客浏览中，登录可参与任务 ›</view>
   </view>
 
   <view class="grid">
@@ -12,6 +13,7 @@
     <view class="grid-item" bindtap="goTask">
       <view class="grid-icon">任</view>
       <view class="grid-text">我的任务</view>
+      <view wx:if="{{guest}}" class="grid-badge">需登录</view>
     </view>
     <view class="grid-item" bindtap="goNotice">
       <view class="grid-icon">告</view>
@@ -20,9 +22,12 @@
   </view>
 
   <view class="sz-card">
-    <view class="sz-title">最新公告</view>
+    <view class="sz-row">
+      <view class="sz-title">最新公告</view>
+      <view class="sz-muted" bindtap="goNotice">全部 ›</view>
+    </view>
     <view wx:if="{{notices.length === 0}}" class="sz-empty">暂无公告</view>
-    <view wx:for="{{notices}}" wx:key="id" class="notice-item">
+    <view wx:for="{{notices}}" wx:key="id" class="notice-item" data-id="{{item.id}}" bindtap="openNotice">
       <view class="notice-title">{{item.title}}</view>
       <view class="sz-muted">{{item.publishTime}}</view>
     </view>

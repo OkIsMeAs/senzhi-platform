@@ -1,0 +1,14 @@
+<view class="sz-page">
+  <view class="sz-muted list-total">共 {{list.length}} 条已发布公告</view>
+
+  <view class="sz-card notice-item" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="openDetail">
+    <view class="sz-row">
+      <view class="notice-title">{{item.title}}</view>
+      <text class="sz-tag" wx:if="{{item.isTop === 1}}">置顶</text>
+    </view>
+    <view class="sz-muted">{{item.publishTime}}</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="sz-empty">加载中...</view>
+  <view wx:if="{{!loading && list.length === 0}}" class="sz-empty">暂无公告</view>
+</view>

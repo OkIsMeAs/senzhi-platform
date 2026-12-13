@@ -1,0 +1,14 @@
+<view class="sz-page">
+  <view wx:if="{{loading}}" class="sz-empty">加载中...</view>
+
+  <block wx:if="{{!loading && detail}}">
+    <view class="sz-card">
+      <view class="detail-name">{{detail.title}}</view>
+      <view class="sz-muted">{{detail.publishTime}}</view>
+      <view class="sz-hr"></view>
+      <text class="notice-content">{{detail.content}}</text>
+    </view>
+  </block>
+
+  <view wx:if="{{!loading && !detail}}" class="sz-empty">公告不存在或已下线</view>
+</view>

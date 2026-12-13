@@ -17,6 +17,11 @@ Page({
     ]
   },
 
+  onLoad: function () {
+    // 登录页出现时清掉游客标记，避免"游客"和"登录"两种状态叠加
+    app.exitGuest();
+  },
+
   onUsername: function (e) {
     this.setData({ username: e.detail.value });
   },
@@ -51,5 +56,11 @@ Page({
     }).then(function () {
       that.setData({ loading: false });
     });
+  },
+
+  /** 游客浏览：不登录直接进工作台，只能看物种档案与公告 */
+  onGuest: function () {
+    app.setGuest();
+    wx.switchTab({ url: '/pages/home/home' });
   }
 });

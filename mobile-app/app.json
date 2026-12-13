@@ -4,6 +4,8 @@
     "pages/home/home",
     "pages/species/list",
     "pages/species/detail",
+    "pages/notice/list",
+    "pages/notice/detail",
     "pages/task/list",
     "pages/mine/mine"
   ],

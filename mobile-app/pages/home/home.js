@@ -4,17 +4,33 @@ var app = getApp();
 Page({
   data: {
     user: null,
+    displayName: '',
     roleText: '',
+    guest: false,
     notices: []
   },
 
   onShow: function () {
     var user = app.getUser();
-    if (!user) {
+    if (!user && !app.isGuest()) {
       wx.reLaunch({ url: '/pages/login/login' });
       return;
     }
-    this.setData({ user: user, roleText: this.roleText(user.roleCodes || []) });
+    if (user) {
+      this.setData({
+        user: user,
+        guest: false,
+        displayName: user.displayName,
+        roleText: this.roleText(user.roleCodes || [])
+      });
+    } else {
+      this.setData({
+        user: null,
+        guest: true,
+        displayName: '游客',
+        roleText: '未登录 · 仅可浏览公开内容'
+      });
+    }
     this.loadHome();
   },
 
@@ -43,15 +59,38 @@ Page({
     }).catch(function () {});
   },
 
+  goLogin: function () {
+    app.exitGuest();
+    wx.reLaunch({ url: '/pages/login/login' });
+  },
+
   goSpecies: function () {
     wx.switchTab({ url: '/pages/species/list' });
   },
 
   goTask: function () {
+    if (!app.getUser()) {
+      wx.showModal({
+        title: '需要登录',
+        content: '登录后可查看并处理分派给你的野外任务。',
+        confirmText: '去登录',
+        success: function (res) {
+          if (res.confirm) {
+            app.exitGuest();
+            wx.reLaunch({ url: '/pages/login/login' });
+          }
+        }
+      });
+      return;
+    }
     wx.navigateTo({ url: '/pages/task/list' });
   },
 
   goNotice: function () {
-    wx.showToast({ title: '公告详情请在电脑端查看', icon: 'none' });
+    wx.navigateTo({ url: '/pages/notice/list' });
+  },
+
+  openNotice: function (e) {
+    wx.navigateTo({ url: '/pages/notice/detail?id=' + e.currentTarget.dataset.id });
   }
 });

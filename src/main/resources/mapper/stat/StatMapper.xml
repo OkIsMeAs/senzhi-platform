@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 模块：stat　作者：M1　说明：概览只读聚合，统计口径全组统一 -->
+<!-- 模块：stat　作者：M1　说明：概览只读聚合，统计口径全组统一；筛选参数 p.xxx -->
 <mapper namespace="com.senzhi.module.stat.mapper.StatMapper">
 
     <select id="countUser" resultType="int">
@@ -50,6 +50,103 @@
         WHERE is_deleted = 0 AND status = 'PUBLISHED'
         ORDER BY is_top DESC, publish_time DESC
         LIMIT 5
+    </select>
+
+    <!-- ================= 超管概览：带筛选 ================= -->
+
+    <sql id="sampleFilter">
+        <if test="p.orgId != null"> AND s.org_id = #{p.orgId}</if>
+        <if test="p.workareaId != null"> AND s.workarea_id = #{p.workareaId}</if>
+        <if test="p.dateFrom != null"> AND s.observe_time &gt;= #{p.dateFrom}</if>
+        <if test="p.dateTo != null"> AND s.observe_time &lt; DATE_ADD(#{p.dateTo}, INTERVAL 1 DAY)</if>
+    </sql>
+
+    <sql id="observationFilter">
+        <if test="p.orgId != null"> AND o.org_id = #{p.orgId}</if>
+        <if test="p.workareaId != null"> AND o.workarea_id = #{p.workareaId}</if>
+        <if test="p.speciesCategory != null"> AND sp.category = #{p.speciesCategory}</if>
+        <if test="p.dateFrom != null"> AND o.observe_time &gt;= #{p.dateFrom}</if>
+        <if test="p.dateTo != null"> AND o.observe_time &lt; DATE_ADD(#{p.dateTo}, INTERVAL 1 DAY)</if>
+    </sql>
+
+    <select id="countSampleFiltered" resultType="int">
+        SELECT COUNT(1)
+        FROM sm_sample s
+        WHERE s.is_deleted = 0
+        <include refid="sampleFilter"/>
+    </select>
+
+    <select id="listTaskProgress" resultType="java.util.Map">
+        SELECT t.status AS status, COUNT(1) AS cnt
+        FROM wk_task t
+        LEFT JOIN geo_workarea w ON w.id = t.workarea_id
+        WHERE t.is_deleted = 0
+        <if test="p.orgId != null"> AND w.org_id = #{p.orgId}</if>
+        <if test="p.workareaId != null"> AND t.workarea_id = #{p.workareaId}</if>
+        <if test="p.dateFrom != null"> AND t.start_time &gt;= #{p.dateFrom}</if>
+        <if test="p.dateTo != null"> AND t.start_time &lt; DATE_ADD(#{p.dateTo}, INTERVAL 1 DAY)</if>
+        GROUP BY t.status
+        ORDER BY cnt DESC
+    </select>
+
+    <select id="listSampleMedia" resultType="java.util.Map">
+        SELECT s.media_type AS name, COUNT(1) AS cnt
+        FROM sm_sample s
+        WHERE s.is_deleted = 0
+        <include refid="sampleFilter"/>
+        GROUP BY s.media_type
+        ORDER BY cnt DESC
+    </select>
+
+    <select id="listSampleAudit" resultType="java.util.Map">
+        SELECT s.audit_status AS name, COUNT(1) AS cnt
+        FROM sm_sample s
+        WHERE s.is_deleted = 0
+        <include refid="sampleFilter"/>
+        GROUP BY s.audit_status
+        ORDER BY cnt DESC
+    </select>
+
+    <select id="listSpeciesCategoryFiltered" resultType="java.util.Map">
+        SELECT s.category AS name, COUNT(1) AS cnt
+        FROM kn_species s
+        WHERE s.is_deleted = 0 AND s.audit_status = 'PUBLISHED'
+        <if test="p.speciesCategory != null"> AND s.category = #{p.speciesCategory}</if>
+        GROUP BY s.category
+        ORDER BY cnt DESC
+    </select>
+
+    <select id="listObservationPoints" resultType="java.util.Map">
+        SELECT o.id AS id,
+               o.obs_no AS obsNo,
+               o.species_name AS speciesName,
+               o.longitude AS longitude,
+               o.latitude AS latitude,
+               o.observe_time AS observeTime,
+               o.workarea_id AS workareaId,
+               w.workarea_name AS workareaName,
+               sp.category AS speciesCategory
+        FROM obs_observation o
+        LEFT JOIN geo_workarea w ON w.id = o.workarea_id
+        LEFT JOIN kn_species sp ON sp.id = o.species_id
+        WHERE o.is_deleted = 0
+        <include refid="observationFilter"/>
+        ORDER BY o.observe_time DESC
+        LIMIT 300
+    </select>
+
+    <select id="listOrgOptions" resultType="java.util.Map">
+        SELECT id AS id, org_name AS name
+        FROM org_organization
+        WHERE is_deleted = 0
+        ORDER BY sort_no ASC, id ASC
+    </select>
+
+    <select id="listWorkareaOptions" resultType="java.util.Map">
+        SELECT id AS id, workarea_name AS name
+        FROM geo_workarea
+        WHERE is_deleted = 0 AND status &lt;&gt; 'DISABLED'
+        ORDER BY id ASC
     </select>
 
 </mapper>

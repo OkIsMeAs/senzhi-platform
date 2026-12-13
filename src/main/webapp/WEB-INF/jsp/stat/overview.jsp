@@ -3,76 +3,344 @@
 <jsp:include page="../common/head.jsp"><jsp:param name="title" value="超管概览"/></jsp:include>
 <jsp:include page="../common/sidebar.jsp"><jsp:param name="crumb" value="概览 / 超管概览"/></jsp:include>
 
+<div class="sz-panel">
+    <div class="sz-toolbar">
+        <label class="sz-tip">日期</label>
+        <input type="text" id="dateFrom" class="layui-input sz-input sz-input-sm" placeholder="开始日期" readonly>
+        <span class="sz-tip">至</span>
+        <input type="text" id="dateTo" class="layui-input sz-input sz-input-sm" placeholder="结束日期" readonly>
+        <select id="orgSel" class="sz-input"><option value="">全部单位</option></select>
+        <select id="workareaSel" class="sz-input"><option value="">全部作业区</option></select>
+        <select id="categorySel" class="sz-input">
+            <option value="">全部物种类别</option>
+            <option value="ANIMAL">动物</option>
+            <option value="PLANT">植物</option>
+        </select>
+        <button class="layui-btn sz-btn-primary" id="btnSearch">查询</button>
+        <button class="layui-btn layui-btn-primary" id="btnReset">重置</button>
+        <span class="sz-tip" id="genTip"></span>
+    </div>
+</div>
+
 <div class="sz-cards" id="cards"></div>
 
 <div class="sz-charts">
-    <div class="sz-chart"><h3>注册用户按月分布</h3><div id="chartUser" style="height:280px;"></div></div>
-    <div class="sz-chart"><h3>物种按类别分布</h3><div id="chartSpecies" style="height:280px;"></div></div>
+    <div class="sz-chart">
+        <h3>观测点分布（经纬度散点，点击点位查看明细）</h3>
+        <div id="chartMap" style="height:340px;"></div>
+    </div>
+    <div class="sz-chart">
+        <h3>任务进度（点击柱条进入任务列表）</h3>
+        <div id="chartTask" style="height:340px;"></div>
+    </div>
+</div>
+
+<div class="sz-charts">
+    <div class="sz-chart">
+        <h3>物种类别（点击扇区按类别筛选）</h3>
+        <div id="chartSpecies" style="height:280px;"></div>
+    </div>
+    <div class="sz-chart">
+        <h3>样本统计（媒体类型 / 审核状态）</h3>
+        <div id="chartSample" style="height:280px;"></div>
+    </div>
+</div>
+
+<div class="sz-chart" style="margin-bottom:20px;">
+    <h3>注册用户按月分布</h3>
+    <div id="chartUser" style="height:230px;"></div>
 </div>
 
 <div class="sz-panel">
-    <h3>最新公告</h3>
-    <table id="noticeTable" lay-filter="noticeTable"></table>
+    <h3>观测明细（最多 300 条，点击行进入详情）</h3>
+    <table id="detailTable" lay-filter="detailTable"></table>
 </div>
 
 <script src="${pageContext.request.contextPath}/static/lib/echarts/echarts.min.js"></script>
 <script>
-    layui.use(['table', 'layer'], function () {
-        var layer = layui.layer, table = layui.table;
+    layui.use(['table', 'layer', 'laydate'], function () {
+        var table = layui.table, layer = layui.layer, $ = layui.jquery, laydate = layui.laydate;
 
-        sz.ajax({
-            url: sz.ctx + '/stat/overview/data', type: 'get',
-            success: function (data) {
-                var cards = data.cards || {};
-                var items = [
-                    ['注册用户', cards.userCount], ['物种档案', cards.speciesCount],
-                    ['识图任务', cards.identifyCount], ['观察记录', cards.observationCount],
-                    ['野外任务', cards.taskCount], ['社区帖子', cards.postCount]
-                ];
-                var html = '';
-                items.forEach(function (it) {
-                    html += '<div class="sz-card"><div class="sz-card-num">' + (it[1] === null ? 0 : it[1])
-                        + '</div><div class="sz-card-label">' + it[0] + '</div></div>';
-                });
-                layui.jquery('#cards').html(html);
+        laydate.render({elem: '#dateFrom', type: 'date'});
+        laydate.render({elem: '#dateTo', type: 'date'});
 
-                table.render({
-                    elem: '#noticeTable', data: data.recentNotice || [], page: false,
-                    cols: [[{field: 'title', title: '标题', width: 420},
-                        {field: 'publishTime', title: '发布时间', width: 200}]]
+        var charts = {};
+        var optionsFilled = false;
+
+        function chart(id) {
+            if (!charts[id]) {
+                charts[id] = echarts.init(document.getElementById(id));
+            }
+            return charts[id];
+        }
+
+        function filterParams() {
+            return {
+                dateFrom: $('#dateFrom').val(),
+                dateTo: $('#dateTo').val(),
+                orgId: $('#orgSel').val(),
+                workareaId: $('#workareaSel').val(),
+                speciesCategory: $('#categorySel').val()
+            };
+        }
+
+        function fillOptions(filters) {
+            if (optionsFilled || !filters) {
+                return;
+            }
+            optionsFilled = true;
+            var orgHtml = '<option value="">全部单位</option>';
+            (filters.orgs || []).forEach(function (o) {
+                orgHtml += '<option value="' + o.id + '">' + o.name + '</option>';
+            });
+            $('#orgSel').html(orgHtml);
+
+            var waHtml = '<option value="">全部作业区</option>';
+            (filters.workareas || []).forEach(function (o) {
+                waHtml += '<option value="' + o.id + '">' + o.name + '</option>';
+            });
+            $('#workareaSel').html(waHtml);
+        }
+
+        function renderCards(cards) {
+            var items = [
+                ['注册用户', cards.userCount], ['物种档案', cards.speciesCount],
+                ['识图任务', cards.identifyCount], ['观察记录', cards.observationCount],
+                ['野外任务', cards.taskCount], ['社区帖子', cards.postCount],
+                ['样本总数', cards.sampleCount]
+            ];
+            var html = '';
+            items.forEach(function (it) {
+                var val = (it[1] === null || it[1] === undefined) ? 0 : it[1];
+                html += '<div class="sz-card"><div class="sz-card-num">' + val + '</div>'
+                    + '<div class="sz-card-label">' + it[0] + '</div></div>';
+            });
+            $('#cards').html(html);
+        }
+
+        function renderMap(points) {
+            var c = chart('chartMap');
+            c.clear();
+            var data = (points || []).map(function (p) {
+                return {value: [Number(p.longitude), Number(p.latitude)], name: p.obsNo, raw: p};
+            });
+            if (data.length === 0) {
+                c.setOption({
+                    title: {text: '当前筛选条件无观测数据', left: 'center', top: 'middle',
+                        textStyle: {color: '#9aa8a0', fontSize: 13}}
                 });
-                drawCharts(data);
+                return;
+            }
+            var lngs = data.map(function (d) { return d.value[0]; });
+            var lats = data.map(function (d) { return d.value[1]; });
+            var padLng = Math.max((Math.max.apply(null, lngs) - Math.min.apply(null, lngs)) * 0.15, 0.01);
+            var padLat = Math.max((Math.max.apply(null, lats) - Math.min.apply(null, lats)) * 0.15, 0.01);
+            c.setOption({
+                grid: {left: 60, right: 30, top: 40, bottom: 45},
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function (p) {
+                        var r = p.data.raw || {};
+                        return '<b>' + (r.speciesName || '未鉴定') + '</b><br/>编号：' + (r.obsNo || '-')
+                            + '<br/>作业区：' + (r.workareaName || '-')
+                            + '<br/>时间：' + (r.observeTime || '-')
+                            + '<br/>经度：' + r.longitude + '<br/>纬度：' + r.latitude;
+                    }
+                },
+                xAxis: {
+                    type: 'value', name: '经度',
+                    min: Math.min.apply(null, lngs) - padLng,
+                    max: Math.max.apply(null, lngs) + padLng,
+                    scale: true, nameLocation: 'middle', nameGap: 26,
+                    axisLabel: {formatter: function (v) { return Number(v).toFixed(3); }}
+                },
+                yAxis: {
+                    type: 'value', name: '纬度',
+                    min: Math.min.apply(null, lats) - padLat,
+                    max: Math.max.apply(null, lats) + padLat,
+                    scale: true,
+                    axisLabel: {formatter: function (v) { return Number(v).toFixed(3); }}
+                },
+                series: [{
+                    type: 'scatter', symbolSize: 11,
+                    itemStyle: {color: '#2E7D32', opacity: 0.85},
+                    emphasis: {itemStyle: {color: '#B25C2E'}},
+                    data: data
+                }]
+            }, true);
+            c.off('click');
+            c.on('click', function (params) {
+                var raw = params.data && params.data.raw;
+                if (raw && raw.id) {
+                    location.href = sz.ctx + '/obs/observation/detailView?id=' + raw.id;
+                }
+            });
+        }
+
+        function renderTask(rows) {
+            var c = chart('chartTask');
+            c.clear();
+            if (!rows || rows.length === 0) {
+                c.setOption({title: {text: '暂无任务数据', left: 'center', top: 'middle',
+                    textStyle: {color: '#9aa8a0', fontSize: 13}}});
+                return;
+            }
+            var labels = [], values = [];
+            rows.forEach(function (r) { labels.push(r.label || r.status); values.push(r.cnt); });
+            c.setOption({
+                grid: {left: 90, right: 40, top: 30, bottom: 30},
+                tooltip: {trigger: 'axis', axisPointer: {type: 'shadow'}},
+                xAxis: {type: 'value'},
+                yAxis: {type: 'category', data: labels, inverse: true},
+                series: [{
+                    type: 'bar', data: values, barMaxWidth: 22,
+                    itemStyle: {color: '#4B8A68', borderRadius: [0, 6, 6, 0]},
+                    label: {show: true, position: 'right'}
+                }]
+            }, true);
+            c.off('click');
+            c.on('click', function () { location.href = sz.ctx + '/wk/task/list'; });
+        }
+
+        function renderSpecies(rows) {
+            var c = chart('chartSpecies');
+            c.clear();
+            var pie = (rows || []).map(function (r) { return {name: r.label || r.name, value: r.cnt, raw: r.name}; });
+            if (pie.length === 0) {
+                c.setOption({title: {text: '暂无物种数据', left: 'center', top: 'middle',
+                    textStyle: {color: '#9aa8a0', fontSize: 13}}});
+                return;
+            }
+            c.setOption({
+                tooltip: {trigger: 'item', formatter: '{b}: {c} ({d}%)'},
+                legend: {bottom: 0},
+                series: [{
+                    type: 'pie', radius: ['42%', '66%'], center: ['50%', '45%'],
+                    data: pie, label: {formatter: '{b}: {c}'},
+                    itemStyle: {borderColor: '#fff', borderWidth: 2}
+                }]
+            }, true);
+            c.off('click');
+            c.on('click', function (p) {
+                var raw = p.data && p.data.raw;
+                if (raw) {
+                    $('#categorySel').val(raw);
+                    load();
+                }
+            });
+        }
+
+        function renderSample(media, audit) {
+            var c = chart('chartSample');
+            c.clear();
+            c.setOption({
+                tooltip: {trigger: 'item', formatter: '{b}: {c} ({d}%)'},
+                legend: {bottom: 0},
+                title: [
+                    {text: '媒体类型', left: '24%', top: 6, textAlign: 'center',
+                        textStyle: {fontSize: 12, color: '#7a8b80'}},
+                    {text: '审核状态', left: '74%', top: 6, textAlign: 'center',
+                        textStyle: {fontSize: 12, color: '#7a8b80'}}
+                ],
+                series: [
+                    {
+                        type: 'pie', radius: ['34%', '56%'], center: ['25%', '52%'],
+                        data: (media || []).map(function (r) { return {name: r.label || r.name, value: r.cnt}; }),
+                        label: {formatter: '{b}\n{c}'}
+                    },
+                    {
+                        type: 'pie', radius: ['34%', '56%'], center: ['75%', '52%'],
+                        data: (audit || []).map(function (r) { return {name: r.label || r.name, value: r.cnt}; }),
+                        label: {formatter: '{b}\n{c}'}
+                    }
+                ]
+            }, true);
+        }
+
+        function renderUser(rows) {
+            var c = chart('chartUser');
+            c.clear();
+            var months = [], counts = [];
+            (rows || []).forEach(function (r) { months.push(r.ym); counts.push(r.cnt); });
+            c.setOption({
+                tooltip: {trigger: 'axis'},
+                grid: {left: 50, right: 30, top: 30, bottom: 40},
+                xAxis: {type: 'category', data: months},
+                yAxis: {type: 'value'},
+                series: [{
+                    type: 'line', smooth: true, data: counts, areaStyle: {opacity: 0.18},
+                    itemStyle: {color: '#2E7D32'}
+                }]
+            }, true);
+        }
+
+        function renderTable(points) {
+            table.render({
+                elem: '#detailTable',
+                data: points || [],
+                page: true,
+                limit: 10,
+                limits: [10, 20, 50, 100],
+                cols: [[
+                    {field: 'obsNo', title: '观察编号', width: 130},
+                    {field: 'speciesName', title: '物种', width: 150},
+                    {field: 'workareaName', title: '作业区', width: 160},
+                    {field: 'observeTime', title: '观察时间', width: 180},
+                    {field: 'longitude', title: '经度', width: 120},
+                    {field: 'latitude', title: '纬度', width: 120},
+                    {field: 'speciesCategory', title: '类别', width: 90,
+                        templet: function (d) {
+                            return d.speciesCategory === 'ANIMAL' ? '动物'
+                                : (d.speciesCategory === 'PLANT' ? '植物' : '-');
+                        }}
+                ]]
+            });
+        }
+
+        function load() {
+            sz.ajax({
+                url: sz.ctx + '/stat/overview/data',
+                type: 'get',
+                data: filterParams(),
+                success: function (data) {
+                    fillOptions(data.filters);
+                    renderCards(data.cards || {});
+                    renderMap(data.points);
+                    renderTask(data.taskProgress);
+                    renderSpecies(data.speciesCategory);
+                    renderSample(data.sampleMedia, data.sampleAudit);
+                    renderUser(data.userMonth);
+                    renderTable(data.points);
+                    $('#genTip').text('统计时间 ' + (data.generatedAt || '') + '　筛选口径：日期 / 单位 / 作业区 / 物种类别');
+                }
+            });
+        }
+
+        $('#btnSearch').on('click', function () { load(); });
+        $('#btnReset').on('click', function () {
+            $('#dateFrom').val('');
+            $('#dateTo').val('');
+            $('#orgSel').val('');
+            $('#workareaSel').val('');
+            $('#categorySel').val('');
+            load();
+        });
+
+        table.on('row(detailTable)', function (obj) {
+            if (obj.data && obj.data.id) {
+                location.href = sz.ctx + '/obs/observation/detailView?id=' + obj.data.id;
             }
         });
 
-        function drawCharts(data) {
-            if (typeof echarts === 'undefined') {
-                layui.jquery('#chartUser').html('未加载 ECharts，请把 echarts.min.js 放入 /static/lib/echarts/');
-                return;
+        window.addEventListener('resize', function () {
+            for (var k in charts) {
+                if (charts.hasOwnProperty(k)) {
+                    charts[k].resize();
+                }
             }
-            var userChart = echarts.init(document.getElementById('chartUser'));
-            var months = [], counts = [];
-            (data.userMonth || []).forEach(function (row) {
-                months.push(row.ym); counts.push(row.cnt);
-            });
-            userChart.setOption({
-                tooltip: {}, grid: {left: 40, right: 20, top: 30, bottom: 40},
-                xAxis: {type: 'category', data: months},
-                yAxis: {type: 'value'},
-                series: [{type: 'line', smooth: true, data: counts, areaStyle: {},
-                    itemStyle: {color: '#2E7D32'}}]
-            });
+        });
 
-            var speciesChart = echarts.init(document.getElementById('chartSpecies'));
-            var pie = (data.speciesCategory || []).map(function (row) {
-                return {name: row.name, value: row.cnt};
-            });
-            speciesChart.setOption({
-                tooltip: {trigger: 'item'},
-                series: [{type: 'pie', radius: ['40%', '65%'], data: pie,
-                    label: {formatter: '{b}: {c}'}}]
-            });
-        }
+        load();
     });
 </script>
 <jsp:include page="../common/footer.jsp"/>

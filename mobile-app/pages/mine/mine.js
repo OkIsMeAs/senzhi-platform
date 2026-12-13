@@ -6,16 +6,21 @@ Page({
   data: {
     user: null,
     roleText: '',
+    guest: false,
     baseUrl: config.BASE_URL
   },
 
   onShow: function () {
     var user = app.getUser();
-    if (!user) {
+    if (!user && !app.isGuest()) {
       wx.reLaunch({ url: '/pages/login/login' });
       return;
     }
-    this.setData({ user: user, roleText: this.roleText(user.roleCodes || []) });
+    if (user) {
+      this.setData({ user: user, guest: false, roleText: this.roleText(user.roleCodes || []) });
+    } else {
+      this.setData({ user: null, guest: true, roleText: '' });
+    }
   },
 
   roleText: function (roles) {
@@ -34,6 +39,11 @@ Page({
       }
     }
     return list.join(' / ') || '普通用户';
+  },
+
+  onLogin: function () {
+    app.exitGuest();
+    wx.reLaunch({ url: '/pages/login/login' });
   },
 
   onRefreshMe: function () {

@@ -313,3 +313,50 @@ page {
   color: #b25c2e;
   border: 1rpx solid #d9a17e;
 }
+
+/* 游客入口 */
+.guest-entry {
+  margin-top: 24rpx;
+  padding: 26rpx 28rpx;
+  background: #ffffff;
+  border: 2rpx dashed #b9cfc0;
+  border-radius: 16rpx;
+  text-align: center;
+}
+
+.guest-entry-main {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #2f6b4f;
+}
+
+.guest-entry-sub {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #7a8b80;
+}
+
+.hero-guest {
+  display: inline-block;
+  margin-top: 16rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 22rpx;
+}
+
+.grid-badge {
+  margin-top: 8rpx;
+  font-size: 20rpx;
+  color: #b25c2e;
+}
+
+/* 公告正文：保留换行，避免长文挤成一坨 */
+.notice-content {
+  display: block;
+  font-size: 27rpx;
+  line-height: 1.9;
+  color: #3a4a40;
+  white-space: pre-wrap;
+  word-break: break-all;
+}

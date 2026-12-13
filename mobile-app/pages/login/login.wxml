@@ -16,6 +16,11 @@
     <view class="sz-btn" bindtap="onLogin">{{loading ? '登录中...' : '登 录'}}</view>
   </view>
 
+  <view class="guest-entry" bindtap="onGuest">
+    <view class="guest-entry-main">先随便逛逛</view>
+    <view class="guest-entry-sub">游客可浏览物种档案与公告，参与任务需登录</view>
+  </view>
+
   <view class="sz-card">
     <view class="sz-muted">演示账号（口令均为 123456）</view>
     <view class="quick-list">

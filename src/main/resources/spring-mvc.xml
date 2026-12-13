@@ -53,6 +53,12 @@
         <mvc:interceptor>
             <mvc:mapping path="/api/**"/>
             <mvc:exclude-mapping path="/api/auth/login"/>
+            <!-- 游客白名单：以下只读接口允许匿名访问，仅返回已发布内容 -->
+            <mvc:exclude-mapping path="/api/kn/species/page"/>
+            <mvc:exclude-mapping path="/api/kn/species/detail"/>
+            <mvc:exclude-mapping path="/api/kn/home"/>
+            <mvc:exclude-mapping path="/api/notice/latest"/>
+            <mvc:exclude-mapping path="/api/notice/detail"/>
             <bean class="com.senzhi.common.MobileAuthInterceptor"/>
         </mvc:interceptor>
         <mvc:interceptor>
