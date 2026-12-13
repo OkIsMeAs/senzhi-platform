@@ -19,6 +19,7 @@ public interface SampleMapper {
     /** 按 ID 或附件定位样本。 */
     Sample find(Long id);
     Sample findByFile(Long fileId);
+    Long findByFileIds(@Param("fileIds") List<Long> fileIds);
 
     /** 登记并取回编号；同一附件依靠唯一索引去重。 */
     void insert(Sample sample);

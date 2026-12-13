@@ -1,5 +1,7 @@
 package com.senzhi.module.sys.mapper;
 
+import java.util.List;
+
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -17,6 +19,8 @@ public interface FileMapper {
     FileInfo selectById(@Param("id") Long id);
 
     FileInfo selectByMd5(@Param("md5") String md5, @Param("uploaderId") Long uploaderId);
+
+    List<Long> lockByContent(@Param("md5") String md5, @Param("sizeBytes") Long sizeBytes);
 
     int logicDelete(@Param("id") Long id, @Param("updateBy") Long updateBy);
 

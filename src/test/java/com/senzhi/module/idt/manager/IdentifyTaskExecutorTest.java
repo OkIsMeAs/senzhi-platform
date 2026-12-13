@@ -352,6 +352,11 @@ public class IdentifyTaskExecutorTest {
         }
 
         @Override
+        public List<Long> checkAndLockContent(FileInfo file) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public FileInfo upload(MultipartFile file, Long uploaderId) {
             throw new UnsupportedOperationException();
         }

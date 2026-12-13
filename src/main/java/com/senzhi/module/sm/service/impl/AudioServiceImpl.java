@@ -3,12 +3,20 @@ package com.senzhi.module.sm.service.impl;
 import com.senzhi.common.BusinessException;
 import com.senzhi.common.ErrorCode;
 import com.senzhi.common.LoginUser;
+import com.senzhi.module.ex.service.ExQuestionDraft;
+import com.senzhi.module.ex.service.ExQuestionService;
+import com.senzhi.module.idt.constant.IdentifyTaskType;
+import com.senzhi.module.idt.constant.IdtConst;
+import com.senzhi.module.idt.service.IdentifyTaskService;
+import com.senzhi.module.idt.vo.IdentifyCandidateVO;
+import com.senzhi.module.idt.vo.IdentifyTaskVO;
+import com.senzhi.module.obs.pojo.ObsObservation;
+import com.senzhi.module.obs.service.ObservationService;
+import com.senzhi.module.obs.util.ObsConstants;
 import com.senzhi.module.sm.service.AudioService;
-import com.senzhi.module.sm.service.SampleLinks;
 import com.senzhi.module.sys.pojo.FileInfo;
 import com.senzhi.module.sys.service.FileService;
 import org.springframework.stereotype.Service;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.ImageIO;
@@ -20,7 +28,9 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -28,11 +38,16 @@ import java.util.Map;
 @Service
 public class AudioServiceImpl implements AudioService {
     private final FileService files;
-    private final ObjectProvider<SampleLinks> links;
+    private final IdentifyTaskService tasks;
+    private final ObservationService observations;
+    private final ExQuestionService questions;
 
-    public AudioServiceImpl(FileService files, ObjectProvider<SampleLinks> links) {
+    public AudioServiceImpl(FileService files, IdentifyTaskService tasks, ObservationService observations,
+                            ExQuestionService questions) {
         this.files = files;
-        this.links = links;
+        this.tasks = tasks;
+        this.observations = observations;
+        this.questions = questions;
     }
 
     /** 校验类型与内容后，通过公共文件服务登记音频。 */
@@ -111,14 +126,35 @@ public class AudioServiceImpl implements AudioService {
     }
 
     /** 通过 M3 创建任务，上传文件本身不会增加样本。 */
-    public Long submitRecognition(Long fileId, LoginUser user) {
+    public Long submitRecognition(Long fileId, LoginUser user, boolean mobile) {
         ownedAudio(fileId, user);
-        return SampleLinks.required(links).createAudioTask(user, fileId);
+        String clientType = mobile ? IdtConst.CLIENT_MOBILE : IdtConst.CLIENT_WEB;
+        return tasks.submitTask(IdentifyTaskType.AUDIO.name(), fileId, user.getId(), clientType).getId();
     }
 
     /** 由 M3 返回状态、候选物种、分值、来源与辨识说明。 */
     public Map<String, Object> status(Long taskId, LoginUser user) {
-        return SampleLinks.required(links).audioTask(user, taskId);
+        IdentifyTaskVO task = audioTask(taskId, user);
+
+        List<Map<String, Object>> candidates = new ArrayList<>();
+        for (IdentifyCandidateVO candidate : task.getCandidates()) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("speciesId", candidate.getSpeciesId());
+            item.put("speciesName", candidate.getName());
+            item.put("score", candidate.getScore());
+            candidates.add(item);
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("taskId", task.getId());
+        result.put("status", task.getStatus());
+        result.put("source", task.getSource());
+        result.put("candidates", candidates);
+        result.put("errorMsg", task.getErrorMsg());
+        if (IdtConst.STATUS_SUCCESS.equals(task.getStatus()) && IdtConst.SOURCE_SIMULATED.equals(task.getSource())) {
+            result.put("description", "模拟辨识根据音频文件摘要生成候选物种。");
+        }
+        return result;
     }
 
     /** 调用 M9 创建声音观察记录。 */
@@ -126,13 +162,48 @@ public class AudioServiceImpl implements AudioService {
         if (longitude.abs().compareTo(BigDecimal.valueOf(180)) > 0 || latitude.abs().compareTo(BigDecimal.valueOf(90)) > 0) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "经纬度超出有效范围");
         }
-        return SampleLinks.required(links).saveAudioObservation(user, taskId, field(habitat, 200, false), longitude,
-                latitude, field(notes, 500, false));
+        IdentifyTaskVO task = completedAudioTask(taskId, user);
+        ObsObservation observation = new ObsObservation();
+        observation.setObserverId(user.getId());
+        observation.setOrgId(user.getOrgId());
+        observation.setSourceId(task.getId());
+        observation.setLongitude(longitude);
+        observation.setLatitude(latitude);
+        observation.setHabitat(field(habitat, 200, false));
+        observation.setRemark(field(notes, 500, false));
+        observation.setMediaCount(1);
+        Long observationId = observations.createFromAudio(observation).getId();
+        files.bind(task.getFileId(), ObsConstants.BIZ_OBSERVATION_MEDIA, observationId, 0, user.getId());
+        return observationId;
     }
 
     /** 调用 M7 创建音频求证问题。 */
     public Long submitExpertQuestion(Long taskId, String title, String content, LoginUser user) {
-        return SampleLinks.required(links).askAudioExpert(user, taskId, field(title, 200, true), field(content, 2000, true));
+        IdentifyTaskVO task = completedAudioTask(taskId, user);
+        ExQuestionDraft draft = new ExQuestionDraft();
+        draft.setSourceType(ObsConstants.SOURCE_AUDIO);
+        draft.setSourceId(task.getId());
+        draft.setTitle(field(title, 200, true));
+        draft.setContent(field(content, 2000, true));
+        draft.setFileIds(task.getFileId().toString());
+        return questions.saveQuestion(draft, user);
+    }
+
+    private IdentifyTaskVO audioTask(Long taskId, LoginUser user) {
+        IdentifyTaskVO task = tasks.detail(taskId, user.getId(), false);
+        if (!IdtConst.MEDIA_AUDIO.equals(task.getMediaType())) {
+            throw new BusinessException(ErrorCode.NOT_FOUND, "声音辨识任务不存在");
+        }
+        return task;
+    }
+
+    private IdentifyTaskVO completedAudioTask(Long taskId, LoginUser user) {
+        IdentifyTaskVO task = audioTask(taskId, user);
+        if (!IdtConst.STATUS_SUCCESS.equals(task.getStatus())) {
+            throw new BusinessException(ErrorCode.STATUS_NOT_ALLOWED, "声音辨识成功后才能提交");
+        }
+        ownedAudio(task.getFileId(), user);
+        return task;
     }
 
     /** 通过 M1 读取已经鉴权的文件实体，由 Spring 支持 Range 播放。 */

@@ -1,5 +1,6 @@
 package com.senzhi.module.sm.controller;
 
+import com.senzhi.common.BusinessException;
 import com.senzhi.common.PageResult;
 import com.senzhi.common.Result;
 import com.senzhi.common.TokenUtil;
@@ -83,17 +84,23 @@ public class SampleController {
     @PostMapping("/form")
     public String upload(@RequestParam("file") MultipartFile file, @RequestParam("mediaType") String type,
                          @RequestParam("token") String token,
-                         @RequestParam(value = "mobile", defaultValue = "0") String mobile, HttpSession session) {
-        TokenUtil.check(session, token);
+                         @RequestParam(value = "mobile", defaultValue = "0") String mobile, HttpSession session,
+                         Model model) {
         com.senzhi.common.LoginUser user = SmSession.user(session);
-        FileInfo info = "AUDIO".equals(type) ? audio.upload(file, user) : audio.uploadImage(file, user);
-        Sample sample = new Sample();
-        sample.setFileId(info.getId());
-        if ("1".equals(mobile)) {
-            sample.setSource("MOBILE");
+        try {
+            TokenUtil.check(session, token);
+            FileInfo info = "AUDIO".equals(type) ? audio.upload(file, user) : audio.uploadImage(file, user);
+            Sample sample = new Sample();
+            sample.setFileId(info.getId());
+            if ("1".equals(mobile)) {
+                sample.setSource("MOBILE");
+            }
+            samples.saveFromMedia(sample, user);
+            return "1".equals(mobile) ? "redirect:/sm/sample?mobile=1" : "redirect:/sm/sample";
+        } catch (BusinessException ex) {
+            model.addAttribute("uploadError", ex.getMessage());
+            return index(session, model);
         }
-        samples.saveFromMedia(sample, user);
-        return "1".equals(mobile) ? "redirect:/sm/sample?mobile=1" : "redirect:/sm/sample";
     }
 
     /** 解除或更换物种关联。 */

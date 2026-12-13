@@ -17,6 +17,7 @@ var sz = {
             type: opts.type || 'post',
             data: opts.data || {},
             dataType: 'json',
+            timeout: opts.timeout,
             headers: {'X-Requested-With': 'XMLHttpRequest'},
             success: function (res) {
                 if (res && res.code === 0) {
@@ -38,9 +39,12 @@ var sz = {
                     setTimeout(function () {
                         location.href = sz.ctx + '/sys/auth/login';
                     }, 800);
-                    return;
+                } else if (!opts.silent) {
+                    layui.layer.msg('请求失败：' + (xhr.status || '网络错误'));
                 }
-                layui.layer.msg('请求失败：' + (xhr.status || '网络错误'));
+                if (opts.error) {
+                    opts.error(xhr);
+                }
             }
         });
     },

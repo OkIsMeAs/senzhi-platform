@@ -44,6 +44,12 @@
         ORDER BY id DESC LIMIT 1
     </select>
 
+    <select id="lockByContent" resultType="long">
+        SELECT id FROM file_info FORCE INDEX (idx_md5)
+        WHERE md5 = #{md5} AND size_bytes = #{sizeBytes}
+        ORDER BY id FOR UPDATE
+    </select>
+
     <update id="logicDelete">
         UPDATE file_info SET is_deleted = 1, update_by = #{updateBy}
         WHERE id = #{id} AND is_deleted = 0

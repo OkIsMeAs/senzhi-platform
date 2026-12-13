@@ -113,6 +113,11 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
+    public List<Long> checkAndLockContent(FileInfo file) {
+        return fileMapper.lockByContent(file.getMd5(), file.getSizeBytes());
+    }
+
+    @Override
     public File loadPhysicalFile(Long id) {
         FileInfo info = detail(id);
         File file = new File(uploadRoot, info.getStoredPath());

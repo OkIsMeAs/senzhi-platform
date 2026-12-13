@@ -140,6 +140,7 @@
     var recognize = document.getElementById('sm-recognize');
     var actions = document.getElementById('sm-result-actions');
     var taskId;
+    var resumeQuery = false;
     function showDuration() {
         if (Number.isFinite(player.duration)) {
             document.getElementById('sm-duration').textContent = player.duration.toFixed(2) + ' 秒';
@@ -151,8 +152,13 @@
     recognize.addEventListener('click', function () {
         recognize.disabled = true;
         actions.hidden = true;
+        if (resumeQuery) {
+            showResult('正在查询辨识结果…');
+            poll(0);
+            return;
+        }
         showResult('正在提交辨识任务…');
-        sz.ajax({url: api + 'recognize', data: {fileId: fileId}, success: function (task) {
+        sz.ajax({url: api + 'recognize', timeout: 10000, data: {fileId: fileId, mobile: !!record}, success: function (task) {
             taskId = task;
             poll(0);
         }, error: recognitionFailed});
@@ -168,13 +174,21 @@
         output.classList.toggle('sm-feedback-error', !!failed);
     }
 
-    function recognitionFailed(response) {
+    function finishQuery(canResume) {
+        resumeQuery = canResume;
+        recognize.textContent = canResume ? '继续查询' : '开始辨识';
         recognize.disabled = false;
-        showResult(response && response.msg ? response.msg : '无法取得辨识结果', true);
+    }
+
+    function recognitionFailed(response, canResume) {
+        var data = response && (response.responseJSON || response);
+        var message = data && data.msg ? data.msg : '请求失败，请重试';
+        finishQuery(!!canResume);
+        showResult(message, true);
     }
 
     function poll(attempt) {
-        sz.ajax({url: api + 'status', type: 'get', data: {taskId: taskId}, success: function (data) {
+        sz.ajax({url: api + 'status', type: 'get', timeout: 10000, data: {taskId: taskId}, success: function (data) {
             var labels = {PENDING: '待处理', PROCESSING: '处理中', SUCCESS: '成功', FAILED: '失败'};
             var candidates = data.candidates || [];
             var lines = candidates.map(function (item) {
@@ -182,13 +196,20 @@
             });
             showResult((labels[data.status] || '等待状态') + '。' + lines.join('、') + ' '
                 + (data.source || '') + ' ' + (data.description || data.errorMsg || ''), data.status === 'FAILED');
-            if (data.status === 'SUCCESS' || data.status === 'FAILED' || attempt >= 30) {
+            if (data.status === 'SUCCESS' || data.status === 'FAILED') {
                 actions.hidden = data.status !== 'SUCCESS';
-                recognize.disabled = false;
+                finishQuery(false);
+                return;
+            }
+            if (attempt >= 30) {
+                showResult('辨识任务仍在后台处理。稍后点「继续查询」查看这次结果。');
+                finishQuery(true);
                 return;
             }
             setTimeout(function () { poll(attempt + 1); }, 800);
-        }, error: recognitionFailed});
+        }, error: function (response) {
+            recognitionFailed(response, !response || typeof response.code === 'undefined');
+        }});
     }
 
     ['observe', 'ask'].forEach(function (action) {

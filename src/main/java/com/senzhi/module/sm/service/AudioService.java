@@ -19,7 +19,7 @@ public interface AudioService {
     /** 校验文件为当前用户上传的音频。 */
     FileInfo ownedAudio(Long id, LoginUser user);
     /** 创建 M3 的辨识任务。 */
-    Long submitRecognition(Long fileId, LoginUser user);
+    Long submitRecognition(Long fileId, LoginUser user, boolean mobile);
     /** 读取 M3 的辨识任务状态及结果。 */
     Map<String, Object> status(Long taskId, LoginUser user);
     /** 转存 M9 的声音观察。 */

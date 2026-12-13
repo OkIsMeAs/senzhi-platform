@@ -17,7 +17,7 @@ import javax.servlet.http.HttpSession;
 import java.math.BigDecimal;
 import java.util.Map;
 
-/** 知音页面及上传、试听与联调入口。模块：sm，作者：M4，日期：2026-12-08。 */
+/** 知音页面及上传、试听与联调入口。模块：sm，作者：M4 */
 @Controller
 @RequestMapping("/sm/audio")
 public class AudioController {
@@ -74,10 +74,12 @@ public class AudioController {
     /** 委托 M3 创建 AUDIO 辨识任务。 */
     @PostMapping("/recognize")
     @ResponseBody
-    public Result<Long> recognize(@RequestParam("fileId") Long id, HttpSession session,
+    public Result<Long> recognize(@RequestParam("fileId") Long id,
+                                  @RequestParam(value = "mobile", defaultValue = "false") boolean mobile,
+                                  HttpSession session,
                                   @RequestHeader(value = "X-Requested-With", required = false) String ajax) {
         SmSession.checkAjax(ajax);
-        return Result.ok(audio.submitRecognition(id, SmSession.user(session)));
+        return Result.ok(audio.submitRecognition(id, SmSession.user(session), mobile));
     }
 
     /** 查询 M3 所保存的状态和结果。 */

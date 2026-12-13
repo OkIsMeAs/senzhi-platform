@@ -34,6 +34,11 @@
     <select id="findByFile" resultType="com.senzhi.module.sm.pojo.Sample">
         SELECT <include refid="columns"/> FROM sm_sample WHERE file_id = #{fileId} FOR UPDATE
     </select>
+    <select id="findByFileIds" resultType="long">
+        SELECT id FROM sm_sample WHERE file_id IN
+        <foreach collection="fileIds" item="fileId" open="(" separator="," close=")">#{fileId}</foreach>
+        LIMIT 1 FOR UPDATE
+    </select>
     <insert id="insert">
         INSERT INTO sm_sample (sample_no, file_id, species_id, media_type, observe_time, org_id, workarea_id,
             observation_id, collector_id, identify_status, duration_sec, source, audit_status, create_by, update_by)

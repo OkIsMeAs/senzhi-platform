@@ -24,6 +24,10 @@
         <p>管理图片和音频样本，查看关联物种和审核状态。</p>
     </div>
 
+    <c:if test="${not empty uploadError}">
+        <p class="sm-feedback sm-feedback-error" role="alert"><c:out value="${uploadError}"/></p>
+    </c:if>
+
     <details class="sm-panel sm-upload-panel">
         <summary>
             <i class="layui-icon layui-icon-upload" aria-hidden="true"></i>

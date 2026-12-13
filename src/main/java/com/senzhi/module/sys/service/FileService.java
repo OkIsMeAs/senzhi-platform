@@ -1,5 +1,7 @@
 package com.senzhi.module.sys.service;
 
+import java.util.List;
+
 import org.springframework.web.multipart.MultipartFile;
 
 import com.senzhi.module.sys.pojo.FileInfo;
@@ -13,6 +15,9 @@ public interface FileService {
     FileInfo upload(MultipartFile file, Long uploaderId);
 
     FileInfo detail(Long id);
+
+    /** 在样本登记事务内锁定相同内容的附件，避免不同账号同时登记。 */
+    List<Long> checkAndLockContent(FileInfo file);
 
     java.io.File loadPhysicalFile(Long id);
 

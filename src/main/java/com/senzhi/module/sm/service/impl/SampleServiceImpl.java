@@ -4,6 +4,8 @@ import com.senzhi.common.BusinessException;
 import com.senzhi.common.ErrorCode;
 import com.senzhi.common.LoginUser;
 import com.senzhi.common.PageResult;
+import com.senzhi.module.kn.constant.KnErrorCode;
+import com.senzhi.module.kn.service.SpeciesService;
 import com.senzhi.module.sm.mapper.SampleMapper;
 import com.senzhi.module.sm.pojo.Sample;
 import com.senzhi.module.sm.query.SampleQuery;
@@ -29,11 +31,14 @@ import java.util.UUID;
 public class SampleServiceImpl implements SampleService {
     private final SampleMapper mapper;
     private final FileService files;
+    private final SpeciesService species;
     private final ObjectProvider<SampleLinks> links;
 
-    public SampleServiceImpl(SampleMapper mapper, FileService files, ObjectProvider<SampleLinks> links) {
+    public SampleServiceImpl(SampleMapper mapper, FileService files, SpeciesService species,
+                             ObjectProvider<SampleLinks> links) {
         this.mapper = mapper;
         this.files = files;
+        this.species = species;
         this.links = links;
     }
 
@@ -57,7 +62,7 @@ public class SampleServiceImpl implements SampleService {
         return sample;
     }
 
-    /** 登记当前用户已有的媒体，同一附件重复提交只保留一条样本。 */
+    /** 登记当前用户已有的媒体，同一内容只保留一条样本。 */
     public Sample saveFromMedia(Sample input, LoginUser user) {
         if (input.getFileId() == null) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "请上传或选择附件");
@@ -89,16 +94,23 @@ public class SampleServiceImpl implements SampleService {
         if (!"MOBILE".equals(input.getSource()) && !"TASK".equals(input.getSource())) {
             input.setSource("WEB");
         }
+        List<Long> matchingFiles = files.checkAndLockContent(file);
+        matchingFiles.remove(file.getId());
         mapper.insert(input);
         Sample saved = mapper.findByFile(file.getId());
         if (saved == null || !saved.getCollectorId().equals(user.getId())) {
             throw new BusinessException(50002, "附件已登记为其他用户的样本");
         }
+        boolean created = input.getSampleNo().equals(saved.getSampleNo());
+        if ((created || saved.isDeleted()) && !matchingFiles.isEmpty()
+                && mapper.findByFileIds(matchingFiles) != null) {
+            throw new BusinessException(50002, "相同内容的媒体已登记为样本");
+        }
         if (saved.isDeleted()) {
             mapper.restore(saved.getId(), user.getId());
             saved = mapper.find(saved.getId());
         }
-        if (input.getSampleNo().equals(saved.getSampleNo())) {
+        if (created) {
             files.bind(file.getId(), "SAMPLE", saved.getId(), 0, user.getId());
         }
         saved.setFileName(file.getOriginName());
@@ -222,8 +234,15 @@ public class SampleServiceImpl implements SampleService {
     }
 
     private void checkSpecies(Long speciesId) {
-        if (speciesId != null && !linkage().speciesExists(speciesId)) {
-            throw new BusinessException(ErrorCode.NOT_FOUND, "物种不存在");
+        if (speciesId != null) {
+            try {
+                species.detailPublished(speciesId);
+            } catch (BusinessException ex) {
+                if (ex.getCode() == KnErrorCode.SPECIES_NOT_FOUND) {
+                    throw new BusinessException(ErrorCode.NOT_FOUND, "物种不存在或尚未发布");
+                }
+                throw ex;
+            }
         }
     }
 
