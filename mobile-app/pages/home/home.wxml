@@ -1,0 +1,30 @@
+<view class="sz-page">
+  <view class="sz-card hero">
+    <view class="hero-name">你好，{{user.displayName}}</view>
+    <view class="hero-role">{{roleText}}</view>
+  </view>
+
+  <view class="grid">
+    <view class="grid-item" bindtap="goSpecies">
+      <view class="grid-icon">物</view>
+      <view class="grid-text">物种档案</view>
+    </view>
+    <view class="grid-item" bindtap="goTask">
+      <view class="grid-icon">任</view>
+      <view class="grid-text">我的任务</view>
+    </view>
+    <view class="grid-item" bindtap="goNotice">
+      <view class="grid-icon">告</view>
+      <view class="grid-text">公告</view>
+    </view>
+  </view>
+
+  <view class="sz-card">
+    <view class="sz-title">最新公告</view>
+    <view wx:if="{{notices.length === 0}}" class="sz-empty">暂无公告</view>
+    <view wx:for="{{notices}}" wx:key="id" class="notice-item">
+      <view class="notice-title">{{item.title}}</view>
+      <view class="sz-muted">{{item.publishTime}}</view>
+    </view>
+  </view>
+</view>

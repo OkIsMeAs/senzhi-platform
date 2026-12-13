@@ -1,0 +1,18 @@
+<view class="sz-page">
+  <view class="sz-card">
+    <view class="detail-name">{{user.displayName}}</view>
+    <view class="sz-muted">账号 {{user.username}}</view>
+    <view class="sz-hr"></view>
+    <view class="kv"><text class="kv-k">身份</text><text class="kv-v">{{roleText}}</text></view>
+    <view class="kv"><text class="kv-k">用户编号</text><text class="kv-v">{{user.id}}</text></view>
+    <view class="kv"><text class="kv-k">所属单位</text><text class="kv-v">{{user.orgId || '未绑定'}}</text></view>
+  </view>
+
+  <view class="sz-card">
+    <view class="sz-title">连接信息</view>
+    <view class="sz-muted">服务端 {{baseUrl}}</view>
+  </view>
+
+  <view class="sz-btn sz-btn-ghost" bindtap="onRefreshMe">刷新我的身份</view>
+  <view class="sz-btn sz-btn-warn" bindtap="onLogout">退出登录</view>
+</view>

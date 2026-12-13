@@ -1,0 +1,22 @@
+<view class="sz-page">
+  <view class="search-bar">
+    <input class="search-input" value="{{keyword}}" placeholder="搜索中文名或拉丁名" bindinput="onKeyword" bindconfirm="onSearch" confirm-type="search" />
+    <view class="search-btn" bindtap="onSearch">搜索</view>
+  </view>
+
+  <view class="sz-muted list-total">共 {{total}} 条已发布物种</view>
+
+  <view class="sz-card species-item" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
+    <view class="species-name">{{item.cnName}}</view>
+    <view class="species-latin">{{item.latinName}}</view>
+    <view class="species-tags">
+      <text class="sz-tag" wx:if="{{item.category}}">{{item.category}}</text>
+      <text class="sz-tag" wx:if="{{item.habitat}}">{{item.habitat}}</text>
+      <text class="sz-tag" wx:if="{{item.protectionLevel}}">{{item.protectionLevel}}</text>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="sz-empty">加载中...</view>
+  <view wx:if="{{!loading && list.length === 0}}" class="sz-empty">暂无物种档案，请先在电脑端录入</view>
+  <view wx:if="{{finished && list.length > 0}}" class="sz-empty">没有更多了</view>
+</view>

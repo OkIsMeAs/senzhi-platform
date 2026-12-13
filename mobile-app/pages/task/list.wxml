@@ -1,0 +1,24 @@
+<view class="sz-page">
+  <view class="sz-muted list-total">分派给我的任务（待接收 / 待开始 / 进行中 / 需整改）</view>
+
+  <view class="sz-card" wx:for="{{list}}" wx:key="id" data-id="{{item.id}}" bindtap="showDetail">
+    <view class="sz-row">
+      <view class="species-name">{{item.taskName}}</view>
+      <text class="sz-tag">{{item.statusText}}</text>
+    </view>
+    <view class="sz-muted">编号 {{item.taskNo}} · 作业区 {{item.workareaName || '-'}}</view>
+    <view class="sz-muted">计划点 {{item.pointDone || 0}} / {{item.pointTotal || 0}}</view>
+
+    <view class="sz-hr"></view>
+
+    <view class="btn-row">
+      <view class="mini-btn" wx:if="{{item.status === 'PENDING_ACCEPT'}}" data-id="{{item.id}}" catchtap="onAccept">接收</view>
+      <view class="mini-btn mini-btn-ghost" wx:if="{{item.status === 'PENDING_ACCEPT'}}" data-id="{{item.id}}" catchtap="onReject">拒收</view>
+      <view class="mini-btn" wx:if="{{item.status === 'WAIT_START'}}" data-id="{{item.id}}" catchtap="onStart">开始作业</view>
+      <view class="mini-btn" wx:if="{{item.status === 'RUNNING' || item.status === 'NEED_FIX'}}" data-id="{{item.id}}" catchtap="onSubmit">提交验收</view>
+    </view>
+  </view>
+
+  <view wx:if="{{loading}}" class="sz-empty">加载中...</view>
+  <view wx:if="{{!loading && list.length === 0}}" class="sz-empty">暂无分派给你的任务</view>
+</view>

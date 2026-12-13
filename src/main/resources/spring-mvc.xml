@@ -46,7 +46,14 @@
             <mvc:exclude-mapping path="/mobile/**"/>
             <mvc:exclude-mapping path="/home/**"/>
             <mvc:exclude-mapping path="/file/preview"/>
+            <mvc:exclude-mapping path="/api/**"/>
             <bean class="com.senzhi.common.LoginInterceptor"/>
+        </mvc:interceptor>
+        <!-- 移动端（微信小程序）：走 X-Token，不依赖 Cookie 会话 -->
+        <mvc:interceptor>
+            <mvc:mapping path="/api/**"/>
+            <mvc:exclude-mapping path="/api/auth/login"/>
+            <bean class="com.senzhi.common.MobileAuthInterceptor"/>
         </mvc:interceptor>
         <mvc:interceptor>
             <mvc:mapping path="/**"/>

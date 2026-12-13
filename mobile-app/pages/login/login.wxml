@@ -1,0 +1,27 @@
+<view class="login-wrap">
+  <view class="brand">
+    <view class="brand-title">森知</view>
+    <view class="brand-sub">生物多样性智慧平台 · 移动端</view>
+  </view>
+
+  <view class="sz-card">
+    <view class="field">
+      <text class="field-label">账号</text>
+      <input class="field-input" value="{{username}}" placeholder="请输入账号" bindinput="onUsername" />
+    </view>
+    <view class="field">
+      <text class="field-label">口令</text>
+      <input class="field-input" password="{{true}}" value="{{password}}" placeholder="请输入口令" bindinput="onPassword" />
+    </view>
+    <view class="sz-btn" bindtap="onLogin">{{loading ? '登录中...' : '登 录'}}</view>
+  </view>
+
+  <view class="sz-card">
+    <view class="sz-muted">演示账号（口令均为 123456）</view>
+    <view class="quick-list">
+      <view class="quick-item" wx:for="{{accounts}}" wx:key="username" data-username="{{item.username}}" bindtap="pickAccount">{{item.label}}</view>
+    </view>
+  </view>
+
+  <view class="sz-muted server-tip">服务端 {{baseUrl}}</view>
+</view>

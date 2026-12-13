@@ -1,0 +1,24 @@
+<view class="sz-page" wx:if="{{detail}}">
+  <view class="sz-card">
+    <view class="detail-name">{{detail.cnName}}</view>
+    <view class="detail-latin">{{detail.latinName}}</view>
+    <view class="sz-hr"></view>
+    <view class="kv"><text class="kv-k">物种编号</text><text class="kv-v">{{detail.speciesNo || '-'}}</text></view>
+    <view class="kv"><text class="kv-k">类群</text><text class="kv-v">{{detail.taxonName || '-'}}</text></view>
+    <view class="kv"><text class="kv-k">类别</text><text class="kv-v">{{detail.category || '-'}}</text></view>
+    <view class="kv"><text class="kv-k">生境</text><text class="kv-v">{{detail.habitat || '-'}}</text></view>
+    <view class="kv"><text class="kv-k">保护级别</text><text class="kv-v">{{detail.protectionLevel || '-'}}</text></view>
+  </view>
+
+  <view class="sz-card" wx:if="{{detail.intro}}">
+    <view class="sz-title">物种简介</view>
+    <text class="para">{{detail.intro}}</text>
+  </view>
+
+  <view class="sz-card" wx:if="{{detail.morphology}}">
+    <view class="sz-title">形态特征</view>
+    <text class="para">{{detail.morphology}}</text>
+  </view>
+</view>
+
+<view class="sz-empty" wx:if="{{loading}}">加载中...</view>
