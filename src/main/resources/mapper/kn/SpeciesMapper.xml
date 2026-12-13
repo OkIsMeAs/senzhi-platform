@@ -4,6 +4,7 @@
 <!-- 模块：kn　作者：M2　说明：物种档案，列表联分类表取中文名，禁止 select * -->
 <mapper namespace="com.senzhi.module.kn.mapper.SpeciesMapper">
 
+    <!-- 列表与详情共用字段映射，taxon_name 来自联表 -->
     <resultMap id="speciesMap" type="com.senzhi.module.kn.pojo.KnSpecies">
         <id column="id" property="id"/>
         <result column="species_no" property="speciesNo"/>
@@ -37,6 +38,7 @@
         </association>
     </resultMap>
 
+    <!-- 显式列出字段，禁止 select *，避免表结构变化影响映射 -->
     <sql id="speciesColumns">
         s.id, s.species_no, s.taxon_id, s.cn_name, s.latin_name, s.category, s.habitat,
         s.morphology, s.intro, s.protection_level, s.source, s.audit_status, s.is_recommend,
@@ -44,6 +46,7 @@
         s.update_time, s.is_deleted
     </sql>
 
+    <!-- 浏览端可见性：分类本身启用，且不存在停用的祖先分类 -->
     <sql id="catalogTaxon">
         t.is_deleted = 0 AND t.status = 'ENABLED'
         AND NOT EXISTS (
@@ -53,6 +56,7 @@
         )
     </sql>
 
+    <!-- count 与 page 共用，两边条件必须完全一致，否则总数与当前页数据会对不上 -->
     <sql id="speciesWhere">
         <where>
             s.is_deleted = 0
@@ -89,6 +93,7 @@
         </where>
     </sql>
 
+    <!-- 先取总数，为 0 时服务层直接返回空页，不再查明细 -->
     <select id="count" resultType="long">
         SELECT COUNT(1) FROM kn_species s
         LEFT JOIN kn_taxon t ON t.id = s.taxon_id
@@ -108,6 +113,7 @@
         </choose>
     </sql>
 
+    <!-- 当前页数据：比 count 多联出分类名、排序与 LIMIT -->
     <select id="page" resultMap="speciesMap">
         SELECT <include refid="speciesColumns"/>, t.taxon_name
         FROM kn_species s
@@ -117,6 +123,7 @@
         LIMIT #{offset}, #{size}
     </select>
 
+    <!-- 详情额外带分类节点的 id、层级与 path，供详情页展示分类信息 -->
     <select id="detail" resultMap="speciesDetailMap">
         SELECT <include refid="speciesColumns"/>, t.taxon_name,
                t.id AS taxon_node_id, t.rank AS taxon_rank, t.path AS taxon_path
@@ -125,6 +132,7 @@
         WHERE s.id = #{id} AND s.is_deleted = 0
     </select>
 
+    <!-- 批量按主键取物种，供收藏、知识图谱等模块回填名称 -->
     <select id="listByIds" resultMap="speciesMap">
         SELECT <include refid="speciesColumns"/>, t.taxon_name
         FROM kn_species s
@@ -134,6 +142,7 @@
         ORDER BY s.id ASC
     </select>
 
+    <!-- 首页推荐：仅已发布且分类可见，按推荐序号升序 -->
     <select id="listRecommend" resultMap="speciesMap">
         SELECT <include refid="speciesColumns"/>, t.taxon_name
         FROM kn_species s
@@ -144,6 +153,7 @@
         LIMIT #{limit}
     </select>
 
+    <!-- 首页最新收录：仅已发布且分类可见，按创建时间倒序 -->
     <select id="listLatest" resultMap="speciesMap">
         SELECT <include refid="speciesColumns"/>, t.taxon_name
         FROM kn_species s
@@ -154,22 +164,27 @@
         LIMIT #{limit}
     </select>
 
+    <!-- 加 FOR UPDATE：分类删除前统计挂靠物种数时锁住相关行，避免并发新增物种绕过校验 -->
     <select id="countByTaxon" resultType="int">
         SELECT COUNT(1) FROM kn_species WHERE taxon_id = #{taxonId} AND is_deleted = 0 FOR UPDATE
     </select>
 
+    <!-- MySQL 命名锁：同一时刻只允许一个事务分配物种编号，5 秒拿不到即返回 0 -->
     <select id="acquireNumberLock" resultType="int" useCache="false" flushCache="true">
         SELECT GET_LOCK(CONCAT(DATABASE(), '.kn_species_no'), 5)
     </select>
 
+    <!-- 释放命名锁，由事务完成回调调用，保证异常时也能释放 -->
     <select id="releaseNumberLock" resultType="int" useCache="false" flushCache="true">
         SELECT RELEASE_LOCK(CONCAT(DATABASE(), '.kn_species_no'))
     </select>
 
+    <!-- 行锁：更新前锁定物种记录，串行化同一物种的并发修改 -->
     <select id="lockSpecies" resultMap="speciesMap" useCache="false" flushCache="true">
         SELECT s.id, s.taxon_id, s.audit_status FROM kn_species s WHERE s.id = #{id} AND s.is_deleted = 0 FOR UPDATE
     </select>
 
+    <!-- 取编号数字部分的最大值：REGEXP 过滤非法编号，COALESCE 保证首次插入返回 0 -->
     <select id="maxSpeciesNumber" resultType="long">
         SELECT COALESCE(MAX(CAST(SUBSTRING(species_no, 4) AS UNSIGNED)), 0)
         FROM kn_species WHERE species_no REGEXP '^SP-[0-9]{1,18}$'
@@ -179,6 +194,7 @@
         SELECT COUNT(1) FROM kn_species WHERE is_deleted = 0 AND audit_status = 'PUBLISHED'
     </select>
 
+    <!-- 新增：编号由服务层在持锁状态下生成，自增主键回填到实体 -->
     <insert id="insertSpecies" parameterType="com.senzhi.module.kn.pojo.KnSpecies"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO kn_species (species_no, taxon_id, cn_name, latin_name, category, habitat,
@@ -189,6 +205,7 @@
                 #{isRecommend}, #{recommendSort}, #{maintainerId}, #{createBy})
     </insert>
 
+    <!-- 编辑：只改档案字段，编号、审核状态、推荐标志由各自接口维护 -->
     <update id="updateSpecies" parameterType="com.senzhi.module.kn.pojo.KnSpecies">
         UPDATE kn_species
         SET taxon_id = #{taxonId},
@@ -205,12 +222,14 @@
         WHERE id = #{id} AND is_deleted = 0
     </update>
 
+    <!-- 非发布状态自动取消推荐，避免下架物种仍占着首页推荐位 -->
     <update id="updateStatus">
         UPDATE kn_species SET audit_status = #{auditStatus}, update_by = #{operator},
             is_recommend = CASE WHEN #{auditStatus} = 'PUBLISHED' THEN is_recommend ELSE 0 END
         WHERE id = #{id} AND is_deleted = 0
     </update>
 
+    <!-- 置为推荐时要求已发布，条件不满足时影响行数为 0，服务层据此提示状态已变更 -->
     <update id="updateRecommend">
         UPDATE kn_species
         SET is_recommend = #{isRecommend}, recommend_sort = #{recommendSort}, update_by = #{operator}
@@ -218,6 +237,7 @@
           AND (#{isRecommend} = 0 OR audit_status = 'PUBLISHED')
     </update>
 
+    <!-- 逻辑删除：只置 is_deleted=1，收藏与知识关系记录保留 -->
     <update id="remove">
         UPDATE kn_species SET is_deleted = 1, update_by = #{operator}
         WHERE id = #{id} AND is_deleted = 0

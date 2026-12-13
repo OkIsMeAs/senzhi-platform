@@ -129,10 +129,13 @@ public interface SpeciesMapper {
      */
     long maxSpeciesNumber();
 
+    /** 申请 MySQL 命名锁，成功返回 1；用于物种编号串行分配，锁随事务提交或回滚释放。 */
     Integer acquireNumberLock();
 
+    /** 释放物种编号命名锁。 */
     Integer releaseNumberLock();
 
+    /** 按主键锁定物种行，供更新前的并发校验使用。 */
     KnSpecies lockSpecies(@Param("id") Long id);
 
     /**

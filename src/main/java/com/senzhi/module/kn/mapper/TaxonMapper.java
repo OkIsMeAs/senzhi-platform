@@ -73,10 +73,16 @@ public interface TaxonMapper {
      */
     KnTaxon detail(@Param("id") Long id);
 
+    /** 用 SELECT ... FOR UPDATE 锁定节点行，事务结束时释放。 */
     KnTaxon lockTaxon(@Param("id") Long id);
 
+    /**
+     * 以父节点为锚点 LEFT JOIN 查询其启用子节点。
+     * 父节点不存在或已停用时返回 null，用于区分“无子节点”与“节点不可见”。
+     */
     KnTaxon detailWithEnabledChildren(@Param("id") Long id);
 
+    /** 统计该节点是否存在停用的祖先，返回 0 表示当前节点在浏览端可见。 */
     int countDisabledAncestors(@Param("id") Long id);
 
     /**

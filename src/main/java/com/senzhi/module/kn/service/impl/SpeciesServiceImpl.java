@@ -36,6 +36,10 @@ public class SpeciesServiceImpl implements SpeciesService {
     @Autowired
     private TaxonService taxonService;
 
+    /**
+     * 分页查询：先按同一套条件 count，再查当前页，保证总数与数据一致。
+     * 当前页为空且页码大于 1 时回退到最后一页，避免删到空页后前端显示“暂无数据”。
+     */
     @Override
     public PageResult<KnSpecies> page(SpeciesQuery query) {
         SpeciesQuery q = query == null ? new SpeciesQuery() : query;
@@ -52,6 +56,7 @@ public class SpeciesServiceImpl implements SpeciesService {
         return PageResult.of(q, total, rows);
     }
 
+    /** 浏览端分页：强制覆盖审核状态并附加分类可见性，防止前端传参越权查看草稿。 */
     @Override
     public PageResult<KnSpecies> pagePublished(SpeciesQuery query) {
         SpeciesQuery q = query == null ? new SpeciesQuery() : query;
@@ -61,6 +66,7 @@ public class SpeciesServiceImpl implements SpeciesService {
         return page(q);
     }
 
+    /** 按主键取物种，不含状态与分类可见性校验，供模块内部调用。 */
     @Override
     public KnSpecies detail(Long id) {
         KnSpecies species = speciesMapper.detail(id);
@@ -70,6 +76,7 @@ public class SpeciesServiceImpl implements SpeciesService {
         return species;
     }
 
+    /** 浏览端详情：物种须已发布，且所属分类启用、无停用祖先，否则一律按“不存在”处理。 */
     @Override
     public KnSpecies detailPublished(Long id) {
         KnSpecies species = detail(id);
@@ -87,11 +94,13 @@ public class SpeciesServiceImpl implements SpeciesService {
         return species;
     }
 
+    /** 供其他模块按主键取物种，语义同 detail。 */
     @Override
     public KnSpecies getById(Long id) {
         return detail(id);
     }
 
+    /** 批量取物种，供收藏、知识图谱等只读场景回填名称。 */
     @Override
     public List<KnSpecies> listByIds(List<Long> ids) {
         if (ids == null || ids.isEmpty()) {
@@ -100,6 +109,11 @@ public class SpeciesServiceImpl implements SpeciesService {
         return speciesMapper.listByIds(ids);
     }
 
+    /**
+     * 新增与编辑共用。
+     * 新增：先抢编号锁再生成 SP-xxxx，初始状态为草稿、不推荐；编辑：不允许改编号与审核状态。
+     * 两种情况都要求挂靠的分类是启用中的“种”级节点，否则物种会挂在不存在的层级上。
+     */
     @Override
     public void save(KnSpecies species, Long operatorId) {
         if (species == null || !StringUtils.hasText(species.getCnName())) {
@@ -139,6 +153,7 @@ public class SpeciesServiceImpl implements SpeciesService {
         }
     }
 
+    /** 逻辑删除：只置 is_deleted=1，影响行数为 0 说明记录不存在或已删。 */
     @Override
     public void remove(Long id, Long operatorId) {
         if (speciesMapper.remove(id, operatorId) == 0) {
@@ -146,11 +161,13 @@ public class SpeciesServiceImpl implements SpeciesService {
         }
     }
 
+    /** 批量删除：逐条调用 remove，单条失败只记录原因，不影响其余记录。 */
     @Override
     public BatchResult batchRemove(List<Long> ids, Long operatorId) {
         return BatchResult.process(ids, id -> remove(id, operatorId));
     }
 
+    /** 状态流转：四个枚举值之外一律拒绝；非发布状态时 SQL 会把推荐标志清零。 */
     @Override
     public void updateStatus(Long id, String auditStatus, Long operatorId) {
         if (!KnConstants.AUDIT_DRAFT.equals(auditStatus) && !KnConstants.AUDIT_PENDING.equals(auditStatus)
@@ -163,6 +180,7 @@ public class SpeciesServiceImpl implements SpeciesService {
         }
     }
 
+    /** 推荐开关：只有已发布物种能置为推荐，取消推荐不受状态限制。 */
     @Override
     public void changeRecommend(Long id, Integer isRecommend, Integer recommendSort, Long operatorId) {
         KnSpecies species = detail(id);
@@ -176,16 +194,19 @@ public class SpeciesServiceImpl implements SpeciesService {
         }
     }
 
+    /** 首页推荐位：只取已发布、已标推荐且分类可见的物种，按推荐排序号升序。 */
     @Override
     public List<KnSpecies> listRecommend(int limit) {
         return speciesMapper.listRecommend(limit <= 0 ? KnConstants.HOME_RECOMMEND_LIMIT : Math.min(limit, 100));
     }
 
+    /** 首页最新收录：只取已发布且分类可见的物种，按创建时间倒序。 */
     @Override
     public List<KnSpecies> listLatest(int limit) {
         return speciesMapper.listLatest(limit <= 0 ? KnConstants.HOME_LATEST_LIMIT : limit);
     }
 
+    /** 取当前最大编号的数字部分加一，格式化为 SP-0001 形式；须在持有编号锁时调用。 */
     private String nextSpeciesNo() {
         long next = speciesMapper.maxSpeciesNumber() + 1L;
         return KnConstants.SPECIES_NO_PREFIX + String.format(Locale.ROOT, "%04d", next);

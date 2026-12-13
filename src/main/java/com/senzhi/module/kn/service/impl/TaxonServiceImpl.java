@@ -50,6 +50,10 @@ public class TaxonServiceImpl implements TaxonService {
     @Autowired
     private SpeciesMapper speciesMapper;
 
+    /**
+     * 全量树：一次取出所有启用节点，用 id 索引在内存里拼父子关系。
+     * 只在需要整棵树时用（如下拉），页面分类树走 children 逐层懒加载。
+     */
     @Override
     public List<KnTaxon> tree() {
         List<KnTaxon> all = taxonMapper.listAll();
@@ -70,6 +74,11 @@ public class TaxonServiceImpl implements TaxonService {
         return roots;
     }
 
+    /**
+     * 懒加载一层子节点。
+     * parentId=0 走 list 按 parent_id=0 查根层；其余以父节点为锚点 JOIN 查子节点，
+     * 这样能同时区分“父节点不存在”与“父节点存在但没有子节点”。
+     */
     @Override
     public List<KnTaxon> children(Long parentId) {
         if (parentId == null || parentId.longValue() == KnConstants.ROOT_PARENT_ID) {
@@ -86,6 +95,7 @@ public class TaxonServiceImpl implements TaxonService {
         return children;
     }
 
+    /** 平铺列表：查完统一回填每个节点的物种数，其中只有浏览端才只统计已发布物种。 */
     @Override
     public List<KnTaxon> list(TaxonQuery query) {
         TaxonQuery q = query == null ? new TaxonQuery() : query;
@@ -94,6 +104,7 @@ public class TaxonServiceImpl implements TaxonService {
         return rows;
     }
 
+    /** 分页查询：count 与 page 共用同一套条件，空页时回退到最后一页，再批量回填物种数。 */
     @Override
     public PageResult<KnTaxon> page(TaxonQuery query) {
         TaxonQuery q = query == null ? new TaxonQuery() : query;
@@ -111,6 +122,7 @@ public class TaxonServiceImpl implements TaxonService {
         return PageResult.of(q, total, rows);
     }
 
+    /** 浏览端分页：强制覆盖为启用状态，防止前端传 DISABLED 越权查看停用节点。 */
     @Override
     public PageResult<KnTaxon> pageEnabled(TaxonQuery query) {
         TaxonQuery q = query == null ? new TaxonQuery() : query;
@@ -119,6 +131,7 @@ public class TaxonServiceImpl implements TaxonService {
         return page(q);
     }
 
+    /** 浏览端平铺列表：强制覆盖为启用状态，与分页口径保持一致。 */
     @Override
     public List<KnTaxon> listEnabled(TaxonQuery query) {
         TaxonQuery q = query == null ? new TaxonQuery() : query;
@@ -127,6 +140,7 @@ public class TaxonServiceImpl implements TaxonService {
         return list(q);
     }
 
+    /** 按主键取节点，不做启停校验，供管理端与内部逻辑使用。 */
     @Override
     public KnTaxon detail(Long id) {
         KnTaxon taxon = taxonMapper.detail(id);
@@ -136,6 +150,7 @@ public class TaxonServiceImpl implements TaxonService {
         return taxon;
     }
 
+    /** 浏览端详情：节点本身启用且所有祖先都启用才可见，否则按“不存在”处理。 */
     @Override
     public KnTaxon detailEnabled(Long id) {
         KnTaxon taxon = detail(id);
@@ -145,6 +160,7 @@ public class TaxonServiceImpl implements TaxonService {
         return taxon;
     }
 
+    /** 加行锁并校验节点可见：新增物种挂靠分类时调用，避免校验通过后分类被并发停用。 */
     @Override
     public KnTaxon lockEnabled(Long id) {
         KnTaxon taxon = lockTaxon(id);
@@ -154,6 +170,7 @@ public class TaxonServiceImpl implements TaxonService {
         return taxon;
     }
 
+    /** 用 SELECT ... FOR UPDATE 锁定节点行，锁随事务结束释放。 */
     private KnTaxon lockTaxon(Long id) {
         KnTaxon taxon = taxonMapper.lockTaxon(id);
         if (taxon == null) {
@@ -162,6 +179,7 @@ public class TaxonServiceImpl implements TaxonService {
         return taxon;
     }
 
+    /** 拼中文路径（界 / 门 / … / 种），只用于展示，不写回数据库。 */
     @Override
     public String pathOf(Long taxonId) {
         List<KnTaxon> chain = ancestors(taxonId);
@@ -175,6 +193,10 @@ public class TaxonServiceImpl implements TaxonService {
         return builder.toString();
     }
 
+    /**
+     * 祖先链：从节点自身的 path 解析出各级 id，一次批量查回后按 level_no 升序。
+     * path 形如 /1/7/12/，末位就是自身，所以直接连同自己一起查。
+     */
     @Override
     public List<KnTaxon> ancestors(Long taxonId) {
         KnTaxon self = detail(taxonId);
@@ -192,6 +214,12 @@ public class TaxonServiceImpl implements TaxonService {
         return chain;
     }
 
+    /**
+     * 新增与编辑共用。
+     * 新增：先插入占位路径，拿到自增主键后再回写 /父路径/自身id/ 的完整 path；
+     * 编辑：上级与层级禁止修改（否则 path 与层级会整体错位），只更新名称、排序等字段。
+     * 层级必须等于父节点 level_no+1（根节点固定为 1），同级不允许重名。
+     */
     @Override
     public void save(KnTaxon taxon, Long operatorId) {
         if (taxon == null || !StringUtils.hasText(taxon.getTaxonName())) {
@@ -248,6 +276,7 @@ public class TaxonServiceImpl implements TaxonService {
         }
     }
 
+    /** 逻辑删除：先锁行，再校验无子节点、无挂靠物种，防止删除瞬间被并发挂上新数据。 */
     @Override
     public void remove(Long id, Long operatorId) {
         lockTaxon(id);
@@ -262,11 +291,16 @@ public class TaxonServiceImpl implements TaxonService {
         }
     }
 
+    /** 批量删除：逐条调用 remove，被拒节点只记录原因，其余照常删除。 */
     @Override
     public BatchResult batchRemove(List<Long> ids, Long operatorId) {
         return BatchResult.process(ids, id -> remove(id, operatorId));
     }
 
+    /**
+     * 启停节点：只接受 ENABLED/DISABLED。
+     * 停用不级联更新子节点，读取时由 path 前缀的祖先过滤统一隐藏，恢复启用后子树自动可见。
+     */
     @Override
     public void updateStatus(Long id, String status, Long operatorId) {
         if (!KnConstants.STATUS_ENABLED.equals(status) && !KnConstants.STATUS_DISABLED.equals(status)) {
@@ -298,6 +332,7 @@ public class TaxonServiceImpl implements TaxonService {
     }
 
 
+    /** 把 /1/7/12/ 形式的 path 拆成 id 列表，空段自动跳过。 */
     private List<Long> parsePathIds(String path) {
         List<Long> ids = new ArrayList<Long>();
         if (!StringUtils.hasText(path)) {

@@ -20,6 +20,7 @@ public final class KnRoleUtil {
     private KnRoleUtil() {
     }
 
+    /** 建议审核权限：仅管理员与超级管理员可审核，专家只负责档案维护。 */
     public static boolean canReviewSuggestions(LoginUser user) {
         if (user == null || user.getRoleCodes() == null) {
             return false;

@@ -4,6 +4,7 @@
 <!-- 模块：kn　作者：M2　说明：分类节点，字段与 kn_taxon 一一对应，禁止 select * -->
 <mapper namespace="com.senzhi.module.kn.mapper.TaxonMapper">
 
+    <!-- 节点字段映射，child_count 是子查询统计出的直接子节点数 -->
     <resultMap id="taxonMap" type="com.senzhi.module.kn.pojo.KnTaxon">
         <id column="id" property="id"/>
         <result column="parent_id" property="parentId"/>
@@ -23,16 +24,19 @@
         <result column="child_count" property="childCount"/>
     </resultMap>
 
+    <!-- 父节点 + 其启用子节点：子节点字段用 child_ 前缀，notNullColumn 保证无子节点时不生成空对象 -->
     <resultMap id="taxonWithChildren" type="com.senzhi.module.kn.pojo.KnTaxon" extends="taxonMap">
         <collection property="children" resultMap="taxonMap" columnPrefix="child_" notNullColumn="id"/>
     </resultMap>
 
+    <!-- 显式列 + 直接子节点数，前端据此决定是否显示展开箭头 -->
     <sql id="taxonColumns">
         t.id, t.parent_id, t.taxon_name, t.latin_name, t.rank, t.level_no, t.path, t.source,
         t.sort_no, t.status, t.create_by, t.create_time, t.update_by, t.update_time, t.is_deleted,
         (SELECT COUNT(1) FROM kn_taxon c WHERE c.parent_id = t.id AND c.is_deleted = 0) AS child_count
     </sql>
 
+    <!-- path 前缀匹配：只要存在停用祖先，当前节点在浏览端就整体不可见 -->
     <sql id="noDisabledAncestor">
         NOT EXISTS (
             SELECT 1 FROM kn_taxon ancestor
@@ -41,6 +45,7 @@
         )
     </sql>
 
+    <!-- 列表与分页共用；查启用状态时额外叠加祖先过滤，管理端查停用时不再过滤 -->
     <sql id="taxonWhere">
         <where>
             t.is_deleted = 0
@@ -74,6 +79,7 @@
         </choose>
     </sql>
 
+    <!-- 平铺列表：按层级、排序号、主键输出，不受分页影响 -->
     <select id="list" resultMap="taxonMap">
         SELECT <include refid="taxonColumns"/>
         FROM kn_taxon t
@@ -81,11 +87,13 @@
         ORDER BY t.level_no ASC, t.sort_no ASC, t.id ASC
     </select>
 
+    <!-- 与 page 共用同一套 where，保证总数与当前页数据一致 -->
     <select id="count" resultType="long">
         SELECT COUNT(1) FROM kn_taxon t
         <include refid="taxonWhere"/>
     </select>
 
+    <!-- 当前页数据：默认按层级、排序号、主键排序，白名单字段可覆盖 -->
     <select id="page" resultMap="taxonMap">
         SELECT <include refid="taxonColumns"/>
         FROM kn_taxon t
@@ -94,7 +102,11 @@
         LIMIT #{offset}, #{size}
     </select>
 
-    <!-- 返回键：taxonId 分类主键、speciesCount 该节点及其下级物种数 -->
+    <!--
+        一次算出全表节点的物种数：用 path 前缀匹配统计“当前节点及其所有下级”，避免逐节点查询。
+        返回键：taxonId 分类主键、speciesCount 该节点及其下级物种数。
+        publishedOnly=true 时只统计已发布物种，且要求物种挂靠的分类启用、无停用祖先。
+    -->
     <select id="countSpeciesUnder" resultType="map">
         SELECT t.id AS taxonId,
                (SELECT COUNT(1) FROM kn_species s
@@ -113,11 +125,16 @@
         WHERE t.is_deleted = 0
     </select>
 
+    <!-- 行锁：保存子节点、删除节点前先锁住目标节点，防止并发改层级 -->
     <select id="lockTaxon" resultMap="taxonMap" useCache="false" flushCache="true">
         SELECT t.id, t.parent_id, t.rank, t.level_no, t.path, t.status
         FROM kn_taxon t WHERE t.id = #{id} AND t.is_deleted = 0 FOR UPDATE
     </select>
 
+    <!--
+        懒加载子节点：以父节点为锚点 LEFT JOIN 其启用子节点。
+        父节点不存在、已停用或存在停用祖先时整行查不到，服务层据此返回“节点不存在或已停用”。
+    -->
     <select id="detailWithEnabledChildren" resultMap="taxonWithChildren" resultOrdered="true">
         SELECT <include refid="taxonColumns"/>,
                c.id AS child_id, c.parent_id AS child_parent_id, c.taxon_name AS child_taxon_name,
@@ -133,10 +150,12 @@
         ORDER BY t.id, c.sort_no, c.id
     </select>
 
+    <!-- 反向用法：NOT (无停用祖先) 计数大于 0 即说明该节点被祖先停用连带隐藏 -->
     <select id="countDisabledAncestors" resultType="int">
         SELECT COUNT(1) FROM kn_taxon t WHERE t.id = #{id} AND NOT (<include refid="noDisabledAncestor"/>)
     </select>
 
+    <!-- 整棵启用树，供 tree 接口在内存里拼装父子关系 -->
     <select id="listAll" resultMap="taxonMap">
         SELECT <include refid="taxonColumns"/>
         FROM kn_taxon t
@@ -144,12 +163,14 @@
         ORDER BY t.level_no ASC, t.sort_no ASC, t.id ASC
     </select>
 
+    <!-- 内部详情：不做启停过滤，管理端编辑与保存校验使用 -->
     <select id="detail" resultMap="taxonMap">
         SELECT <include refid="taxonColumns"/>
         FROM kn_taxon t
         WHERE t.id = #{id} AND t.is_deleted = 0
     </select>
 
+    <!-- 祖先链查询：按 path 解析出的 id 集合批量取回 -->
     <select id="listByIds" resultMap="taxonMap">
         SELECT <include refid="taxonColumns"/>
         FROM kn_taxon t
@@ -158,6 +179,7 @@
         ORDER BY t.level_no ASC, t.sort_no ASC, t.id ASC
     </select>
 
+    <!-- 同级重名校验：只有未删除的节点参与比较 -->
     <select id="selectByName" resultMap="taxonMap">
         SELECT <include refid="taxonColumns"/>
         FROM kn_taxon t
@@ -165,14 +187,17 @@
         LIMIT 1
     </select>
 
+    <!-- 加 FOR UPDATE：删除前锁住子节点集合，防止校验通过后并发插入子节点 -->
     <select id="countChildren" resultType="int">
         SELECT COUNT(1) FROM kn_taxon WHERE parent_id = #{parentId} AND is_deleted = 0 FOR UPDATE
     </select>
 
+    <!-- 删除前统计直接挂靠在该节点下的物种数 -->
     <select id="countSpecies" resultType="int">
         SELECT COUNT(1) FROM kn_species WHERE taxon_id = #{taxonId} AND is_deleted = 0
     </select>
 
+    <!-- 新增：path 先写占位值，拿到自增主键后由服务层回写完整路径 -->
     <insert id="insertTaxon" parameterType="com.senzhi.module.kn.pojo.KnTaxon"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO kn_taxon (parent_id, taxon_name, latin_name, `rank`, level_no, path, source,
@@ -181,6 +206,7 @@
                 #{sortNo}, #{status}, #{createBy})
     </insert>
 
+    <!-- 更新：path 一并回写，新增后的第二次调用就是补全物化路径 -->
     <update id="updateTaxon" parameterType="com.senzhi.module.kn.pojo.KnTaxon">
         UPDATE kn_taxon
         SET taxon_name = #{taxonName},
@@ -194,11 +220,13 @@
         WHERE id = #{id} AND is_deleted = 0
     </update>
 
+    <!-- 启停：只改当前节点状态，后代可见性由祖先过滤在查询时统一处理 -->
     <update id="updateStatus">
         UPDATE kn_taxon SET status = #{status}, update_by = #{operator}
         WHERE id = #{id} AND is_deleted = 0
     </update>
 
+    <!-- 逻辑删除：只置 is_deleted=1，历史物种与知识关系记录保留 -->
     <update id="remove">
         UPDATE kn_taxon SET is_deleted = 1, update_by = #{operator}
         WHERE id = #{id} AND is_deleted = 0
