@@ -34,3 +34,8 @@ SELECT u.username, u.real_name, GROUP_CONCAT(r.role_code) AS roles
   LEFT JOIN sys_role r ON r.id = ur.role_id
  WHERE u.username IN ('admin2', 'superadmin')
  GROUP BY u.id;
+
+-- 补齐密保：便于验收“忘记密码”流程（问题：平台名称，答案：森知）
+UPDATE sys_user SET secret_question = '平台名称',
+       secret_answer = '69cc3042d2bd0a61ce6c191f193ec6dbdb784d2142805e1cf2de6ec70c862c4e'
+ WHERE username IN ('admin2', 'superadmin');

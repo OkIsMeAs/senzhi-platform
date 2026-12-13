@@ -35,6 +35,7 @@
             <div class="layui-input-block">
                 <button class="layui-btn sz-btn-primary" lay-submit lay-filter="doLogin">登 录</button>
                 <a href="${pageContext.request.contextPath}/sys/auth/register" class="sz-link">注册账号</a>
+                <a href="${pageContext.request.contextPath}/sys/auth/forgot" class="sz-link" style="margin-left:14px">忘记密码</a>
             </div>
         </div>
     </form>

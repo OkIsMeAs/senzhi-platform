@@ -61,6 +61,12 @@ public class AuthController {
         return "sys/register";
     }
 
+    /** 找回密码页：只用密保问题重置，不依赖邮箱或短信。 */
+    @GetMapping("/forgot")
+    public String forgotPage() {
+        return "sys/forgot";
+    }
+
     @PostMapping("/register")
     @ResponseBody
     public Result<Void> register(SysUser user,
@@ -76,7 +82,17 @@ public class AuthController {
     @GetMapping("/secretQuestion")
     @ResponseBody
     public Result<String> secretQuestion(@RequestParam("username") String username) {
-        return Result.ok(authService.secretQuestion(username));
+        String question;
+        try {
+            question = authService.secretQuestion(username);
+        } catch (BusinessException e) {
+            return Result.fail(e.getCode(), e.getMessage());
+        }
+        // 没设密保问题的老账号无法自助找回，明确告知走管理员重置
+        if (question == null || question.trim().isEmpty()) {
+            return Result.fail(ErrorCode.PARAM_ERROR, "该账号未设置密保问题，请联系管理员重置");
+        }
+        return Result.ok(question);
     }
 
     @PostMapping("/resetPassword")
@@ -84,7 +100,12 @@ public class AuthController {
     public Result<Void> resetPassword(@RequestParam("username") String username,
                                       @RequestParam("secretAnswer") String secretAnswer,
                                       @RequestParam("newPassword") String newPassword) {
-        authService.resetPassword(username, secretAnswer, newPassword);
+        // 该接口由找回密码页以 AJAX 调用，错误要按 Result 返回，前端才能弹出具体原因
+        try {
+            authService.resetPassword(username, secretAnswer, newPassword);
+        } catch (BusinessException e) {
+            return Result.fail(e.getCode(), e.getMessage());
+        }
         return Result.ok("密码已重置，请重新登录", null);
     }
 
