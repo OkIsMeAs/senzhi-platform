@@ -2,6 +2,8 @@
 
 .sz-kn-layout { display: flex; align-items: flex-start; gap: 14px; }
 
+#speciesForm .layui-form-label { width: 110px; }
+
 .sz-kn-tree {
     width: 240px;
     flex: none;

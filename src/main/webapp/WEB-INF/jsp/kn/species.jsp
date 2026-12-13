@@ -180,15 +180,6 @@
             ]]
         });
 
-        // 新增/编辑弹窗里“所属分类”下拉的数据源，只有维护角色才需要加载
-        var taxonList = [];
-        if (canManage) {
-            sz.ajax({
-                url: readBase + '/taxon/list', type: 'get',
-                success: function (list) { taxonList = list || []; }
-            });
-        }
-
         // 左侧分类树：按父节点懒加载；点击节点后交给 onSelect 决定是过滤还是跳详情
         var treeApi = kn.tree({
             el: '#taxonTree', selectedId: init.taxonId, readBase: readBase,
@@ -297,12 +288,21 @@
             reload(1);
         });
 
-        /** 按层级用全角空格缩进，生成“所属分类”下拉项，视觉上体现树形关系。 */
-        function taxonOptions(selected) {
-            var html = '<option value="">请选择</option>';
+        /** 保存时只能挂靠启用的种级节点，等选项就绪后再打开弹窗。 */
+        function openForm(row) {
+            sz.ajax({
+                url: readBase + '/taxon/list', type: 'get',
+                data: {rank: 'SPECIES', status: 'ENABLED'},
+                success: function (list) { showForm(row || {}, list || []); }
+            });
+        }
+
+        function taxonOptions(taxonList, selected) {
+            var hint = taxonList.length ? '请选择或搜索种级分类' : '暂无可用分类，请先在分类体系中添加或启用种级节点';
+            var html = '<option value="">' + hint + '</option>';
             taxonList.forEach(function (t) {
                 html += '<option value="' + t.id + '"' + (String(selected) === String(t.id) ? ' selected' : '') + '>'
-                    + new Array(t.levelNo).join('　') + kn.esc(t.taxonName) + '</option>';
+                    + kn.esc(t.taxonName) + '</option>';
             });
             return html;
         }
@@ -311,9 +311,8 @@
          * 新增/编辑弹窗：row 为空表示新增，有 id 表示编辑。
          * 保存成功后同时刷新列表与分类树，保证树上的物种数同步。
          */
-        function openForm(row) {
-            row = row || {};
-            var html = '<form class="layui-form sz-dialog" id="speciesForm" style="padding:16px 20px">'
+        function showForm(row, taxonList) {
+            var html = '<form class="layui-form sz-dialog" id="speciesForm" lay-filter="speciesForm" style="padding:16px 20px">'
                 + '<div class="layui-form-item"><label class="layui-form-label">中文名</label>'
                 + '<div class="layui-input-block"><input name="cnName" value="' + kn.esc(row.cnName) + '" class="layui-input"></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">学名</label>'
@@ -324,9 +323,9 @@
                 + '<option value="PLANT"' + (row.category === 'PLANT' ? ' selected' : '') + '>植物</option>'
                 + '</select></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">所属分类</label>'
-                + '<div class="layui-input-block"><select name="taxonId">' + taxonOptions(row.taxonId) + '</select></div></div>'
+                + '<div class="layui-input-block"><select name="taxonId" lay-search>' + taxonOptions(taxonList, row.taxonId) + '</select></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">生境</label>'
-                + '<div class="layui-input-block"><input name="habitat" value="' + kn.esc(row.habitat) + '" class="layui-input"></div></div>'
+                + '<div class="layui-input-block"><input name="habitat" placeholder="请输入生境，如森林、湿地或草原" value="' + kn.esc(row.habitat) + '" class="layui-input"></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">保护等级</label>'
                 + '<div class="layui-input-block"><input name="protectionLevel" value="' + kn.esc(row.protectionLevel) + '" class="layui-input"></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">资料来源</label>'
@@ -339,6 +338,9 @@
             layer.open({
                 type: 1, title: row.id ? '编辑物种' : '新增物种', area: ['720px', '640px'], content: html,
                 btn: ['保存', '取消'],
+                success: function () {
+                    layui.form.render('select', 'speciesForm');
+                },
                 yes: function (index, layero) {
                     var $btn = layero.find('.layui-layer-btn0');
                     if ($btn.hasClass('layui-btn-disabled')) { return; }

@@ -267,7 +267,7 @@
                 ranks += '<option value="' + k + '"' + (row.rank === k ? ' selected' : '') + '>' + kn.rankText[k] + '</option>';
             });
             var editing = !!row.id;
-            var html = '<form class="layui-form sz-dialog" id="taxonForm" style="padding:16px 20px">'
+            var html = '<form class="layui-form sz-dialog" id="taxonForm" lay-filter="taxonForm" style="padding:16px 20px">'
                 + '<div class="layui-form-item"><label class="layui-form-label">名称</label>'
                 + '<div class="layui-input-block"><input name="taxonName" value="' + kn.esc(row.taxonName) + '" class="layui-input"></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">拉丁名</label>'
@@ -275,7 +275,7 @@
                 + '<div class="layui-form-item"><label class="layui-form-label">层级</label>'
                 + '<div class="layui-input-block"><select name="rank">' + ranks + '</select></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">上级</label>'
-                + '<div class="layui-input-block"><select name="parentId"' + (editing ? ' disabled' : '') + '>' + opts + '</select>'
+                + '<div class="layui-input-block"><select name="parentId" lay-search' + (editing ? ' disabled' : '') + '>' + opts + '</select>'
                 + (editing ? '<div class="sz-tip">上级不支持调整，如需迁移请新建节点</div>' : '') + '</div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">排序</label>'
                 + '<div class="layui-input-block"><input name="sortNo" value="' + (row.sortNo || 0) + '" class="layui-input"></div></div>'
@@ -285,6 +285,9 @@
             layer.open({
                 type: 1, title: editing ? '编辑分类' : '新增分类', area: ['600px', '480px'], content: html,
                 btn: ['保存', '取消'],
+                success: function () {
+                    layui.form.render('select', 'taxonForm');
+                },
                 yes: function (index, layero) {
                     var $btn = layero.find('.layui-layer-btn0');
                     if ($btn.hasClass('layui-btn-disabled')) { return; }
