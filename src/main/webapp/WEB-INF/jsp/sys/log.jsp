@@ -30,6 +30,7 @@
                     data: res.data ? res.data.list : []};
             },
             cols: [[
+                {type: 'checkbox', fixed: 'left'},
                 {field: 'moduleCode', title: '模块', width: 80},
                 {field: 'action', title: '动作', width: 140},
                 {field: 'operatorName', title: '操作人', width: 110},
@@ -40,6 +41,14 @@
                 {field: 'ip', title: 'IP', width: 130},
                 {field: 'createTime', title: '时间', width: 170}
             ]]
+        });
+
+        <%-- 日志只读：批量动作只提供“导出所选”，不提供删除或改状态 --%>
+        sz.batch.bind({
+            tableId: 'logTable', filter: 'logTable',
+            buttons: [
+                {label: '导出所选', download: '/sys/log/export'}
+            ]
         });
 
         $('#btnSearch').on('click', function () {

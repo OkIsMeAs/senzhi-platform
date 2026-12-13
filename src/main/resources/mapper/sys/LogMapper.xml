@@ -65,4 +65,11 @@
         </where>
     </select>
 
+<select id="listByIds" resultMap="logMap">
+        SELECT <include refid="logColumns"/> FROM sys_operation_log
+        WHERE id IN
+        <foreach collection="ids" item="item" open="(" separator="," close=")">#{item}</foreach>
+        ORDER BY id DESC
+    </select>
+
 </mapper>

@@ -19,4 +19,7 @@ public interface RoleService {
     void remove(Long id, Long operatorId);
 
     void updateStatus(Long id, String status, Long operatorId);
+
+    /** 批量启用/停用：逐条复用单条逻辑，内置超管角色不可停用等保护照常生效。 */
+    void batchUpdateStatus(List<Long> ids, String status, Long operatorId);
 }

@@ -79,6 +79,17 @@ public class RoleController {
         return Result.ok("状态已更新", null);
     }
 
+    /** 批量启用/停用：ids 为主键逗号串，与 sz.batch 组件约定一致。 */
+    @PostMapping("/batchStatus")
+    @ResponseBody
+    public Result<Void> batchStatus(@RequestParam("ids") String ids,
+                                    @RequestParam("status") String status,
+                                    HttpSession session) {
+        List<Long> idList = parseIds(ids);
+        roleService.batchUpdateStatus(idList, status, currentId(session));
+        return Result.ok("已更新 " + idList.size() + " 个角色", null);
+    }
+
     @PostMapping("/grant")
     @ResponseBody
     public Result<Void> grant(@RequestParam("userId") Long userId,
@@ -87,6 +98,27 @@ public class RoleController {
         List<Long> ids = roleIds == null ? null : Arrays.asList(roleIds);
         userRoleService.resetRoles(userId, ids, currentId(session));
         return Result.ok("授权已保存", null);
+    }
+
+    /** 逗号串转主键列表，非法片段直接跳过。 */
+    private List<Long> parseIds(String ids) {
+        List<Long> list = new java.util.ArrayList<Long>();
+        if (ids == null) {
+            return list;
+        }
+        String[] parts = ids.split(",");
+        for (int i = 0; i < parts.length; i++) {
+            String text = parts[i] == null ? "" : parts[i].trim();
+            if (text.length() == 0) {
+                continue;
+            }
+            try {
+                list.add(Long.valueOf(text));
+            } catch (NumberFormatException e) {
+                continue;
+            }
+        }
+        return list;
     }
 
     private Long currentId(HttpSession session) {

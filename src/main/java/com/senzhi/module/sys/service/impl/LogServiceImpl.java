@@ -50,4 +50,12 @@ public class LogServiceImpl implements LogService {
         }
         return PageResult.of(query, total, logMapper.pageLog(query, query.getOffset(), query.getPageSize()));
     }
+
+    @Override
+    public java.util.List<SysOperationLog> listByIds(java.util.List<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return new ArrayList<SysOperationLog>();
+        }
+        return logMapper.listByIds(ids);
+    }
 }

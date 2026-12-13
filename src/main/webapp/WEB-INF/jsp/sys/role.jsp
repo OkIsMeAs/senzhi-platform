@@ -23,6 +23,7 @@
                     if (res.code !== 0) { layer.msg(res.msg); return; }
                     table.render({
                         elem: '#roleTable', data: res.data, page: false, cols: [[
+                            {type: 'checkbox', fixed: 'left'},
                             {field: 'roleName', title: '角色名称', width: 160},
                             {field: 'roleCode', title: '角色编码', width: 180},
                             {field: 'permCodes', title: '权限标识', width: 260},
@@ -32,12 +33,29 @@
                                 return '<a class="layui-btn layui-btn-xs" lay-event="edit">编辑</a>'
                                     + '<a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>';
                             }}
-                        ]]
+                        ]] 
                     });
+                    bindBatch();
                 }
             });
         }
         load();
+
+        <%-- 批量启停走公共组件 sz.batch；表格数据每次重载，组件只绑定一次 --%>
+        var batchBound = false;
+        function bindBatch() {
+            if (batchBound) { return; }
+            batchBound = true;
+            sz.batch.bind({
+                tableId: 'roleTable', filter: 'roleTable',
+                buttons: [
+                    {label: '批量启用', url: '/sys/role/batchStatus', extra: {status: 'ENABLED'}},
+                    {label: '批量停用', url: '/sys/role/batchStatus', extra: {status: 'DISABLED'}, danger: true,
+                        confirm: '确定停用所选角色？超级管理员角色会被系统拒绝停用。'}
+                ],
+                onDone: load
+            });
+        }
 
         function openForm(row) {
             row = row || {};

@@ -186,6 +186,19 @@ public class UserServiceImpl implements UserService {
         userMapper.updateUser(patch);
     }
 
+    @Override
+    public void batchUpdateStatus(List<Long> ids, String status, Long operatorId) {
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "请先选择账号");
+        }
+        if (!"ENABLED".equals(status) && !"DISABLED".equals(status)) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "状态取值不合法");
+        }
+        for (int i = 0; i < ids.size(); i++) {
+            updateStatus(ids.get(i), status, operatorId);
+        }
+    }
+
     private void fillRoles(SysUser user) {
         List<SysRole> roles = userMapper.selectRolesByUser(user.getId());
         List<Long> roleIds = new ArrayList<Long>();

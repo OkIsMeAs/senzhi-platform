@@ -40,6 +40,7 @@
                 };
             },
             cols: [[
+                {type: 'checkbox', fixed: 'left'},
                 {field: 'userNo', title: '学号工号', width: 130},
                 {field: 'username', title: '登录名', width: 130},
                 {field: 'realName', title: '姓名', width: 110},
@@ -57,7 +58,19 @@
             ]]
         });
 
+        <%-- 批量操作走公共组件 sz.batch，复选框与“已选 N 项”由组件统一维护 --%>
+        var batch = sz.batch.bind({
+            tableId: 'userTable', filter: 'userTable',
+            getId: function (d) { return d.id; },
+            buttons: [
+                {label: '批量启用', url: '/sys/user/batchStatus', extra: {status: 'ENABLED'}},
+                {label: '批量禁用', url: '/sys/user/batchStatus', extra: {status: 'DISABLED'}, danger: true,
+                    confirm: '确定禁用所选账号？禁用后其已登录会话将在下一次请求时失效。'}
+            ]
+        });
+
         function reload() {
+            batch.reset();
             table.reload('userTable', {where: {
                 keyword: $('#kw').val(), status: $('#statusSel').val(), pageNum: 1
             }});

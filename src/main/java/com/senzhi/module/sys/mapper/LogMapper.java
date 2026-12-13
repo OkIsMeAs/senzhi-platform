@@ -21,4 +21,6 @@ public interface LogMapper {
                                   @Param("pageSize") int pageSize);
 
     int countLog(@Param("q") LogQuery query);
+
+    List<SysOperationLog> listByIds(@Param("ids") List<Long> ids);
 }

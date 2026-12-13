@@ -24,6 +24,9 @@ public interface UserService {
 
     void updateStatus(Long id, String status, Long operatorId);
 
+    /** 批量启用/禁用：逐条复用单条逻辑，最后一个可用超管等保护照常生效。 */
+    void batchUpdateStatus(List<Long> ids, String status, Long operatorId);
+
     List<SysUser> listForExport(UserQuery query);
 
     /** 本人维护个人资料：只允许改真实姓名、邮箱、手机号，角色与状态不在此处变更。 */

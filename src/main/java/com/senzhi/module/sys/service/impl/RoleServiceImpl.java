@@ -99,4 +99,17 @@ public class RoleServiceImpl implements RoleService {
     private boolean isBlank(String text) {
         return text == null || text.trim().length() == 0;
     }
+
+    @Override
+    public void batchUpdateStatus(List<Long> ids, String status, Long operatorId) {
+        if (ids == null || ids.isEmpty()) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "请先选择角色");
+        }
+        if (!"ENABLED".equals(status) && !"DISABLED".equals(status)) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "状态取值不合法");
+        }
+        for (int i = 0; i < ids.size(); i++) {
+            updateStatus(ids.get(i), status, operatorId);
+        }
+    }
 }
