@@ -117,6 +117,18 @@ public class AuthServiceImpl implements AuthService {
         return user.getSecretQuestion();
     }
 
+    @Override
+    public LoginUser refresh(Long userId) {
+        if (userId == null) {
+            return null;
+        }
+        SysUser user = userMapper.selectById(userId);
+        if (user == null || "DISABLED".equals(user.getStatus())) {
+            return null;
+        }
+        return buildLoginUser(user);
+    }
+
     private LoginUser buildLoginUser(SysUser user) {
         LoginUser loginUser = new LoginUser();
         loginUser.setId(user.getId());

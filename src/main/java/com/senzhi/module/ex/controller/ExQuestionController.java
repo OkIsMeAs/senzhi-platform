@@ -49,6 +49,21 @@ public class ExQuestionController {
     }
 
     // ==================================================================
+    // 公开问答：游客与登录用户都可读，只放行 is_public=1 且已答复/已关闭的问题
+    // ==================================================================
+
+    @GetMapping("/public/page")
+    public String publicView() {
+        return "ex/question/public";
+    }
+
+    @GetMapping("/public/detail")
+    @ResponseBody
+    public Result<ExQuestionDetailVO> publicDetail(@RequestParam("id") Long id) {
+        return Result.ok(questionService.publicDetail(id));
+    }
+
+    // ==================================================================
     // ==================================================================
 
     /** 分页列表。 */

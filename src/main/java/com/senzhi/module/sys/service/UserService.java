@@ -25,4 +25,7 @@ public interface UserService {
     void updateStatus(Long id, String status, Long operatorId);
 
     List<SysUser> listForExport(UserQuery query);
+
+    /** 本人维护个人资料：只允许改真实姓名、邮箱、手机号，角色与状态不在此处变更。 */
+    void updateProfile(Long userId, String realName, String email, String phone);
 }

@@ -163,6 +163,29 @@ public class UserServiceImpl implements UserService {
         }
     }
 
+    @Override
+    public void updateProfile(Long userId, String realName, String email, String phone) {
+        if (userId == null) {
+            throw new BusinessException(ErrorCode.NOT_LOGIN, "登录已失效，请重新登录");
+        }
+        if (isBlank(realName)) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "真实姓名不能为空");
+        }
+        if (!isBlank(email) && !email.trim().matches("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$")) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "邮箱格式不正确");
+        }
+        if (!isBlank(phone) && !phone.trim().matches("^1\\d{10}$")) {
+            throw new BusinessException(ErrorCode.PARAM_ERROR, "手机号格式不正确");
+        }
+        SysUser patch = new SysUser();
+        patch.setId(userId);
+        patch.setRealName(realName.trim());
+        patch.setEmail(isBlank(email) ? "" : email.trim());
+        patch.setPhone(isBlank(phone) ? "" : phone.trim());
+        patch.setUpdateBy(userId);
+        userMapper.updateUser(patch);
+    }
+
     private void fillRoles(SysUser user) {
         List<SysRole> roles = userMapper.selectRolesByUser(user.getId());
         List<Long> roleIds = new ArrayList<Long>();

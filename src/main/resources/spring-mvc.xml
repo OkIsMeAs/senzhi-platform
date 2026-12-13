@@ -46,8 +46,27 @@
             <mvc:exclude-mapping path="/mobile/**"/>
             <mvc:exclude-mapping path="/home/**"/>
             <mvc:exclude-mapping path="/file/preview"/>
+            <!-- 公共访问：游客可读已发布的物种档案与公开问答 -->
+            <mvc:exclude-mapping path="/kn/species/**"/>
+            <mvc:exclude-mapping path="/ex/question/public/**"/>
             <mvc:exclude-mapping path="/api/**"/>
             <bean class="com.senzhi.common.LoginInterceptor"/>
+        </mvc:interceptor>
+        <!-- 会话守卫：每个请求复核账号状态与角色权限，账号禁用、角色变更即时生效 -->
+        <mvc:interceptor>
+            <mvc:mapping path="/**"/>
+            <mvc:exclude-mapping path="/sys/auth/**"/>
+            <mvc:exclude-mapping path="/static/**"/>
+            <mvc:exclude-mapping path="/mobile/**"/>
+            <mvc:exclude-mapping path="/home/**"/>
+            <mvc:exclude-mapping path="/file/preview"/>
+            <!-- 公共访问：游客可读已发布的物种档案与公开问答 -->
+            <mvc:exclude-mapping path="/kn/species/**"/>
+            <mvc:exclude-mapping path="/ex/question/public/**"/>
+            <mvc:exclude-mapping path="/api/**"/>
+            <bean class="com.senzhi.common.SessionGuardInterceptor">
+                <property name="authService" ref="authService"/>
+            </bean>
         </mvc:interceptor>
         <!-- 移动端（微信小程序）：走 X-Token，不依赖 Cookie 会话 -->
         <mvc:interceptor>

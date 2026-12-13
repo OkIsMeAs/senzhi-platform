@@ -3,13 +3,16 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <%-- 侧边栏由 M1 统一维护：新增菜单只在此登记，各模块不得私改本文件 --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
-<c:set var="roles" value="${sessionScope.LOGIN_USER.roleCodes}"/>
-<c:set var="isAdmin" value="${roles.contains('ROLE_ADMIN') || roles.contains('ROLE_SUPER_ADMIN')}"/>
-<c:set var="isExpert" value="${roles.contains('ROLE_EXPERT') || isAdmin}"/>
-<c:set var="isExpertRole" value="${roles.contains('ROLE_EXPERT')}"/>
-<c:set var="isWorkerRole" value="${roles.contains('ROLE_WORKER')}"/>
+<%-- 游客态：未登录时角色为空集合，只渲染公开可见的菜单，其余点击后跳登录 --%>
+<c:set var="isGuest" value="${empty sessionScope.LOGIN_USER}"/>
+<c:set var="roles" value="${isGuest ? null : sessionScope.LOGIN_USER.roleCodes}"/>
+<c:set var="isAdmin" value="${not isGuest and (roles.contains('ROLE_ADMIN') || roles.contains('ROLE_SUPER_ADMIN'))}"/>
+<c:set var="isSuper" value="${not isGuest and roles.contains('ROLE_SUPER_ADMIN')}"/>
+<c:set var="isExpert" value="${not isGuest and (roles.contains('ROLE_EXPERT') || isAdmin)}"/>
+<c:set var="isExpertRole" value="${not isGuest and roles.contains('ROLE_EXPERT')}"/>
+<c:set var="isWorkerRole" value="${not isGuest and roles.contains('ROLE_WORKER')}"/>
 <%-- 野外作业分组只对三类人开放：野外队员、单位管理员、管理员。专家不属于野外执行角色，后端 /wk/** 也已拒绝其访问 --%>
-<c:set var="isOrgManager" value="${roles.contains('ROLE_ORG_MANAGER')}"/>
+<c:set var="isOrgManager" value="${not isGuest and roles.contains('ROLE_ORG_MANAGER')}"/>
 <c:set var="isWkManager" value="${isOrgManager || isAdmin}"/>
 <c:set var="isWorker" value="${isWorkerRole || isWkManager}"/>
 <%-- 当前请求路径（去掉上下文前缀）：Spring 转发到 /WEB-INF/jsp 后 requestURI 已变，故优先取 forward 原始 URI --%>
@@ -33,7 +36,11 @@
         <li><a href="${ctx}/sm/sample" class="${fn:startsWith(curPath, '/sm/sample') ? 'active' : ''}"><i class="layui-icon layui-icon-template-1"></i> 样本中心</a></li>
 
         <li class="sz-menu-title">智能问答</li>
-        <li><a href="${ctx}/qa/session" class="${fn:startsWith(curPath, '/qa/session') ? 'active' : ''}"><i class="layui-icon layui-icon-dialogue"></i> 我的咨询</a></li>
+        <%-- 公开问答：游客与登录用户都可读，只展示 is_public=1 且已答复的问题 --%>
+        <li><a href="${ctx}/ex/question/public/page" class="${fn:startsWith(curPath, '/ex/question/public') ? 'active' : ''}"><i class="layui-icon layui-icon-read"></i> 公开问答</a></li>
+        <c:if test="${not isGuest}">
+            <li><a href="${ctx}/qa/session" class="${fn:startsWith(curPath, '/qa/session') ? 'active' : ''}"><i class="layui-icon layui-icon-dialogue"></i> 我的咨询</a></li>
+        </c:if>
         <c:if test="${isAdmin}">
             <li><a href="${ctx}/qa/faq" class="${fn:startsWith(curPath, '/qa/faq') ? 'active' : ''}"><i class="layui-icon layui-icon-tabs"></i> 问答样例</a></li>
         </c:if>
@@ -94,18 +101,29 @@
             <li><a href="${ctx}/sys/role" class="${fn:startsWith(curPath, '/sys/role') ? 'active' : ''}"><i class="layui-icon layui-icon-group"></i> 角色管理</a></li>
             <li><a href="${ctx}/sys/notice" class="${fn:startsWith(curPath, '/sys/notice') ? 'active' : ''}"><i class="layui-icon layui-icon-notice"></i> 公告管理</a></li>
             <li><a href="${ctx}/sys/log" class="${fn:startsWith(curPath, '/sys/log') ? 'active' : ''}"><i class="layui-icon layui-icon-log"></i> 操作日志</a></li>
-            <li><a href="${ctx}/sys/config" class="${fn:startsWith(curPath, '/sys/config') ? 'active' : ''}"><i class="layui-icon layui-icon-set"></i> 接口配置</a></li>
+            <%-- 接口配置属于超管专属：后端 ConfigController 已限定 ROLE_SUPER_ADMIN，菜单同步隐藏 --%>
+            <c:if test="${isSuper}">
+                <li><a href="${ctx}/sys/config" class="${fn:startsWith(curPath, '/sys/config') ? 'active' : ''}"><i class="layui-icon layui-icon-set"></i> 接口配置</a></li>
+            </c:if>
         </c:if>
     </ul>
 </div>
 <div class="sz-main">
     <div class="sz-topbar">
         <span class="sz-crumb">${param.crumb}</span>
-        <span class="sz-user">${sessionScope.LOGIN_USER.displayName}
-            <a href="javascript:void(0);" id="szLogout">退出</a>
-        </span>
+        <c:choose>
+            <c:when test="${isGuest}">
+                <span class="sz-user"><a href="${ctx}/sys/auth/login" style="color:inherit"><i class="layui-icon layui-icon-login-qq"></i> 未登录 · 点此登录</a></span>
+            </c:when>
+            <c:otherwise>
+                <span class="sz-user"><a href="${ctx}/sys/profile" title="个人资料" style="color:inherit;margin-right:6px"><i class="layui-icon layui-icon-username"></i> ${sessionScope.LOGIN_USER.displayName}</a>
+                    <a href="javascript:void(0);" id="szLogout">退出</a>
+                </span>
+            </c:otherwise>
+        </c:choose>
     </div>
 <script>
+    <c:if test="${not isGuest}">
     layui.use(['jquery'], function () {
         var $ = layui.jquery;
         $.ajax({url: '${ctx}/msg/notice/unread', dataType: 'json',
@@ -116,6 +134,7 @@
                 }
             }});
     });
+    </c:if>
 
     /* 侧边栏滚动位置记忆：整页刷新后回到原位置，避免每次点击都跳回顶部
        注意：新文档加载初期浏览器会把滚动容器归零（约 50~100ms），单次赋值无效，

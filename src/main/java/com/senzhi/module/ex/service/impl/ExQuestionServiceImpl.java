@@ -137,6 +137,27 @@ public class ExQuestionServiceImpl implements ExQuestionService {
     }
 
     @Override
+    public ExQuestionDetailVO publicDetail(Long id) {
+        ExQuestion question = loadQuestion(id);
+        boolean open = question.getIsPublic() != null && question.getIsPublic().intValue() == 1
+                && ("ANSWERED".equals(question.getStatus()) || "CLOSED".equals(question.getStatus()));
+        if (!open) {
+            throw new BusinessException(ExErrorCode.QUESTION_NOT_VISIBLE, "该问答未公开或尚未答复");
+        }
+        ExQuestionDetailVO vo = new ExQuestionDetailVO();
+        vo.setQuestion(toVO(question, null, new HashMap<Long, String>(), true));
+        List<ExReply> replies = replyMapper.listByQuestion(id);
+        List<ExReplyVO> replyVOs = new ArrayList<ExReplyVO>(replies.size());
+        Map<Long, String> cache = new HashMap<Long, String>();
+        for (int i = 0; i < replies.size(); i++) {
+            replyVOs.add(toReplyVO(replies.get(i), cache));
+        }
+        vo.setReplies(replyVOs);
+        vo.setActions(new ArrayList<String>());
+        return vo;
+    }
+
+    @Override
     public ExQuestion getById(Long id) {
         return questionMapper.selectById(id);
     }

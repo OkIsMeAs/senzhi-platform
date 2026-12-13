@@ -36,6 +36,9 @@ public interface ExQuestionService {
     /** 公开问答取数：已公开且已答复/已关闭，按时间倒序。 */
     List<ExQuestionVO> listPublic(int limit);
 
+    /** 游客视角的公开问答详情：只放行已公开且已答复/已关闭的问题，不返回任何可执行动作。 */
+    ExQuestionDetailVO publicDetail(Long id);
+
     /** 按 ID 取原始实体，供本模块内部与复核使用。 */
     ExQuestion getById(Long id);
 }
