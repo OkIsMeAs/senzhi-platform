@@ -19,6 +19,9 @@ public interface ObservationService {
 
     ObsObservationVO detail(Long id);
 
+    /** 提供给样本中心的任务观察记录，调用方按身份筛选。 */
+    List<ObsObservation> listByTask(Long taskId);
+
     /** 新建或修改观察记录，状态为草稿或需补正时可改。 */
     Long save(ObsObservation observation, Long operatorId);
 

@@ -60,4 +60,11 @@
         VALUES (#{fileId}, #{bizType}, #{bizId}, #{sortNo}, #{createBy})
     </insert>
 
+    <select id="selectBoundFileIds" resultType="long">
+        SELECT DISTINCT r.file_id FROM file_relation r
+        JOIN file_info f ON f.id = r.file_id AND f.is_deleted = 0
+        WHERE r.biz_type = #{bizType} AND r.biz_id IN
+        <foreach collection="bizIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
 </mapper>

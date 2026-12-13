@@ -118,6 +118,11 @@
         SELECT <include refid="obsColumns"/> FROM obs_observation o WHERE o.id = #{id} AND o.is_deleted = 0
     </select>
 
+    <select id="listByTask" resultMap="obsMap">
+        SELECT <include refid="obsColumns"/> FROM obs_observation o
+        WHERE o.task_id = #{taskId} AND o.is_deleted = 0
+    </select>
+
     <select id="selectByObsNo" resultMap="obsMap">
         SELECT <include refid="obsColumns"/> FROM obs_observation o
         WHERE o.obs_no = #{obsNo} AND o.is_deleted = 0

@@ -8,10 +8,13 @@ import java.util.List;
 import java.util.Map;
 
 import org.apache.log4j.Logger;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.stereotype.Component;
 
+import com.senzhi.common.LoginUser;
+import com.senzhi.module.sm.service.SampleService;
 import com.senzhi.module.wk.port.GeoPort;
 import com.senzhi.module.wk.port.NotificationPort;
 import com.senzhi.module.wk.port.OrgPort;
@@ -20,12 +23,8 @@ import com.senzhi.module.wk.port.SamplePort;
 import com.senzhi.module.wk.port.SpeciesPort;
 
 /**
- * 跨模块调用桥：按标准文档表3 的契约，通过对方 Service 的 Bean 名称反射调用，
- * 不注入对方 Mapper、不直连对方数据表。
- *
- * 之所以用桥而不是直接 @Autowired 对方接口：M2、M4、M5、M8 的 Service 尚未交付，
- * 直接引用会让整个工程无法编译。对方交付后本桥自动接上真实 Bean，无需改动业务代码。
- * 任何一次调用失败都只记录日志并返回“未知”，绝不抛出异常打断本模块主流程。
+ * 跨模块调用桥：通过对方 Service 读取数据。样本查询使用 M4 的类型化接口，
+ * 携带当前登录身份，其他旧端口仍按原有兼容约定调用。
  *
  * 模块：wk　作者：M9　日期：2026-12-08
  */
@@ -37,6 +36,9 @@ public class CrossModuleBridge implements GeoPort, OrgPort, NotificationPort, Sp
 
     @Autowired
     private ApplicationContext applicationContext;
+
+    @Autowired
+    private ObjectProvider<SampleService> sampleServices;
 
     /* ---------------- GeoPort ---------------- */
 
@@ -150,17 +152,8 @@ public class CrossModuleBridge implements GeoPort, OrgPort, NotificationPort, Sp
     /* ---------------- SamplePort ---------------- */
 
     @Override
-    public int countByTask(Long taskId) {
-        Object service = bean("sampleService", "sampleServiceImpl");
-        if (service == null || taskId == null) {
-            return 0;
-        }
-        Object count = invoke(service, "countByTask", new Object[]{taskId});
-        if (count instanceof Number) {
-            return ((Number) count).intValue();
-        }
-        Object list = invoke(service, "listByTask", new Object[]{taskId});
-        return list instanceof Collection ? ((Collection<?>) list).size() : 0;
+    public int countByTask(Long taskId, LoginUser user) {
+        return sampleServices.getObject().listByTask(taskId, user).size();
     }
 
     /* ---------------- PermissionPort ---------------- */

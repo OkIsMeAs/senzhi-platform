@@ -3,6 +3,7 @@ package com.senzhi.module.wk.service;
 import java.util.List;
 import java.util.Map;
 
+import com.senzhi.common.LoginUser;
 import com.senzhi.common.PageResult;
 import com.senzhi.module.wk.pojo.WkPlanPoint;
 import com.senzhi.module.wk.pojo.WkTask;
@@ -41,7 +42,7 @@ public interface WkTaskService {
     /** 批量逻辑删除，返回 successCount、failCount、failList。 */
     Map<String, Object> batchRemove(List<Long> ids, Long operatorId);
 
-    List<WkTaskVO> listForExport(WkTaskQuery query);
+    List<WkTaskVO> listForExport(WkTaskQuery query, LoginUser user);
 
     /** 区域任务数，M8 与 M1 调用的唯一口径。 */
     int countByWorkarea(Long workareaId);

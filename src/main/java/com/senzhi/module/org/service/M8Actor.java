@@ -37,6 +37,11 @@ public final class M8Actor {
         return new M8Actor(((LoginUser) user).getId(), ((LoginUser) user).getRoleCodes());
     }
 
+    /** 跨模块调用按登录会话当前选中的角色校验数据范围。 */
+    public static M8Actor fromActiveRole(LoginUser user) {
+        return new M8Actor(user.getId(), Collections.singletonList(user.getActiveRole()));
+    }
+
     /** @return 当前账号主键 */
     public Long getUserId() {
         return userId;

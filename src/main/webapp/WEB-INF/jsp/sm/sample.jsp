@@ -39,6 +39,9 @@
             <c:if test="${param.mobile eq '1'}"><input type="hidden" name="mobile" value="1"></c:if>
             <label>介质 <select name="mediaType"><option value="IMAGE">图片</option><option value="AUDIO">音频</option></select></label>
             <label>样本文件 <input type="file" name="file" accept=".jpg,.jpeg,.png,.wav,.mp3" required></label>
+            <label>单位 ID <input type="number" name="orgId" min="1" placeholder="选填"></label>
+            <label>作业区 ID <input type="number" name="workareaId" min="1" placeholder="选填"></label>
+            <label>观察记录 ID <input type="number" name="observationId" min="1" placeholder="选填，使用该记录已有的附件"></label>
             <button class="layui-btn sm-button sm-primary" type="submit">上传为样本</button>
         </form>
     </details>

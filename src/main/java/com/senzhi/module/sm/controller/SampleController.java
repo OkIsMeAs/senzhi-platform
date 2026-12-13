@@ -84,6 +84,9 @@ public class SampleController {
     @PostMapping("/form")
     public String upload(@RequestParam("file") MultipartFile file, @RequestParam("mediaType") String type,
                          @RequestParam("token") String token,
+                         @RequestParam(value = "orgId", required = false) Long orgId,
+                         @RequestParam(value = "workareaId", required = false) Long workareaId,
+                         @RequestParam(value = "observationId", required = false) Long observationId,
                          @RequestParam(value = "mobile", defaultValue = "0") String mobile, HttpSession session,
                          Model model) {
         com.senzhi.common.LoginUser user = SmSession.user(session);
@@ -92,6 +95,9 @@ public class SampleController {
             FileInfo info = "AUDIO".equals(type) ? audio.upload(file, user) : audio.uploadImage(file, user);
             Sample sample = new Sample();
             sample.setFileId(info.getId());
+            sample.setOrgId(orgId);
+            sample.setWorkareaId(workareaId);
+            sample.setObservationId(observationId);
             if ("1".equals(mobile)) {
                 sample.setSource("MOBILE");
             }

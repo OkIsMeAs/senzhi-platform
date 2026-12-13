@@ -26,4 +26,6 @@ public interface FileMapper {
 
     int insertRelation(@Param("fileId") Long fileId, @Param("bizType") String bizType,
                        @Param("bizId") Long bizId, @Param("sortNo") int sortNo, @Param("createBy") Long createBy);
+
+    List<Long> selectBoundFileIds(@Param("bizType") String bizType, @Param("bizIds") List<Long> bizIds);
 }

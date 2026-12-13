@@ -24,4 +24,7 @@ public interface FileService {
     void remove(Long id, Long operatorId);
 
     void bind(Long fileId, String bizType, Long bizId, int sortNo, Long operatorId);
+
+    /** 读取指定业务记录已绑定且未删除的附件编号。 */
+    List<Long> listBoundFileIds(String bizType, List<Long> bizIds);
 }

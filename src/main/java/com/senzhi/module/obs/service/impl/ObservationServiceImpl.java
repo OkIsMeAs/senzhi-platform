@@ -67,6 +67,11 @@ public class ObservationServiceImpl implements ObservationService {
     }
 
     @Override
+    public List<ObsObservation> listByTask(Long taskId) {
+        return observationMapper.listByTask(taskId);
+    }
+
+    @Override
     public Long save(ObsObservation observation, Long operatorId) {
         checkObservation(observation);
         if (observation.getId() == null) {

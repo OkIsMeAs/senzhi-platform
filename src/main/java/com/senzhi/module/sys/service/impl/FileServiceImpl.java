@@ -6,6 +6,7 @@ import java.io.OutputStream;
 import java.security.MessageDigest;
 import java.text.SimpleDateFormat;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -139,6 +140,14 @@ public class FileServiceImpl implements FileService {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "文件关联参数不完整");
         }
         fileMapper.insertRelation(fileId, bizType, bizId, sortNo, operatorId);
+    }
+
+    @Override
+    public List<Long> listBoundFileIds(String bizType, List<Long> bizIds) {
+        if (bizIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return fileMapper.selectBoundFileIds(bizType, bizIds);
     }
 
     private String extOf(String name) {

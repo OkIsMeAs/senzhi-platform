@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import com.senzhi.common.BusinessException;
 import com.senzhi.common.ErrorCode;
+import com.senzhi.common.LoginUser;
 import com.senzhi.common.PageResult;
 import com.senzhi.module.sys.pojo.SysUser;
 import com.senzhi.module.sys.service.UserService;
@@ -89,12 +90,12 @@ public class WkTaskServiceImpl implements WkTaskService {
     }
 
     @Override
-    public List<WkTaskVO> listForExport(WkTaskQuery query) {
+    public List<WkTaskVO> listForExport(WkTaskQuery query, LoginUser user) {
         List<WkTaskVO> list = taskMapper.listForExport(query, WkConstants.EXPORT_LIMIT);
         enrich(list);
         if (list != null) {
             for (WkTaskVO task : list) {
-                task.setSampleCount(Integer.valueOf(samplePort.countByTask(task.getId())));
+                task.setSampleCount(Integer.valueOf(samplePort.countByTask(task.getId(), user)));
             }
         }
         return list;

@@ -222,8 +222,8 @@ public class WkTaskController {
     }
 
     @GetMapping("/export")
-    public void export(@ModelAttribute WkTaskQuery query, HttpServletResponse response) throws Exception {
-        List<WkTaskVO> list = wkTaskService.listForExport(query);
+    public void export(@ModelAttribute WkTaskQuery query, HttpServletResponse response, HttpSession session) throws Exception {
+        List<WkTaskVO> list = wkTaskService.listForExport(query, currentUser(session));
         response.setContentType("text/csv;charset=UTF-8");
         String fileName = "wk_task_" + new SimpleDateFormat("yyyyMMddHHmmss").format(new Date()) + ".csv";
         response.setHeader("Content-Disposition", "attachment;filename=" + fileName);
@@ -277,10 +277,14 @@ public class WkTaskController {
     }
 
     private Long currentId(HttpSession session) {
+        return currentUser(session).getId();
+    }
+
+    private LoginUser currentUser(HttpSession session) {
         LoginUser loginUser = (LoginUser) session.getAttribute(SessionKeys.LOGIN_USER);
         if (loginUser == null) {
             throw new BusinessException(ErrorCode.NOT_LOGIN, "登录已失效，请重新登录");
         }
-        return loginUser.getId();
+        return loginUser;
     }
 }

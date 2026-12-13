@@ -24,6 +24,7 @@ public interface ObservationMapper {
     ObsObservationVO selectVoById(@Param("id") Long id);
 
     ObsObservation selectById(@Param("id") Long id);
+    List<ObsObservation> listByTask(@Param("taskId") Long taskId);
 
     ObsObservation selectByObsNo(@Param("obsNo") String obsNo);
 

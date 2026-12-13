@@ -6,6 +6,7 @@ import com.senzhi.common.LoginUser;
 import com.senzhi.common.PageResult;
 import com.senzhi.module.kn.constant.KnErrorCode;
 import com.senzhi.module.kn.service.SpeciesService;
+import com.senzhi.module.obs.util.ObsConstants;
 import com.senzhi.module.sm.mapper.SampleMapper;
 import com.senzhi.module.sm.pojo.Sample;
 import com.senzhi.module.sm.query.SampleQuery;
@@ -13,7 +14,6 @@ import com.senzhi.module.sm.service.SampleLinks;
 import com.senzhi.module.sm.service.SampleService;
 import com.senzhi.module.sys.pojo.FileInfo;
 import com.senzhi.module.sys.service.FileService;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -32,10 +32,10 @@ public class SampleServiceImpl implements SampleService {
     private final SampleMapper mapper;
     private final FileService files;
     private final SpeciesService species;
-    private final ObjectProvider<SampleLinks> links;
+    private final SampleLinks links;
 
     public SampleServiceImpl(SampleMapper mapper, FileService files, SpeciesService species,
-                             ObjectProvider<SampleLinks> links) {
+                             SampleLinks links) {
         this.mapper = mapper;
         this.files = files;
         this.species = species;
@@ -72,12 +72,7 @@ public class SampleServiceImpl implements SampleService {
             throw new BusinessException(ErrorCode.NO_PERMISSION, "只能登记自己的附件");
         }
         checkSpecies(input.getSpeciesId());
-        if (input.getOrgId() != null || input.getWorkareaId() != null) {
-            linkage().checkCollectionScope(user, input.getOrgId(), input.getWorkareaId());
-        }
-        if (input.getObservationId() != null) {
-            linkage().checkObservation(user, input.getObservationId(), file.getId());
-        }
+        links.resolveCollection(input, user);
         String ext = file.getExt().toLowerCase(Locale.ROOT);
         if (!ext.matches("jpg|jpeg|png|wav|mp3")) {
             throw new BusinessException(50001, "样本支持 JPG、PNG、WAV 和 MP3");
@@ -112,9 +107,29 @@ public class SampleServiceImpl implements SampleService {
         }
         if (created) {
             files.bind(file.getId(), "SAMPLE", saved.getId(), 0, user.getId());
+        } else if (attachCollection(saved, input)) {
+            saved = mapper.find(saved.getId());
         }
         saved.setFileName(file.getOriginName());
         return saved;
+    }
+
+    private boolean attachCollection(Sample saved, Sample input) {
+        requireCompatibleScope(saved.getOrgId(), input.getOrgId());
+        requireCompatibleScope(saved.getWorkareaId(), input.getWorkareaId());
+        boolean added = (saved.getOrgId() == null && input.getOrgId() != null)
+                || (saved.getWorkareaId() == null && input.getWorkareaId() != null)
+                || (saved.getObservationId() == null && input.getObservationId() != null);
+        if (added) {
+            mapper.attachCollection(saved.getId(), input);
+        }
+        return added;
+    }
+
+    private static void requireCompatibleScope(Long saved, Long requested) {
+        if (saved != null && requested != null && !saved.equals(requested)) {
+            throw new BusinessException(ErrorCode.STATUS_NOT_ALLOWED, "样本已登记到其他单位或作业区");
+        }
     }
 
     /** 关联或解除物种，修改后回到待审核。 */
@@ -191,13 +206,14 @@ public class SampleServiceImpl implements SampleService {
 
     /** 为任务样本中心按 M9 返回的可见观察记录查样本。 */
     public List<Sample> listByTask(Long taskId, LoginUser user) {
-        List<Long> observations = linkage().observationsByTask(user, taskId);
+        List<Long> observations = links.observationsByTask(user, taskId);
         if (observations.isEmpty()) {
             return Collections.emptyList();
         }
         SampleQuery query = new SampleQuery();
         restrict(query, user);
-        return mapper.byObservation(observations, query);
+        List<Long> fileIds = files.listBoundFileIds(ObsConstants.BIZ_OBSERVATION_MEDIA, observations);
+        return mapper.byObservation(observations, fileIds, query);
     }
 
     private void restrict(SampleQuery query, LoginUser user) {
@@ -246,7 +262,4 @@ public class SampleServiceImpl implements SampleService {
         }
     }
 
-    private SampleLinks linkage() {
-        return SampleLinks.required(links);
-    }
 }

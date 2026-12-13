@@ -138,8 +138,10 @@
     var player = document.getElementById('sm-player');
     var output = document.getElementById('sm-audio-result');
     var recognize = document.getElementById('sm-recognize');
+    var saveSample = document.getElementById('sm-save-audio');
     var actions = document.getElementById('sm-result-actions');
     var taskId;
+    var savedObservationId;
     var resumeQuery = false;
     function showDuration() {
         if (Number.isFinite(player.duration)) {
@@ -163,8 +165,12 @@
             poll(0);
         }, error: recognitionFailed});
     });
-    document.getElementById('sm-save-audio').addEventListener('click', function () {
-        sz.ajax({url: sz.ctx + '/sm/sample/save', data: {fileId: fileId, source: record ? 'MOBILE' : 'WEB'}, success: function (sample) {
+    saveSample.addEventListener('click', function () {
+        var data = {fileId: fileId, source: record ? 'MOBILE' : 'WEB'};
+        if (savedObservationId) {
+            data.observationId = savedObservationId;
+        }
+        sz.ajax({url: sz.ctx + '/sm/sample/save', data: data, success: function (sample) {
             showResult('已保存样本 ' + sample.sampleNo);
         }});
     });
@@ -219,6 +225,10 @@
             var data = {taskId: taskId};
             new FormData(form).forEach(function (value, key) { data[key] = value; });
             sz.ajax({url: api + action, data: data, success: function (id) {
+                if (action === 'observe') {
+                    savedObservationId = id;
+                    saveSample.textContent = '保存样本并关联观察';
+                }
                 showResult('已提交，编号 ' + id);
                 form.reset();
             }});

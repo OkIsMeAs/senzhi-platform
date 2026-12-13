@@ -51,6 +51,15 @@
         UPDATE sm_sample SET is_deleted = 0, audit_status = 'PENDING', update_by = #{operator}
         WHERE id = #{id} AND is_deleted = 1
     </update>
+    <update id="attachCollection">
+        UPDATE sm_sample SET org_id = COALESCE(org_id, #{input.orgId,jdbcType=BIGINT}),
+            workarea_id = COALESCE(workarea_id, #{input.workareaId,jdbcType=BIGINT}),
+            observation_id = COALESCE(observation_id, #{input.observationId,jdbcType=BIGINT}),
+            observe_time = COALESCE(observe_time, #{input.observeTime,jdbcType=TIMESTAMP}),
+            source = CASE WHEN #{input.source} = 'TASK' THEN 'TASK' ELSE source END,
+            audit_status = 'PENDING', update_by = #{input.collectorId}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
     <update id="remove">
         UPDATE sm_sample SET is_deleted = 1, update_by = #{operator}
         WHERE id = #{id} AND is_deleted = 0 AND observation_id IS NULL
@@ -98,7 +107,10 @@
             <bind name="keyword" value="query.keyword"/>
             <include refid="filter"/>
         </trim>
-        AND observation_id IN <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        AND (observation_id IN <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+        <if test="!fileIds.isEmpty()">
+            OR file_id IN <foreach collection="fileIds" item="fileId" open="(" separator="," close=")">#{fileId}</foreach>
+        </if>)
         ORDER BY create_time DESC, id DESC
     </select>
 </mapper>

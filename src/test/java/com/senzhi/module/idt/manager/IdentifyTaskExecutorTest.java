@@ -370,5 +370,10 @@ public class IdentifyTaskExecutorTest {
         public void bind(Long fileId, String bizType, Long bizId, int sortNo, Long operatorId) {
             throw new UnsupportedOperationException();
         }
+
+        @Override
+        public List<Long> listBoundFileIds(String bizType, List<Long> bizIds) {
+            throw new UnsupportedOperationException();
+        }
     }
 }

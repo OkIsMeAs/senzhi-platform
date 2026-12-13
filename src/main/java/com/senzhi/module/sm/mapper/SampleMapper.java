@@ -23,6 +23,7 @@ public interface SampleMapper {
 
     /** 登记并取回编号；同一附件依靠唯一索引去重。 */
     void insert(Sample sample);
+    void attachCollection(@Param("id") Long id, @Param("input") Sample sample);
     int restore(@Param("id") Long id, @Param("operator") Long operator);
     int remove(@Param("id") Long id, @Param("operator") Long operator);
     int relate(@Param("id") Long id, @Param("speciesId") Long speciesId, @Param("operator") Long operator);
@@ -36,5 +37,6 @@ public interface SampleMapper {
             @Param("start") Date start, @Param("end") Date end);
 
     /** 由任务所属模块提供观察编号后，再读取样本。 */
-    List<Sample> byObservation(@Param("ids") List<Long> ids, @Param("query") SampleQuery query);
+    List<Sample> byObservation(@Param("ids") List<Long> ids, @Param("fileIds") List<Long> fileIds,
+                               @Param("query") SampleQuery query);
 }
