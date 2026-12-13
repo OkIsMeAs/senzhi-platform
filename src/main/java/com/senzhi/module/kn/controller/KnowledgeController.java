@@ -82,12 +82,14 @@ public class KnowledgeController {
         return Result.ok(knowledgeService.batchRemoveEntity(ids, currentId(session)));
     }
 
+    /** 图谱只展示已发布且当前可见的关系，维护人员预览时也遵循这条规则。 */
     @GetMapping("/relation/graph")
     @ResponseBody
     public Result<PageResult<KnKnowledgeRelation>> graph(@ModelAttribute RelationQuery query) {
         return Result.ok(knowledgeService.relationPagePublished(query));
     }
 
+    /** 关系列表还承担审核工作，维护人员需要看到待审或已驳回的记录。 */
     @GetMapping("/knowledge/relation/page")
     @ResponseBody
     public Result<PageResult<KnKnowledgeRelation>> relationPage(@ModelAttribute RelationQuery query,

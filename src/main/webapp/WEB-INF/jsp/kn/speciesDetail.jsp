@@ -44,7 +44,7 @@
 <script>
     layui.use(['table', 'layer'], function () {
         var table = layui.table, layer = layui.layer, $ = layui.jquery;
-        // 入口前缀：登录态走 /kn（可看全状态），未登录公共访问走 /home（只出已发布）
+        // 公开入口只返回已发布的物种。通过 /kn 查看草稿还需要管理员或专家权限。
         var readBase = sz.ctx + '${knPublic ? "/home" : "/kn"}';
         // 物种主键来自地址栏，非正整数视为非法访问，直接给空态不再发请求
         var id = new URLSearchParams(location.search).get('id');
@@ -102,6 +102,7 @@
                     sz.ajax({url: sz.ctx + '/home/role', type: 'get', success: function (role) {
                         $('#btnSuggest').toggle(role.canManage && s.auditStatus === 'PUBLISHED');
                     }});
+                    // 样本数和观察记录来自公开接口，查看草稿时跳过请求，保留“暂不可用”提示。
                     if (s.auditStatus === 'PUBLISHED') {
                         sz.ajax({url: sz.ctx + '/home/species/extras', type: 'get', data: {id: id},
                             success: function (extras) {

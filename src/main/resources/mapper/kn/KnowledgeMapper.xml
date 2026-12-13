@@ -107,6 +107,7 @@
     </update>
 
 
+    <!-- 物种、分类和实体各自分配主键，关联时必须同时匹配类型和编号。 -->
     <sql id="relationEndpoints">
         LEFT JOIN kn_species s ON r.subject_type = 'SPECIES' AND s.id = r.subject_id AND s.is_deleted = 0
         LEFT JOIN kn_taxon s_taxon ON s_taxon.id = s.taxon_id AND s_taxon.is_deleted = 0
@@ -133,6 +134,7 @@
             </if>
             <if test="q.auditStatus != null and q.auditStatus != ''">
                 AND r.audit_status = #{q.auditStatus}
+                <!-- 关系发布后，任一端关联的物种下架或分类分支停用，公开查询也要隐藏这条关系。 -->
                 <if test="q.auditStatus == 'PUBLISHED'">
                     AND ((s.audit_status = 'PUBLISHED' AND s_taxon.status = 'ENABLED' AND NOT EXISTS (
                         SELECT 1 FROM kn_taxon ancestor WHERE ancestor.is_deleted = 0
@@ -157,6 +159,7 @@
                     )))
                 </if>
             </if>
+            <!-- 此处匹配关系主键 r.id。列表为空时只保留非观察关系，同时避免生成空的 IN 子句。 -->
             <if test="visibleObservationRelations != null">
                 AND (r.object_type != 'OBSERVATION'
                     <if test="!visibleObservationRelations.isEmpty()">
@@ -173,6 +176,7 @@
             <if test="q.objectId != null">
                 AND r.object_id = #{q.objectId}
             </if>
+            <!-- 展开图谱节点时同时查找指向它的关系和从它出发的关系。 -->
             <if test="q.nodeType != null and q.nodeType != '' and q.nodeId != null">
                 AND ((r.subject_type = #{q.nodeType} AND r.subject_id = #{q.nodeId})
                 OR (r.object_type = #{q.nodeType} AND r.object_id = #{q.nodeId}))
@@ -191,6 +195,7 @@
         </choose>
     </sql>
 
+    <!-- 先取待核验的观察关系，再由服务层将通过核验的关系编号用于总数和分页查询。 -->
     <select id="listObservationRelations" resultMap="relationMap">
         <bind name="visibleObservationRelations" value="null"/>
         SELECT r.id, r.subject_type, r.subject_id, r.object_type, r.object_id

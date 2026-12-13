@@ -52,6 +52,7 @@ public class SuggestServiceImpl implements SuggestService {
             q.setPageNum((int) Math.ceil(total * 1.0D / q.getPageSize()));
             rows = suggestMapper.page(q, q.getOffset(), q.getPageSize());
         }
+        // 同一人可能提交多条建议，当前页内每个提交人只查询一次用户服务。
         Map<Long, String> submitterNames = new HashMap<Long, String>();
         for (KnSpeciesSuggest row : rows) {
             row.setSubmitterName(submitterNames.computeIfAbsent(row.getSubmitterId(), this::submitterName));
@@ -76,6 +77,7 @@ public class SuggestServiceImpl implements SuggestService {
             throw new BusinessException(KnErrorCode.SPECIES_NOT_PUBLISHED, "仅能对已发布物种提交建议");
         }
         suggest.setSuggestContent(suggest.getSuggestContent().trim());
+        // 提交人取自登录会话，初始状态统一为待审，覆盖表单中同名字段。
         suggest.setSubmitterId(submitterId);
         suggest.setAuditStatus(KnConstants.AUDIT_PENDING);
         suggest.setCreateBy(submitterId);
@@ -88,6 +90,7 @@ public class SuggestServiceImpl implements SuggestService {
                 && !KnConstants.AUDIT_REJECTED.equals(auditStatus)) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "审核结果取值不合法");
         }
+        // 审核只记录结论和意见，采纳后仍需在物种档案中单独修改内容。
         int rows = suggestMapper.audit(id, auditStatus, auditOpinion, auditorId);
         if (rows == 0) {
             throw new BusinessException(ErrorCode.STATUS_NOT_ALLOWED, "该建议不存在或已处理");
@@ -106,6 +109,7 @@ public class SuggestServiceImpl implements SuggestService {
         if (!KnConstants.AUDIT_PENDING.equals(suggest.getAuditStatus())) {
             throw new BusinessException(ErrorCode.STATUS_NOT_ALLOWED, "该建议已审核，需保留审核依据，不能删除");
         }
+        // 查询后可能已有管理员完成审核，删除时再由 SQL 检查待审状态。
         if (suggestMapper.remove(id, operatorId) == 0) {
             throw new BusinessException(ErrorCode.STATUS_NOT_ALLOWED, "建议已处理或删除，请刷新");
         }
@@ -115,6 +119,7 @@ public class SuggestServiceImpl implements SuggestService {
     public BatchResult batchRemove(List<Long> ids, Long operatorId, boolean canReview) {
         return BatchResult.process(ids, id -> remove(id, operatorId, canReview));
     }
+    /** 账号已不存在时保留编号供追溯，其他业务异常继续向上抛出。 */
     private String submitterName(Long id) {
         try {
             SysUser user = userService.detail(id);

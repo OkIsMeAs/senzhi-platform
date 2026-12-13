@@ -39,6 +39,7 @@
                     location.href = listUrl;
                     return;
                 }
+                // 种级分类下可能有多份档案。只有唯一匹配时才用档案主键打开详情，其余情况进入筛选列表。
                 sz.ajax({
                     url: sz.ctx + '/home/species/page', type: 'get', data: {taxonId: nodeId, pageSize: 2},
                     success: function (page) {

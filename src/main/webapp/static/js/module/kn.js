@@ -246,7 +246,7 @@ var kn = (function () {
         return {locate: locate, select: select, refresh: refresh};
     }
 
-    /** 首页内容按角色加载：role 由 /home/role 返回，无权限的板块直接不请求。 */
+    /** /home/role 为已登录用户返回已部署的接口标记，移动首页据此加载社区和问答内容。 */
     function loadHomeContent(show) {
         sz.ajax({url: sz.ctx + '/home/role', type: 'get', success: function (role) {
             if (role.featured) {
@@ -264,7 +264,7 @@ var kn = (function () {
         }});
     }
 
-    /** 物种详情页按角色补充数据：样本统计与公开观察，未授权板块跳过请求。 */
+    /** 按接口可用性分别加载样本统计和公开观察，具体数据权限由各模块校验。 */
     function loadSpeciesExtras(role, id, showSamples, showObservations) {
         if (role.samples) {
             sz.ajax({url: sz.ctx + '/sm/sample/statistics', type: 'get', data: {speciesId: id},

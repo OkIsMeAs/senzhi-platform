@@ -99,6 +99,7 @@
     layui.use(['jquery', 'layer'], function () {
         var $ = layui.jquery, layer = layui.layer;
 
+        // 首页一次获取各板块数据。推荐和最新收录共用物种卡片，空列表由各板块单独处理。
         sz.ajax({
             url: sz.ctx + '/home/data', type: 'get',
             success: function (d) {
@@ -151,6 +152,7 @@
             $('#notices').html(html);
         }
 
+        // 列表项由异步请求生成，点击事件绑定在容器上。弹窗按 HTML 渲染，读出的属性值需再次转义。
         $('#notices').on('click', '.sz-notice', function () {
             layer.alert(kn.esc($(this).attr('data-content')), {title: kn.esc($(this).attr('data-title')), area: ['620px', '420px']});
         });

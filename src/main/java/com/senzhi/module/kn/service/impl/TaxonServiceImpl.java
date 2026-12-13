@@ -52,7 +52,7 @@ public class TaxonServiceImpl implements TaxonService {
 
     /**
      * 全量树：一次取出所有启用节点，用 id 索引在内存里拼父子关系。
-     * 只在需要整棵树时用（如下拉），页面分类树走 children 逐层懒加载。
+     * 先建索引再连接父子节点，即使子节点排在父节点前面，也能找到对应的父节点。
      */
     @Override
     public List<KnTaxon> tree() {
@@ -95,7 +95,7 @@ public class TaxonServiceImpl implements TaxonService {
         return children;
     }
 
-    /** 平铺列表：查完统一回填每个节点的物种数，其中只有浏览端才只统计已发布物种。 */
+    /** 平铺列表按查询条件统计物种数。指定启用状态时只统计已发布物种，与公开分类树一致。 */
     @Override
     public List<KnTaxon> list(TaxonQuery query) {
         TaxonQuery q = query == null ? new TaxonQuery() : query;

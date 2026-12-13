@@ -40,6 +40,7 @@
             emptyText: '还没有收藏任何物种',
             emptyLink: '<br><a class="km-btn" href="species.html">去物种图鉴看看</a>',
             selectable: true,
+            // 选中项保存物种编号，批量取消和单条取消使用相同的编号。
             idOf: function (f) {
                 return f.speciesId;
             },
@@ -50,6 +51,7 @@
             }
         });
 
+        // 取消操作使用明确的删除接口，重复提交也不会把物种重新加入收藏。
         document.querySelector('#list').addEventListener('click', function (event) {
             var btn = event.target.closest('.km-unfav');
             if (!btn) {

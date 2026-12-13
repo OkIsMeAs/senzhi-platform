@@ -41,6 +41,7 @@ public class KnPartnerReads {
         return context.containsBean(OBS_SERVICE);
     }
 
+    /** 维护关系时先核对观察是否存在及所属物种，发布时再通过 isPublicObservation 检查公开状态。 */
     public Map<String, Object> findObservation(Long id) {
         if (!hasObservations()) {
             return null;
@@ -110,6 +111,7 @@ public class KnPartnerReads {
         return query;
     }
 
+    /** 未部署样本模块时返回 null，页面据此区分“暂不可用”和“样本数为零”。 */
     public Map<String, Object> countSamples(Long speciesId) {
         if (!context.containsBean(SAMPLE_SERVICE)) {
             return null;
@@ -151,6 +153,7 @@ public class KnPartnerReads {
         for (Object question : publicQuestions) {
             Map<String, Object> row = fields(question, "id", "title", "createTime");
             Object id = row.get("id");
+            // 首页要展示正文，取详情后再次核对公开标记和回答状态。
             Map<String, Object> detail = fields(invoke(QUESTION_SERVICE, "getById", new Class<?>[]{Long.class}, id),
                     "content", "isPublic", "status");
             if (detail == null || !Integer.valueOf(1).equals(detail.get("isPublic"))) {
@@ -170,6 +173,7 @@ public class KnPartnerReads {
         return (PageResult<?>) invoke(bean, "page", new Class<?>[]{input.getClass()}, input);
     }
 
+    /** 其他模块可独立部署，按需加载其查询类并通过 BeanWrapper 设置分页及筛选属性。 */
     private BeanWrapper query(String name, int limit) {
         try {
             Class<?> type = Class.forName(name, true, context.getClassLoader());
@@ -187,6 +191,7 @@ public class KnPartnerReads {
             Method method = service.getClass().getMethod(methodName, types);
             return method.invoke(service, args);
         } catch (InvocationTargetException ex) {
+            // 反射会包装被调方法抛出的异常，解包后调用方仍能按原业务错误码处理。
             if (ex.getCause() instanceof RuntimeException) {
                 throw (RuntimeException) ex.getCause();
             }
@@ -196,6 +201,7 @@ public class KnPartnerReads {
         }
     }
 
+    /** 只提取当前页面或校验逻辑需要的字段，避免将其他模块的完整对象直接返回给前端。 */
     private Map<String, Object> fields(Object value, String... properties) {
         if (value == null) {
             return null;

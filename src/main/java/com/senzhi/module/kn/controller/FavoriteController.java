@@ -40,6 +40,7 @@ public class FavoriteController {
         return "kn/favorite";
     }
 
+    /** 详情页的同一个按钮负责收藏和取消，响应值表示操作完成后的收藏状态。 */
     @PostMapping("/change")
     @ResponseBody
     public Result<Boolean> change(@RequestParam("speciesId") Long speciesId, HttpSession session) {
@@ -63,6 +64,7 @@ public class FavoriteController {
     @GetMapping("/page")
     @ResponseBody
     public Result<PageResult<KnSpeciesFavorite>> page(@ModelAttribute FavoriteQuery query, HttpSession session) {
+        // 覆盖请求中的 userId，确保分页总数和列表都只属于当前账号。
         query.setUserId(currentId(session));
         return Result.ok(favoriteService.pageMine(query));
     }

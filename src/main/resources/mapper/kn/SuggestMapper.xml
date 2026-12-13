@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
-<!-- 模块：kn　作者：M2　说明：物种建议，列表联物种名与提交人姓名 -->
+<!-- 模块：kn　作者：M2　说明：列表查询物种名，提交人姓名由建议服务调用用户服务补齐 -->
 <mapper namespace="com.senzhi.module.kn.mapper.SuggestMapper">
 
     <resultMap id="suggestMap" type="com.senzhi.module.kn.pojo.KnSpeciesSuggest">
@@ -22,6 +22,7 @@
         <result column="submitter_name" property="submitterName"/>
     </resultMap>
 
+    <!-- 计数和分页共用提交人条件，专家看到的总数也只统计本人的建议。 -->
     <sql id="suggestWhere">
         <where>
             g.is_deleted = 0
@@ -82,6 +83,7 @@
         VALUES (#{speciesId}, #{suggestContent}, #{submitterId}, #{auditStatus}, #{createBy})
     </insert>
 
+    <!-- 审核和删除都只更新未删除的待审记录，并发处理同一条建议时，只有先执行成功的操作能改变状态。 -->
     <update id="audit">
         UPDATE kn_species_suggest
         SET audit_status = #{auditStatus}, audit_by = #{auditorId}, audit_time = NOW(),

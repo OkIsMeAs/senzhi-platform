@@ -101,6 +101,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
 
     @Override
     public void removeEntity(Long id, Long operatorId) {
+        // 新建实体关系时也会锁定同一行，防止统计引用数后、删除实体前又插入新关系。
         lockEntity(id);
         int used = knowledgeMapper.countRelationByObject(KnConstants.OBJECT_TYPE_ENTITY, id);
         if (used > 0) {
@@ -126,6 +127,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
     public PageResult<KnKnowledgeRelation> relationPagePublished(RelationQuery query) {
         RelationQuery q = query == null ? new RelationQuery() : query;
         q.setAuditStatus(KnConstants.AUDIT_PUBLISHED);
+        // 先按观察 ID 向观察模块核验，再收集可见的关系 ID。分页后才过滤会导致总数偏大、当页缺行。
         List<Long> visibleIds = new ArrayList<Long>();
         List<KnKnowledgeRelation> candidates = partnerReads.hasObservations()
                 ? knowledgeMapper.listObservationRelations(q) : Collections.emptyList();
@@ -147,6 +149,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         return result;
     }
 
+    /** visibleIds 只限制观察类关系。管理查询传 null，公开查询传空列表时排除全部观察类关系。 */
     private PageResult<KnKnowledgeRelation> relationPage(RelationQuery query, List<Long> visibleIds) {
         long total = knowledgeMapper.countRelation(query, visibleIds);
         if (total == 0L) {
@@ -182,6 +185,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         validateEndpoints(relation, false);
         relation.setAuditStatus(KnConstants.AUDIT_PENDING);
         relation.setCreateBy(operatorId);
+        // 唯一键不含删除标记。重新提交相同关系时优先恢复旧行并送审，仍有效的重复关系由唯一键拦截。
         if (knowledgeMapper.restoreRelation(relation) == 0) {
             try {
                 knowledgeMapper.insertRelation(relation);
@@ -204,6 +208,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
             if (!StringUtils.hasText(relation.getSource())) {
                 throw new BusinessException(ErrorCode.PARAM_ERROR, "发布前须注明关系来源");
             }
+            // 待审期间关联对象可能已删除，观察记录也可能已转为非公开，发布前需重新核验。
             validateEndpoints(relation, true);
         }
         if (knowledgeMapper.updateRelationAudit(id, auditStatus, operatorId) == 0) {
@@ -245,6 +250,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         }
     }
 
+    /** 提交时核对观察记录，主体为物种时还要匹配物种编号。发布时再检查审核和公开状态。 */
     private void validateObservation(KnKnowledgeRelation relation, boolean publishing) {
         if (!partnerReads.hasObservations()) {
             throw new BusinessException(ErrorCode.STATUS_NOT_ALLOWED, "观察模块暂未部署，无法核验记录");

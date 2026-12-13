@@ -70,6 +70,7 @@ public class HomeController {
         return Result.ok(homeService.homeData());
     }
 
+    /** 公开图鉴与后台共用 JSP。knPublic 决定页面调用 /home 下的只读接口，即使已登录也只看已发布物种。 */
     @GetMapping("/species")
     public String speciesView(Model model) {
         model.addAttribute("knPublic", Boolean.TRUE);
@@ -100,6 +101,7 @@ public class HomeController {
         return Result.ok(homeService.speciesExtras(id));
     }
 
+    /** 从物种详情进入图谱时，先校验物种可见性，再把该物种作为图谱的起始节点。 */
     @GetMapping("/knowledge/graph")
     public String graphView(@RequestParam(value = "speciesId", required = false) Long speciesId, Model model) {
         if (speciesId != null) {
@@ -142,6 +144,7 @@ public class HomeController {
     @GetMapping("/taxon/ancestors")
     @ResponseBody
     public Result<List<KnTaxon>> taxonAncestors(@RequestParam("id") Long id) {
+        // 先检查当前分类及其祖先是否启用，避免通过路径查询暴露停用分支。
         taxonService.detailEnabled(id);
         return Result.ok(taxonService.ancestors(id));
     }

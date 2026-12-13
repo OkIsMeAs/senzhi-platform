@@ -87,6 +87,7 @@
             });
         }
 
+        // 类型和编号共同标识节点，避免同号的物种、分类或实体合并。
         function nodeKey(type, id) {
             return type + ':' + id;
         }
@@ -120,6 +121,7 @@
 
         function render() {
             var type = typeSel.value;
+            // 类型筛选在本地完成，范围限于首次加载的最多 100 条公开关系。
             var rows = relations.filter(function (r) {
                 return !type || r.relationType === type;
             });
@@ -211,6 +213,7 @@
         }
 
         function showNode(node) {
+            // 节点详情从已加载的全部关系中匹配两端，切换图上的类型筛选不会丢失其他关联。
             var related = relations.filter(function (r) {
                 return (r.subjectType === node.nodeType && String(r.subjectId) === String(node.rawId))
                     || (r.objectType === node.nodeType && String(r.objectId) === String(node.rawId));

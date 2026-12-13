@@ -96,6 +96,7 @@
             }
         });
 
+        // 切换筛选条件时同步更新地址、分类提示和列表，从详情返回后可按地址恢复筛选。
         function apply() {
             km.syncParams({keyword: state.keyword, category: state.category, taxonId: state.taxonId});
             renderTaxonTip();
@@ -187,6 +188,7 @@
 
         renderTaxonTip();
 
+        // 公开列表先加载，登录态和维护权限只决定批量删除按钮能否使用。
         km.role(function (r) {
             bar = km.batchBar({
                 el: '#batchBar',

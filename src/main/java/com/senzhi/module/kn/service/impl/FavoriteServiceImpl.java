@@ -37,6 +37,7 @@ public class FavoriteServiceImpl implements FavoriteService {
 
     @Override
     public boolean changeFavorite(Long speciesId, Long userId) {
+        // 首次收藏时还没有收藏行可锁。先锁定物种行，让同一物种的并发切换依次判断收藏状态。
         KnSpecies species = speciesMapper.lockSpecies(speciesId);
         if (favoriteMapper.countByUserSpecies(userId, speciesId) > 0) {
             favoriteMapper.deleteFavorite(userId, speciesId);
@@ -59,6 +60,7 @@ public class FavoriteServiceImpl implements FavoriteService {
         favoriteMapper.deleteFavorite(userId, speciesId);
     }
 
+    /** 只有新增收藏时才检查发布状态和分类可见性，物种下架后仍允许取消已有收藏。 */
     private void insertFavorite(KnSpecies species, Long userId) {
         if (species == null) {
             throw new BusinessException(KnErrorCode.SPECIES_NOT_FOUND, "物种不存在");
@@ -97,6 +99,7 @@ public class FavoriteServiceImpl implements FavoriteService {
 
     @Override
     public BatchResult batchCancel(List<Long> speciesIds, Long userId) {
+        // 批量操作按实际删除行数统计，已取消或未收藏的物种单独返回失败原因。
         return BatchResult.process(speciesIds, id -> {
             if (favoriteMapper.deleteFavorite(userId, id) == 0) {
                 throw new BusinessException(ErrorCode.STATUS_NOT_ALLOWED, "未收藏该物种");

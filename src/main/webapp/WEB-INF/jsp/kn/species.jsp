@@ -65,7 +65,7 @@
 <script>
     layui.use(['table', 'layer', 'form'], function () {
         var table = layui.table, layer = layui.layer, $ = layui.jquery;
-        // 入口前缀：登录态走 /kn（可写），未登录公共访问走 /home（只读、只出已发布）
+        // knPublic 由入口决定。公开图鉴始终只读，后台页面再按账号角色开放维护操作。
         var readBase = sz.ctx + '${knPublic ? "/home" : "/kn"}';
         // 从地址栏还原筛选条件，刷新页面或复制链接后仍保持原来的列表状态
         var init = kn.params();
@@ -188,6 +188,7 @@
                     filterByTaxon(taxonId);
                     return;
                 }
+                // 种级节点与物种档案使用不同主键，只有匹配到唯一一条档案时才能直接跳转详情。
                 sz.ajax({
                     url: readBase + '/species/page', type: 'get', data: {taxonId: taxonId, pageSize: 2},
                     success: function (page) {
@@ -308,7 +309,7 @@
         }
 
         /**
-         * 新增/编辑弹窗：row 为空表示新增，有 id 表示编辑。
+         * 新增时传入空对象，编辑时用档案主键和现有字段回填表单。
          * 保存成功后同时刷新列表与分类树，保证树上的物种数同步。
          */
         function showForm(row, taxonList) {
@@ -339,6 +340,7 @@
                 type: 1, title: row.id ? '编辑物种' : '新增物种', area: ['720px', '640px'], content: html,
                 btn: ['保存', '取消'],
                 success: function () {
+                    // 弹窗插入页面后再渲染下拉框，限定当前表单以免重绘页面上的其他选择框。
                     layui.form.render('select', 'speciesForm');
                 },
                 yes: function (index, layero) {

@@ -92,6 +92,7 @@
                 }},
                 {title: '操作', width: 190, fixed: 'right', templet: function (d) {
                     var html = '';
+                    // 只有待审建议能删除，审核按钮还要求管理员权限。服务端会再次校验权限和状态。
                     if (d.auditStatus === 'PENDING') {
                         if (canReview) {
                             html += '<a class="layui-btn layui-btn-xs layui-btn-normal" lay-event="pass">通过</a>'
@@ -175,6 +176,7 @@
 
         table.on('tool(suggestTable)', function (obj) {
             var d = obj.data;
+            // 通过和驳回共用审核接口，审核意见随结果一起保存，便于提交人查看。
             if (obj.event === 'pass' || obj.event === 'reject') {
                 layer.prompt({title: '审核意见', formType: 2}, function (value, index) {
                     sz.ajax({url: sz.ctx + '/kn/suggest/audit',

@@ -142,6 +142,7 @@
         }
 
         function loadGraph() {
+            // 快速切换筛选条件时请求可能乱序返回，只有最后一次请求可以更新图谱或显示错误。
             var request = ++graphRequest;
             $('#graphPanel').empty();
             var params = {relationType: $('#graphTypeSel').val(), pageSize: 100};
@@ -170,6 +171,7 @@
             });
         }
 
+        // 不同类型的节点可能共用数字编号，例如物种 7 和分类 7 需要两个独立的图谱节点。
         function nodeKey(type, id) {
             return type + ':' + id;
         }
@@ -209,6 +211,7 @@
                 $('#graphBox').html(kn.empty('该关系类型下暂无已发布关系'));
                 return;
             }
+            // 切换页签时容器可能还没有高度，等布局完成后再初始化 ECharts。
             if (!document.getElementById('graphBox').clientHeight) {
                 if ((retry || 0) < 20) {
                     setTimeout(function () {
@@ -218,6 +221,7 @@
                 return;
             }
             graphRelations = rows;
+            // 同一节点可以参与多条关系。节点按类型和编号去重，每条关系各自保留一条有向边。
             var nodes = [], links = [], seen = {};
             rows.forEach(function (r) {
                 [[r.subjectType, r.subjectId, r.subjectName], [r.objectType, r.objectId, r.objectName]]
@@ -356,6 +360,7 @@
             }
         });
 
+        // 公开页面只绘制图谱，到这里结束，避免继续初始化后台表格并请求管理接口。
         if (publicGraph) {
             loadGraph();
             return;
@@ -618,6 +623,7 @@
                     $btn.addClass('layui-btn-disabled').text('提交中…');
                     var data = {subjectType: 'SPECIES'};
                     layero.find('#relForm').serializeArray().forEach(function (item) { data[item.name] = item.value; });
+                    // 隐藏的下拉框也会被序列化，只取当前客体类型对应的编号提交。
                     data.objectId = data.objectType === 'TAXON' ? data.objectTaxonId : data.objectEntityId;
                     delete data.objectEntityId;
                     delete data.objectTaxonId;

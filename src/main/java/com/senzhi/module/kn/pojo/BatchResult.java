@@ -29,6 +29,7 @@ public class BatchResult implements Serializable {
     /** 删除失败的明细，逐条记录主键与原因 */
     private List<BatchFailure> failures = new ArrayList<BatchFailure>();
 
+    /** total 按输入条数统计。重复编号只执行一次，后续重复项各记一次失败。 */
     public static BatchResult process(List<Long> ids, Consumer<Long> remove) {
         if (ids == null || ids.isEmpty() || ids.size() > 500) {
             throw new BusinessException(ErrorCode.PARAM_ERROR, "请选择 1 至 500 条记录");
@@ -46,6 +47,7 @@ public class BatchResult implements Serializable {
                     remove.accept(id);
                     result.increaseSuccess();
                 } catch (BusinessException ex) {
+                    // 单条业务校验失败后继续处理。数据库等其他异常仍向外抛出，由外层事务处理。
                     result.addFailure(id, ex.getMessage());
                 }
             }

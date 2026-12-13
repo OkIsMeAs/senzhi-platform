@@ -51,6 +51,7 @@
                 } else {
                     $('#favoriteBox').empty();
                 }
+                // 取消末页最后一条收藏后，按服务端返回的有效页码同步分页栏。
                 if (res.pageNum && res.pageNum !== curr) {
                     reload(res.pageNum);
                     return;
@@ -137,6 +138,7 @@
                 layer.msg('请先勾选要取消收藏的物种');
                 return;
             }
+            // 接口按当前账号和物种编号取消收藏，不能传收藏记录自身的主键。
             var ids = rows.map(function (r) { return r.speciesId; });
             layer.confirm('确定取消选中的 ' + ids.length + ' 个物种收藏？<br>取消后收藏记录将被移除，可重新收藏。',
                 function (index) {

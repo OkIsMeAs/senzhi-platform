@@ -194,6 +194,7 @@
                 if (btn.disabled) {
                     return;
                 }
+                // 连续点击会把收藏状态切换两次，请求期间锁定按钮，收到响应后按服务端返回值更新文案。
                 btn.disabled = true;
                 sz.ajax({
                     url: sz.ctx + '/kn/favorite/change', data: {speciesId: id},

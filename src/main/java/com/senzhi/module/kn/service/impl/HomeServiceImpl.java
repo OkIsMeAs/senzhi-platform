@@ -35,6 +35,7 @@ public class HomeServiceImpl implements HomeService {
 
     @Override
     public Map<String, Object> homeData() {
+        // 首页允许游客访问，只取面向全员的已发布公告。
         NoticeQuery query = new NoticeQuery();
         query.setScope("ALL");
         query.setStatus(KnConstants.AUDIT_PUBLISHED);
@@ -50,6 +51,7 @@ public class HomeServiceImpl implements HomeService {
     }
     @Override
     public Map<String, Object> speciesExtras(Long speciesId) {
+        // 扩展信息可被单独请求，读取样本数和观察记录前也要校验物种是否公开。
         speciesService.detailPublished(speciesId);
         Map<String, Object> result = new HashMap<String, Object>(2);
         result.put("sampleCounts", partnerReads.countSamples(speciesId));
@@ -59,6 +61,7 @@ public class HomeServiceImpl implements HomeService {
 
     @Override
     public List<Map<String, Object>> publicObservations(Long observationId, Long speciesId) {
+        // 返回 null 表示观察模块未部署，空列表表示模块可用但没有匹配的公开记录。
         if (!partnerReads.hasObservations()) {
             return null;
         }

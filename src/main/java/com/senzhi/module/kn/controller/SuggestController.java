@@ -48,6 +48,7 @@ public class SuggestController {
     @ResponseBody
     public Result<PageResult<KnSpeciesSuggest>> page(@ModelAttribute SuggestQuery query, HttpSession session) {
         LoginUser user = currentUser(session);
+        // 专家可以提交建议，但只能查询本人的记录。审核人员可以按提交人筛选。
         if (!KnRoleUtil.canReviewSuggestions(user)) {
             query.setSubmitterId(user.getId());
         }
@@ -61,6 +62,7 @@ public class SuggestController {
         return Result.ok("建议已提交，等待审核", null);
     }
 
+    /** 审核权限比类上的访问权限更窄，只有管理员和超级管理员能给出审核结果。 */
     @PostMapping("/audit")
     @ResponseBody
     @RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN})

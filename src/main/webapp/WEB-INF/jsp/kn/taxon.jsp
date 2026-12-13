@@ -294,6 +294,7 @@
                     $btn.addClass('layui-btn-disabled').text('保存中…');
                     var data = {};
                     layero.find('#taxonForm').serializeArray().forEach(function (item) { data[item.name] = item.value; });
+                    // 编辑时上级下拉框被禁用，serializeArray 会跳过它，因此从原记录补回 parentId。
                     if (editing) { data.parentId = row.parentId; }
                     data.id = editing ? row.id : '';
                     sz.ajax({

@@ -20,6 +20,7 @@
         s.cn_name, s.latin_name, s.category
     </sql>
 
+    <!-- 物种下架或上级分类停用时隐藏收藏，保留收藏记录，恢复可见后可再次显示。 -->
     <sql id="favoriteSpecies">
         INNER JOIN kn_species s ON s.id = f.species_id AND s.is_deleted = 0 AND s.audit_status = 'PUBLISHED'
         INNER JOIN kn_taxon t ON t.id = s.taxon_id AND t.is_deleted = 0 AND t.status = 'ENABLED'
@@ -46,6 +47,7 @@
         </choose>
     </sql>
 
+    <!-- 切换收藏时直接判断记录是否存在，避免把暂时不可见的收藏当作新收藏插入。 -->
     <select id="countByUserSpecies" resultType="int">
         SELECT COUNT(1) FROM kn_species_favorite WHERE user_id = #{userId} AND species_id = #{speciesId}
     </select>

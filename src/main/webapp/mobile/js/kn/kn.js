@@ -304,6 +304,7 @@ var km = (function () {
                     return;
                 }
                 var ul = open(li);
+                // 折叠时保留已加载的子节点，再次展开直接复用，避免重复请求同一层。
                 if (!ul.getAttribute('data-loaded')) {
                     load(li.getAttribute('data-id'), ul);
                 }
@@ -397,6 +398,7 @@ var km = (function () {
             more.textContent = '加载更多';
         }
 
+        // 重新筛选时回到第一页并清空勾选。“加载更多”则追加卡片并保留前面各页的选择。
         function load(reset) {
             if (loading) {
                 return;
@@ -451,6 +453,7 @@ var km = (function () {
         });
 
         if (opts.selectable) {
+            // 监听列表容器，后续追加的卡片也能同步勾选状态。
             listBox.addEventListener('change', function (event) {
                 var input = event.target;
                 if (!input || input.type !== 'checkbox' || !input.getAttribute('data-id')) {
@@ -480,6 +483,7 @@ var km = (function () {
             loadedCount: function () {
                 return listBox.querySelectorAll('.km-check-row').length;
             },
+            // 全选范围限于已加载的卡片，未请求的后续页不会加入批量操作。
             checkAll: function (checked) {
                 listBox.querySelectorAll('input[type="checkbox"][data-id]').forEach(function (input) {
                     input.checked = checked;
@@ -553,6 +557,7 @@ var km = (function () {
             layer.confirm('确定' + (opts.buttonText || '批量删除') + '选中的 ' + ids.length + ' 条'
                 + opts.objectName + '？<br>' + opts.impact, function (index) {
                     var data = {};
+                    // 删除物种使用 ids，取消收藏使用 speciesIds，具体字段名由调用页面指定。
                     data[opts.paramName] = ids.join(',');
                     btn.disabled = true;
                     sz.ajax({
