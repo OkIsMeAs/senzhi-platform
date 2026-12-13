@@ -35,3 +35,9 @@ Thumbs.db
 # 微信开发者工具个人配置（含本机路径与登录态，不入库）
 mobile-app/project.private.config.json
 
+
+# 交付截图（二进制，随交付包分发，不入库）
+/docs/screenshots/
+
+# MyEclipse 工程镜像（由源码派生的完整工程，约 40 MB，不入库）
+/镜像/
