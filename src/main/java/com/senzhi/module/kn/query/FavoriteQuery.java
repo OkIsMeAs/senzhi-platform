@@ -10,8 +10,12 @@ import com.senzhi.common.PageQuery;
 public class FavoriteQuery extends PageQuery {
 
     private static final long serialVersionUID = 1L;
+
+    /** 收藏人主键，由服务层从会话写入，不接受前端传入 */
     private Long userId;
+    /** 排序字段，只接受 Mapper 白名单键值 */
     private String sortField;
+    /** 排序方向：asc / desc，其余值按默认排序 */
     private String sortDir;
 
     public Long getUserId() {

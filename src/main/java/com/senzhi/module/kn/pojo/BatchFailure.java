@@ -10,7 +10,9 @@ public class BatchFailure implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    /** 失败记录的主键 */
     private Long id;
+    /** 失败原因，直接回显给前端 */
     private String reason;
 
     public BatchFailure() {

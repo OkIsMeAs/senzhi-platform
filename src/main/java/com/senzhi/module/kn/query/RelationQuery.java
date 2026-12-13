@@ -11,15 +11,26 @@ import com.senzhi.common.PageQuery;
 public class RelationQuery extends PageQuery {
 
     private static final long serialVersionUID = 1L;
+
+    /** 主体类型过滤：SPECIES/TAXON/ENTITY/OBSERVATION */
     private String subjectType;
+    /** 主体主键过滤 */
     private Long subjectId;
+    /** 关系类型过滤：FOOD/HABITAT/CLASSIFY/ECOLOGY */
     private String relationType;
+    /** 审核状态过滤：PENDING/PUBLISHED/REJECTED */
     private String auditStatus;
+    /** 客体类型过滤：ENTITY/TAXON/OBSERVATION */
     private String objectType;
+    /** 客体主键过滤 */
     private Long objectId;
+    /** 图谱节点类型，与 nodeId 配合查询与该节点相连的关系（主体或客体命中即可） */
     private String nodeType;
+    /** 图谱节点主键，与 nodeType 配合使用 */
     private Long nodeId;
+    /** 排序字段，只接受 Mapper 白名单键值 */
     private String sortField;
+    /** 排序方向：asc / desc，其余值按默认排序 */
     private String sortDir;
 
     public String getSubjectType() {

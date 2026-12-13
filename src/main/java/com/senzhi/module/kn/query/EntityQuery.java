@@ -10,9 +10,14 @@ import com.senzhi.common.PageQuery;
 public class EntityQuery extends PageQuery {
 
     private static final long serialVersionUID = 1L;
+
+    /** 实体类型过滤：SPECIES/TAXON/HABITAT/OTHER */
     private String entityType;
+    /** 名称模糊搜索 */
     private String keyword;
+    /** 排序字段，只接受 Mapper 白名单键值 */
     private String sortField;
+    /** 排序方向：asc / desc，其余值按默认排序 */
     private String sortDir;
 
     public String getEntityType() {

@@ -8,16 +8,28 @@ import java.io.Serializable;
  */
 public class KnKnowledgeEntity implements Serializable {
     private static final long serialVersionUID = 1L;
+
+    /** 主键 */
     private Long id;
+    /** 实体类型：SPECIES 物种、TAXON 分类、HABITAT 生境、OTHER 其他 */
     private String entityType;
+    /** 实体名称 */
     private String entityName;
+    /** 实体简介 */
     private String intro;
+    /** 关联物种主键，可为空 */
     private Long speciesId;
+    /** 来源 */
     private String source;
+    /** 创建人主键 */
     private Long createBy;
+    /** 创建时间 */
     private java.util.Date createTime;
+    /** 最后修改人主键 */
     private Long updateBy;
+    /** 最后修改时间 */
     private java.util.Date updateTime;
+    /** 逻辑删除标记：0 未删除、1 已删除 */
     private Integer isDeleted;
 
     public Long getId() {

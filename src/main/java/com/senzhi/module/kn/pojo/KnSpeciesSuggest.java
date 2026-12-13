@@ -8,20 +8,36 @@ import java.io.Serializable;
  */
 public class KnSpeciesSuggest implements Serializable {
     private static final long serialVersionUID = 1L;
+
+    /** 主键 */
     private Long id;
+    /** 被建议的物种主键 */
     private Long speciesId;
+    /** 修改建议内容，须写明依据 */
     private String suggestContent;
+    /** 提交人主键，一般为专家 */
     private Long submitterId;
+    /** 审核状态：PENDING 待审、APPROVED 通过、REJECTED 驳回 */
     private String auditStatus;
+    /** 审核人主键 */
     private Long auditBy;
+    /** 审核时间 */
     private java.util.Date auditTime;
+    /** 审核意见 */
     private String auditOpinion;
+    /** 创建人主键 */
     private Long createBy;
+    /** 创建时间 */
     private java.util.Date createTime;
+    /** 最后修改人主键 */
     private Long updateBy;
+    /** 最后修改时间 */
     private java.util.Date updateTime;
+    /** 逻辑删除标记：0 未删除、1 已删除 */
     private Integer isDeleted;
+    /** 物种中文名，列表关联查询填充，不落库 */
     private String speciesName;
+    /** 提交人显示名，服务层填充，不落库 */
     private String submitterName;
 
     public Long getId() {

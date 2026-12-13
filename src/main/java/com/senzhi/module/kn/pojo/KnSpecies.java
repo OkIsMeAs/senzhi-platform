@@ -8,27 +8,50 @@ import java.io.Serializable;
  */
 public class KnSpecies implements Serializable {
     private static final long serialVersionUID = 1L;
+
+    /** 主键 */
     private Long id;
+    /** 平台物种编号，唯一，形如 SP-0001 */
     private String speciesNo;
+    /** 所属“种”级分类节点主键 */
     private Long taxonId;
+    /** 中文名 */
     private String cnName;
+    /** 学名 */
     private String latinName;
+    /** 类别：ANIMAL 动物、PLANT 植物 */
     private String category;
+    /** 生境 */
     private String habitat;
+    /** 形态特征 */
     private String morphology;
+    /** 物种简介 */
     private String intro;
+    /** 保护等级，仅有明确来源时填写 */
     private String protectionLevel;
+    /** 资料来源 */
     private String source;
+    /** 审核状态：DRAFT 草稿、PENDING 待审、PUBLISHED 已发布、REJECTED 已驳回 */
     private String auditStatus;
+    /** 首页推荐标志：1 推荐、0 不推荐 */
     private Integer isRecommend;
+    /** 推荐排序号，升序 */
     private Integer recommendSort;
+    /** 维护专家主键 */
     private Long maintainerId;
+    /** 创建人主键 */
     private Long createBy;
+    /** 创建时间 */
     private java.util.Date createTime;
+    /** 最后修改人主键 */
     private Long updateBy;
+    /** 最后修改时间 */
     private java.util.Date updateTime;
+    /** 逻辑删除标记：0 未删除、1 已删除 */
     private Integer isDeleted;
+    /** 所属分类名称，列表 SQL 关联带出，不落库 */
     private String taxonName;
+    /** 所属分类节点对象，不落库 */
     private KnTaxon taxon;
 
     public KnTaxon getTaxon() {

@@ -8,13 +8,22 @@ import java.io.Serializable;
  */
 public class KnSpeciesFavorite implements Serializable {
     private static final long serialVersionUID = 1L;
+
+    /** 主键 */
     private Long id;
+    /** 收藏人主键，与 speciesId 组合唯一 */
     private Long userId;
+    /** 物种主键 */
     private Long speciesId;
+    /** 创建人主键 */
     private Long createBy;
+    /** 收藏时间 */
     private java.util.Date createTime;
+    /** 物种中文名，关联查询带出，不落库 */
     private String cnName;
+    /** 物种学名，关联查询带出，不落库 */
     private String latinName;
+    /** 物种类别，关联查询带出，不落库 */
     private String category;
 
     public Long getId() {

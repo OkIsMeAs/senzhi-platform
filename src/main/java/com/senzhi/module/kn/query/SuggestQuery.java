@@ -10,10 +10,16 @@ import com.senzhi.common.PageQuery;
 public class SuggestQuery extends PageQuery {
 
     private static final long serialVersionUID = 1L;
+
+    /** 物种主键过滤 */
     private Long speciesId;
+    /** 审核状态过滤：PENDING 待审、APPROVED 通过、REJECTED 驳回 */
     private String auditStatus;
+    /** 提交人主键过滤 */
     private Long submitterId;
+    /** 排序字段，只接受 Mapper 白名单键值 */
     private String sortField;
+    /** 排序方向：asc / desc，其余值按默认排序 */
     private String sortDir;
 
     public Long getSpeciesId() {

@@ -10,11 +10,18 @@ import com.senzhi.common.PageQuery;
 public class TaxonQuery extends PageQuery {
 
     private static final long serialVersionUID = 1L;
+
+    /** 名称模糊搜索，匹配中文名或拉丁名 */
     private String keyword;
+    /** 父节点主键，0 表示查根节点 */
     private Long parentId;
+    /** 层级过滤：KINGDOM/PHYLUM/CLASS/ORDER/FAMILY/GENUS/SPECIES */
     private String rank;
+    /** 状态过滤；浏览端由服务层强制覆盖为 ENABLED */
     private String status;
+    /** 排序字段，只接受 Mapper 白名单键值（taxonName、updateTime 等） */
     private String sortField;
+    /** 排序方向：asc / desc，其余值按默认排序 */
     private String sortDir;
 
     public String getKeyword() {

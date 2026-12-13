@@ -22,8 +22,11 @@ public class BatchResult implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    /** 提交删除的总条数 */
     private int total;
+    /** 实际删除成功的条数 */
     private int successCount;
+    /** 删除失败的明细，逐条记录主键与原因 */
     private List<BatchFailure> failures = new ArrayList<BatchFailure>();
 
     public static BatchResult process(List<Long> ids, Consumer<Long> remove) {
