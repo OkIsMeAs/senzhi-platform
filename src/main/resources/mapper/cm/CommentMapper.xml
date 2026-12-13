@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 帖子评论：模块 cm，作者 M6，日期 2026-12-09 -->
+<mapper namespace="com.senzhi.module.cm.mapper.CommentMapper">
+
+    <resultMap id="CommentMap" type="com.senzhi.module.cm.pojo.CmComment">
+        <id column="id" property="id"/>
+        <result column="post_id" property="postId"/>
+        <result column="user_id" property="userId"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="content" property="content"/>
+        <result column="status" property="status"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="user_name" property="userName"/>
+    </resultMap>
+
+    <sql id="Cols">
+        c.id, c.post_id, c.user_id, c.parent_id, c.content, c.status,
+        c.create_by, c.create_time, c.update_by, c.update_time, c.is_deleted,
+        (SELECT u.real_name FROM sys_user u WHERE u.id = c.user_id) AS user_name
+    </sql>
+
+    <sql id="Cond">
+        <where>
+            c.is_deleted = 0
+            <if test="q.postId != null">AND c.post_id = #{q.postId}</if>
+            <if test="q.status != null and q.status != ''">AND c.status = #{q.status}</if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1) FROM cm_comment c
+        <include refid="Cond"/>
+    </select>
+
+    <select id="page" resultMap="CommentMap">
+        SELECT <include refid="Cols"/>
+        FROM cm_comment c
+        <include refid="Cond"/>
+        ORDER BY c.id DESC
+        LIMIT #{q.offset}, #{q.pageSize}
+    </select>
+
+    <select id="listByPost" resultMap="CommentMap">
+        SELECT <include refid="Cols"/>
+        FROM cm_comment c
+        WHERE c.post_id = #{postId} AND c.is_deleted = 0 AND c.status = 'NORMAL'
+        ORDER BY c.id ASC
+    </select>
+
+    <select id="detail" resultMap="CommentMap">
+        SELECT <include refid="Cols"/>
+        FROM cm_comment c
+        WHERE c.id = #{id} AND c.is_deleted = 0
+    </select>
+
+    <insert id="insertComment" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cm_comment (post_id, user_id, parent_id, content, status, create_by)
+        VALUES (#{postId}, #{userId}, #{parentId}, #{content}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateStatus">
+        UPDATE cm_comment
+        SET status = #{status}, update_by = #{operatorId}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="remove">
+        UPDATE cm_comment
+        SET is_deleted = 1, status = 'DELETED', update_by = #{operatorId}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+</mapper>

@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：idt　作者：M3　说明：识别任务。只访问 idt_task、idt_result 两张本模块的表。 -->
+<mapper namespace="com.senzhi.module.idt.mapper.IdentifyTaskMapper">
+
+    <resultMap id="idtTaskMap" type="com.senzhi.module.idt.pojo.IdtTask">
+        <id column="id" property="id"/>
+        <result column="task_no" property="taskNo"/>
+        <result column="submitter_id" property="submitterId"/>
+        <result column="media_type" property="mediaType"/>
+        <result column="sub_type" property="subType"/>
+        <result column="file_id" property="fileId"/>
+        <result column="client_type" property="clientType"/>
+        <result column="call_mode" property="callMode"/>
+        <result column="model_name" property="modelName"/>
+        <result column="status" property="status"/>
+        <result column="error_code" property="errorCode"/>
+        <result column="error_msg" property="errorMsg"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="cost_ms" property="costMs"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <!-- 输出对象的任务部分，列表与详情共用 -->
+    <resultMap id="idtTaskVoBaseMap" type="com.senzhi.module.idt.vo.IdentifyTaskVO">
+        <id column="id" property="id"/>
+        <result column="task_no" property="taskNo"/>
+        <result column="submitter_id" property="submitterId"/>
+        <result column="media_type" property="mediaType"/>
+        <result column="sub_type" property="subType"/>
+        <result column="file_id" property="fileId"/>
+        <result column="client_type" property="clientType"/>
+        <result column="call_mode" property="callMode"/>
+        <result column="model_name" property="modelName"/>
+        <result column="status" property="status"/>
+        <result column="error_code" property="errorCode"/>
+        <result column="error_msg" property="errorMsg"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="cost_ms" property="costMs"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 列表行：任务 + 最高分候选（一对一，取 is_top = 1 的那条） -->
+    <resultMap id="idtTaskRowMap" type="com.senzhi.module.idt.vo.IdentifyTaskVO" extends="idtTaskVoBaseMap">
+        <result column="top_species_id" property="topSpeciesId"/>
+        <result column="top_species_name" property="topSpeciesName"/>
+        <result column="top_score" property="topScore"/>
+        <result column="top_target_count" property="targetCount"/>
+        <result column="result_source" property="source"/>
+    </resultMap>
+
+    <!-- 详情：任务 + 全部候选结果（一对多） -->
+    <resultMap id="idtTaskDetailMap" type="com.senzhi.module.idt.vo.IdentifyTaskVO" extends="idtTaskVoBaseMap">
+        <collection property="candidates" ofType="com.senzhi.module.idt.vo.IdentifyCandidateVO">
+            <id column="result_id" property="resultId"/>
+            <result column="species_id" property="speciesId"/>
+            <result column="species_name" property="name"/>
+            <result column="score" property="score"/>
+            <result column="rank_no" property="rank"/>
+            <result column="individual_no" property="individualNo"/>
+            <result column="is_top" property="isTop"/>
+            <result column="target_count" property="targetCount"/>
+            <result column="boxes_json" property="boxesJson"/>
+            <result column="source" property="source"/>
+        </collection>
+    </resultMap>
+
+    <sql id="idtTaskColumns">
+        id, task_no, submitter_id, media_type, sub_type, file_id, client_type, call_mode, model_name,
+        status, error_code, error_msg, start_time, end_time, cost_ms,
+        create_by, create_time, update_by, update_time, is_deleted
+    </sql>
+
+    <sql id="idtTaskVoColumns">
+        t.id,
+        t.task_no,
+        t.submitter_id,
+        t.media_type,
+        t.sub_type,
+        t.file_id,
+        t.client_type,
+        t.call_mode,
+        t.model_name,
+        t.status,
+        t.error_code,
+        t.error_msg,
+        t.start_time,
+        t.end_time,
+        t.cost_ms,
+        t.create_time
+    </sql>
+
+    <!-- 列表与计数共用的条件，两者必须逐字一致 -->
+    <sql id="idtTaskWhere">
+        <where>
+            t.is_deleted = 0
+            <if test="q.submitterId != null">
+                AND t.submitter_id = #{q.submitterId}
+            </if>
+            <if test="q.mediaType != null and q.mediaType != ''">
+                AND t.media_type = #{q.mediaType}
+            </if>
+            <if test="q.subType != null and q.subType != ''">
+                AND t.sub_type = #{q.subType}
+            </if>
+            <if test="q.status != null and q.status != ''">
+                AND t.status = #{q.status}
+            </if>
+            <if test="q.callMode != null and q.callMode != ''">
+                AND t.call_mode = #{q.callMode}
+            </if>
+            <if test="q.createFrom != null">
+                AND t.create_time &gt;= #{q.createFrom}
+            </if>
+            <if test="q.createTo != null">
+                AND t.create_time &lt; #{q.createTo}
+            </if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (t.task_no LIKE CONCAT('%', #{q.keyword}, '%')
+                     OR r.species_name LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <insert id="insertTask" parameterType="com.senzhi.module.idt.pojo.IdtTask"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO idt_task (task_no, submitter_id, media_type, sub_type, file_id, client_type,
+                              call_mode, model_name, status, create_by)
+        VALUES (#{taskNo}, #{submitterId}, #{mediaType}, #{subType}, #{fileId}, #{clientType},
+                #{callMode}, #{modelName}, #{status}, #{createBy})
+    </insert>
+
+    <select id="selectTaskById" resultMap="idtTaskMap">
+        SELECT <include refid="idtTaskColumns"/>
+        FROM idt_task
+        WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="selectDetailById" resultMap="idtTaskDetailMap">
+        SELECT <include refid="idtTaskVoColumns"/>,
+               r.id AS result_id,
+               r.species_id,
+               r.species_name,
+               r.score,
+               r.rank_no,
+               r.individual_no,
+               r.is_top,
+               r.target_count,
+               r.boxes_json,
+               r.source
+        FROM idt_task t
+        LEFT JOIN idt_result r
+               ON r.task_id = t.id
+        WHERE t.id = #{id} AND t.is_deleted = 0
+        ORDER BY r.rank_no ASC, r.id ASC
+    </select>
+
+    <!-- 每个任务至多一条 is_top = 1 的结果，因此联接不会放大行数 -->
+    <select id="pageTask" resultMap="idtTaskRowMap">
+        SELECT <include refid="idtTaskVoColumns"/>,
+               r.species_id AS top_species_id,
+               r.species_name AS top_species_name,
+               r.score AS top_score,
+               r.target_count AS top_target_count,
+               r.source AS result_source
+        FROM idt_task t
+        LEFT JOIN idt_result r
+               ON r.task_id = t.id AND r.is_top = 1
+        <include refid="idtTaskWhere"/>
+        ORDER BY t.create_time DESC, t.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countTask" resultType="int">
+        SELECT COUNT(1)
+        FROM idt_task t
+        LEFT JOIN idt_result r
+               ON r.task_id = t.id AND r.is_top = 1
+        <include refid="idtTaskWhere"/>
+    </select>
+
+    <select id="listByFile" resultMap="idtTaskRowMap">
+        SELECT <include refid="idtTaskVoColumns"/>,
+               r.species_id AS top_species_id,
+               r.species_name AS top_species_name,
+               r.score AS top_score,
+               r.target_count AS top_target_count,
+               r.source AS result_source
+        FROM idt_task t
+        LEFT JOIN idt_result r
+               ON r.task_id = t.id AND r.is_top = 1
+        WHERE t.file_id = #{fileId}
+          AND t.is_deleted = 0
+          AND t.id != #{excludeId}
+        <if test="submitterId != null">
+          AND t.submitter_id = #{submitterId}
+        </if>
+        ORDER BY t.create_time DESC, t.id DESC
+        LIMIT 20
+    </select>
+
+    <!-- 任务编号唯一约束覆盖已删除记录，所以这里故意不加 is_deleted 条件 -->
+    <select id="selectMaxSeq" resultType="java.lang.Integer">
+        SELECT MAX(CAST(SUBSTRING(task_no, #{seqStart}) AS UNSIGNED))
+        FROM idt_task
+        WHERE task_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+    <!-- 口径：按任务主键计数，不含已删除；供个人中心等只读引用 -->
+    <select id="countBySubmitter" resultType="int">
+        SELECT COUNT(1)
+        FROM idt_task
+        WHERE submitter_id = #{submitterId} AND is_deleted = 0
+    </select>
+
+    <select id="listUnfinishedIds" resultType="java.lang.Long">
+        SELECT id
+        FROM idt_task
+        WHERE status IN ('PENDING', 'PROCESSING') AND is_deleted = 0
+        ORDER BY id ASC
+    </select>
+
+    <update id="updateToProcessing">
+        UPDATE idt_task
+        SET status = 'PROCESSING',
+            start_time = #{startTime}
+        WHERE id = #{id} AND status = 'PENDING' AND is_deleted = 0
+    </update>
+
+    <update id="updateToSuccess">
+        UPDATE idt_task
+        SET status = 'SUCCESS',
+            <if test="modelName != null and modelName != ''">model_name = #{modelName},</if>
+            error_code = NULL,
+            error_msg = NULL,
+            end_time = #{endTime},
+            cost_ms = #{costMs}
+        WHERE id = #{id} AND status = 'PROCESSING' AND is_deleted = 0
+    </update>
+
+    <update id="updateToFailed">
+        UPDATE idt_task
+        SET status = 'FAILED',
+            error_code = #{errorCode},
+            error_msg = #{errorMsg},
+            end_time = #{endTime},
+            cost_ms = #{costMs}
+        WHERE id = #{id} AND status IN ('PENDING', 'PROCESSING') AND is_deleted = 0
+    </update>
+
+    <update id="logicDelete">
+        UPDATE idt_task
+        SET is_deleted = 1,
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0 AND status IN ('SUCCESS', 'FAILED')
+    </update>
+
+    <update id="batchLogicDelete">
+        UPDATE idt_task
+        SET is_deleted = 1,
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+          AND is_deleted = 0 AND status IN ('SUCCESS', 'FAILED')
+    </update>
+
+</mapper>

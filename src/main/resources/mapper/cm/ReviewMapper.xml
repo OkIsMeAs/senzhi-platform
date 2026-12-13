@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 审核记录：模块 cm，作者 M6，日期 2026-12-09 -->
+<mapper namespace="com.senzhi.module.cm.mapper.ReviewMapper">
+
+    <resultMap id="ReviewMap" type="com.senzhi.module.cm.pojo.CmReview">
+        <id column="id" property="id"/>
+        <result column="target_type" property="targetType"/>
+        <result column="target_id" property="targetId"/>
+        <result column="reviewer_id" property="reviewerId"/>
+        <result column="result" property="result"/>
+        <result column="opinion" property="opinion"/>
+        <result column="review_time" property="reviewTime"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="reviewer_name" property="reviewerName"/>
+    </resultMap>
+
+    <sql id="Cols">
+        v.id, v.target_type, v.target_id, v.reviewer_id, v.result, v.opinion,
+        v.review_time, v.create_by, v.create_time,
+        (SELECT u.real_name FROM sys_user u WHERE u.id = v.reviewer_id) AS reviewer_name
+    </sql>
+
+    <sql id="Cond">
+        <where>
+            <if test="q.targetType != null and q.targetType != ''">v.target_type = #{q.targetType}</if>
+            <if test="q.targetId != null">AND v.target_id = #{q.targetId}</if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1) FROM cm_review v
+        <include refid="Cond"/>
+    </select>
+
+    <select id="page" resultMap="ReviewMap">
+        SELECT <include refid="Cols"/>
+        FROM cm_review v
+        <include refid="Cond"/>
+        ORDER BY v.id DESC
+        LIMIT #{q.offset}, #{q.pageSize}
+    </select>
+
+    <insert id="insertReview" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cm_review (target_type, target_id, reviewer_id, result, opinion, review_time, create_by)
+        VALUES (#{targetType}, #{targetId}, #{reviewerId}, #{result}, #{opinion}, #{reviewTime}, #{createBy})
+    </insert>
+</mapper>

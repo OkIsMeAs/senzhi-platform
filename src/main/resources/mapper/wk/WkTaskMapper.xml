@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：wk　作者：M9　说明：野外任务，统计列只聚合本模块表，禁止 select * -->
+<mapper namespace="com.senzhi.module.wk.mapper.WkTaskMapper">
+
+    <resultMap id="taskMap" type="com.senzhi.module.wk.pojo.WkTask">
+        <id column="id" property="id"/>
+        <result column="task_no" property="taskNo"/>
+        <result column="task_name" property="taskName"/>
+        <result column="project_id" property="projectId"/>
+        <result column="workarea_id" property="workareaId"/>
+        <result column="partition_id" property="partitionId"/>
+        <result column="exec_type" property="execType"/>
+        <result column="target_species_id" property="targetSpeciesId"/>
+        <result column="priority" property="priority"/>
+        <result column="start_time" property="startTime"/>
+        <result column="end_time" property="endTime"/>
+        <result column="leader_id" property="leaderId"/>
+        <result column="executor_id" property="executorId"/>
+        <result column="scope_json" property="scopeJson"/>
+        <result column="version" property="version"/>
+        <result column="material_require" property="materialRequire"/>
+        <result column="status" property="status"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <resultMap id="taskVoMap" type="com.senzhi.module.wk.vo.WkTaskVO" extends="taskMap">
+        <result column="point_total" property="pointTotal"/>
+        <result column="point_done" property="pointDone"/>
+        <result column="photo_total" property="photoTotal"/>
+        <result column="observation_count" property="observationCount"/>
+    </resultMap>
+
+    <sql id="taskColumns">
+        t.id, t.task_no, t.task_name, t.project_id, t.workarea_id, t.partition_id, t.exec_type,
+        t.target_species_id, t.priority, t.start_time, t.end_time, t.leader_id, t.executor_id,
+        t.scope_json, t.version, t.material_require, t.status,
+        t.create_by, t.create_time, t.update_by, t.update_time, t.is_deleted
+    </sql>
+
+    <!-- 统计列：计划点、照片数与观察记录均属本模块，聚合在同一句 SQL 内 -->
+    <sql id="taskStatColumns">
+        (SELECT COUNT(1) FROM wk_plan_point p
+          WHERE p.task_id = t.id AND p.version = t.version AND p.is_deleted = 0) AS point_total,
+        (SELECT COUNT(1) FROM wk_plan_point p
+          WHERE p.task_id = t.id AND p.version = t.version AND p.is_deleted = 0
+            AND p.status = 'REACHED') AS point_done,
+        (SELECT IFNULL(SUM(r.photo_count), 0) FROM wk_point_record r WHERE r.task_id = t.id) AS photo_total,
+        (SELECT COUNT(1) FROM obs_observation o WHERE o.task_id = t.id AND o.is_deleted = 0) AS observation_count
+    </sql>
+
+    <sql id="taskWhere">
+        <where>
+            t.is_deleted = 0
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (t.task_no LIKE CONCAT('%', #{q.keyword}, '%')
+                OR t.task_name LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+            <if test="q.status != null and q.status != ''">
+                AND t.status = #{q.status}
+            </if>
+            <if test="q.execType != null and q.execType != ''">
+                AND t.exec_type = #{q.execType}
+            </if>
+            <if test="q.priority != null and q.priority != ''">
+                AND t.priority = #{q.priority}
+            </if>
+            <if test="q.workareaId != null">
+                AND t.workarea_id = #{q.workareaId}
+            </if>
+            <if test="q.projectId != null">
+                AND t.project_id = #{q.projectId}
+            </if>
+            <if test="q.executorId != null">
+                AND t.executor_id = #{q.executorId}
+            </if>
+            <if test="q.leaderId != null">
+                AND t.leader_id = #{q.leaderId}
+            </if>
+            <if test="q.startFrom != null and q.startFrom != ''">
+                AND t.start_time &gt;= CONCAT(#{q.startFrom}, ' 00:00:00')
+            </if>
+            <if test="q.startTo != null and q.startTo != ''">
+                AND t.start_time &lt;= CONCAT(#{q.startTo}, ' 23:59:59')
+            </if>
+        </where>
+    </sql>
+
+    <!-- 排序白名单：只接受 startTime / createTime / priority，其余一律按主键倒序 -->
+    <sql id="taskOrder">
+        <choose>
+            <when test="q.sortField == 'startTime'">
+                ORDER BY t.start_time
+                <if test="q.sortDir == 'asc'">ASC</if>
+                <if test="q.sortDir != 'asc'">DESC</if>
+                , t.id DESC
+            </when>
+            <when test="q.sortField == 'createTime'">
+                ORDER BY t.create_time
+                <if test="q.sortDir == 'asc'">ASC</if>
+                <if test="q.sortDir != 'asc'">DESC</if>
+                , t.id DESC
+            </when>
+            <when test="q.sortField == 'priority'">
+                ORDER BY FIELD(t.priority, 'HIGH', 'MEDIUM', 'LOW') ASC, t.id DESC
+            </when>
+            <otherwise>
+                ORDER BY t.id DESC
+            </otherwise>
+        </choose>
+    </sql>
+
+    <select id="pageTask" resultMap="taskVoMap">
+        SELECT <include refid="taskColumns"/>, <include refid="taskStatColumns"/>
+        FROM wk_task t
+        <include refid="taskWhere"/>
+        <include refid="taskOrder"/>
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countTask" resultType="int">
+        SELECT COUNT(1) FROM wk_task t
+        <include refid="taskWhere"/>
+    </select>
+
+    <select id="selectVoById" resultMap="taskVoMap">
+        SELECT <include refid="taskColumns"/>, <include refid="taskStatColumns"/>
+        FROM wk_task t
+        WHERE t.id = #{id} AND t.is_deleted = 0
+    </select>
+
+    <select id="selectById" resultMap="taskMap">
+        SELECT <include refid="taskColumns"/> FROM wk_task t WHERE t.id = #{id} AND t.is_deleted = 0
+    </select>
+
+    <select id="selectByTaskNo" resultMap="taskMap">
+        SELECT <include refid="taskColumns"/> FROM wk_task t
+        WHERE t.task_no = #{taskNo} AND t.is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="listForExport" resultMap="taskVoMap">
+        SELECT <include refid="taskColumns"/>, <include refid="taskStatColumns"/>
+        FROM wk_task t
+        <include refid="taskWhere"/>
+        <include refid="taskOrder"/>
+        LIMIT #{limit}
+    </select>
+
+    <select id="countByWorkarea" resultType="int">
+        SELECT COUNT(1) FROM wk_task t
+        WHERE t.workarea_id = #{workareaId} AND t.is_deleted = 0
+    </select>
+
+    <select id="listByWorkarea" resultMap="taskMap">
+        SELECT <include refid="taskColumns"/> FROM wk_task t
+        WHERE t.workarea_id = #{workareaId} AND t.is_deleted = 0
+        ORDER BY t.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="listByExecutor" resultMap="taskVoMap">
+        SELECT <include refid="taskColumns"/>, <include refid="taskStatColumns"/>
+        FROM wk_task t
+        WHERE t.is_deleted = 0
+          AND t.executor_id = #{executorId}
+        <if test="statuses != null and statuses.size() > 0">
+            AND t.status IN
+            <foreach collection="statuses" item="item" open="(" separator="," close=")">#{item}</foreach>
+        </if>
+        ORDER BY t.start_time ASC, t.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <insert id="insertTask" parameterType="com.senzhi.module.wk.pojo.WkTask"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO wk_task (task_no, task_name, project_id, workarea_id, partition_id, exec_type,
+                             target_species_id, priority, start_time, end_time, leader_id, executor_id,
+                             scope_json, version, material_require, status, create_by)
+        VALUES (#{taskNo}, #{taskName}, #{projectId}, #{workareaId}, #{partitionId}, #{execType},
+                #{targetSpeciesId}, #{priority}, #{startTime}, #{endTime}, #{leaderId}, #{executorId},
+                #{scopeJson}, #{version}, #{materialRequire}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateTask" parameterType="com.senzhi.module.wk.pojo.WkTask">
+        UPDATE wk_task
+        <set>
+            <if test="taskName != null and taskName != ''">task_name = #{taskName},</if>
+            <if test="projectId != null">project_id = #{projectId},</if>
+            <if test="workareaId != null">workarea_id = #{workareaId},</if>
+            <if test="partitionId != null">partition_id = #{partitionId},</if>
+            <if test="execType != null and execType != ''">exec_type = #{execType},</if>
+            <if test="targetSpeciesId != null">target_species_id = #{targetSpeciesId},</if>
+            <if test="priority != null and priority != ''">priority = #{priority},</if>
+            <if test="startTime != null">start_time = #{startTime},</if>
+            <if test="endTime != null">end_time = #{endTime},</if>
+            <if test="leaderId != null">leader_id = #{leaderId},</if>
+            <if test="executorId != null">executor_id = #{executorId},</if>
+            <if test="materialRequire != null">material_require = #{materialRequire},</if>
+            update_by = #{updateBy},
+        </set>
+        WHERE id = #{id} AND is_deleted = 0 AND version = #{version}
+    </update>
+
+    <!-- 乐观锁：四条任务写语句一律带 version 条件，影响 0 行由 Java 侧抛 VERSION_CONFLICT -->
+    <update id="updateStatus">
+        UPDATE wk_task SET status = #{status}, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0 AND version = #{version}
+    </update>
+
+    <update id="updateExecutor">
+        UPDATE wk_task SET executor_id = #{executorId}, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0 AND version = #{version}
+    </update>
+
+    <update id="updateScope">
+        UPDATE wk_task SET scope_json = #{scopeJson}, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0 AND version = #{version}
+    </update>
+
+    <update id="updateVersion">
+        UPDATE wk_task SET version = #{newVersion}, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0 AND version = #{oldVersion}
+    </update>
+
+    <update id="logicDelete">
+        UPDATE wk_task SET is_deleted = 1, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="batchLogicDelete">
+        UPDATE wk_task SET is_deleted = 1, update_by = #{updateBy}
+        WHERE is_deleted = 0 AND id IN
+        <foreach collection="ids" item="item" open="(" separator="," close=")">#{item}</foreach>
+    </update>
+
+</mapper>

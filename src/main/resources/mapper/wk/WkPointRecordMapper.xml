@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：wk　作者：M9　说明：点位执行记录，流水表只增不改 -->
+<mapper namespace="com.senzhi.module.wk.mapper.WkPointRecordMapper">
+
+    <resultMap id="recordMap" type="com.senzhi.module.wk.pojo.WkPointRecord">
+        <id column="id" property="id"/>
+        <result column="task_id" property="taskId"/>
+        <result column="point_id" property="pointId"/>
+        <result column="executor_id" property="executorId"/>
+        <result column="record_type" property="recordType"/>
+        <result column="longitude" property="longitude"/>
+        <result column="latitude" property="latitude"/>
+        <result column="distance_m" property="distanceM"/>
+        <result column="photo_count" property="photoCount"/>
+        <result column="arrive_flag" property="arriveFlag"/>
+        <result column="manual_reason" property="manualReason"/>
+        <result column="device_info" property="deviceInfo"/>
+        <result column="record_time" property="recordTime"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <resultMap id="recordVoMap" type="com.senzhi.module.wk.vo.WkPointRecordVO" extends="recordMap">
+        <result column="point_no" property="pointNo"/>
+        <result column="point_name" property="pointName"/>
+        <result column="radius_m" property="radiusM"/>
+    </resultMap>
+
+    <sql id="recordColumns">
+        r.id, r.task_id, r.point_id, r.executor_id, r.record_type, r.longitude, r.latitude, r.distance_m,
+        r.photo_count, r.arrive_flag, r.manual_reason, r.device_info, r.record_time, r.create_by, r.create_time
+    </sql>
+
+    <sql id="recordJoinColumns">
+        p.point_no, p.point_name, p.radius_m
+    </sql>
+
+    <sql id="recordWhere">
+        <where>
+            <if test="q.taskId != null">
+                AND r.task_id = #{q.taskId}
+            </if>
+            <if test="q.pointId != null">
+                AND r.point_id = #{q.pointId}
+            </if>
+            <if test="q.executorId != null">
+                AND r.executor_id = #{q.executorId}
+            </if>
+            <if test="q.recordType != null and q.recordType != ''">
+                AND r.record_type = #{q.recordType}
+            </if>
+            <if test="q.arriveFlag != null">
+                AND r.arrive_flag = #{q.arriveFlag}
+            </if>
+            <if test="q.dateFrom != null and q.dateFrom != ''">
+                AND r.record_time &gt;= CONCAT(#{q.dateFrom}, ' 00:00:00')
+            </if>
+            <if test="q.dateTo != null and q.dateTo != ''">
+                AND r.record_time &lt;= CONCAT(#{q.dateTo}, ' 23:59:59')
+            </if>
+        </where>
+    </sql>
+
+    <select id="pageRecord" resultMap="recordVoMap">
+        SELECT <include refid="recordColumns"/>, <include refid="recordJoinColumns"/>
+        FROM wk_point_record r
+        LEFT JOIN wk_plan_point p ON p.id = r.point_id
+        <include refid="recordWhere"/>
+        ORDER BY r.record_time DESC, r.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countRecord" resultType="int">
+        SELECT COUNT(1) FROM wk_point_record r
+        <include refid="recordWhere"/>
+    </select>
+
+    <select id="listByTask" resultMap="recordVoMap">
+        SELECT <include refid="recordColumns"/>, <include refid="recordJoinColumns"/>
+        FROM wk_point_record r
+        LEFT JOIN wk_plan_point p ON p.id = r.point_id
+        WHERE r.task_id = #{taskId}
+        ORDER BY r.record_time DESC, r.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectById" resultMap="recordMap">
+        SELECT <include refid="recordColumns"/> FROM wk_point_record r WHERE r.id = #{id}
+    </select>
+
+    <select id="countByPoint" resultType="int">
+        SELECT COUNT(1) FROM wk_point_record r WHERE r.point_id = #{pointId}
+    </select>
+
+    <select id="sumPhotoByTask" resultType="int">
+        SELECT IFNULL(SUM(r.photo_count), 0) FROM wk_point_record r WHERE r.task_id = #{taskId}
+    </select>
+
+    <insert id="insertRecord" parameterType="com.senzhi.module.wk.pojo.WkPointRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO wk_point_record (task_id, point_id, executor_id, record_type, longitude, latitude,
+                                     distance_m, photo_count, arrive_flag, manual_reason, device_info,
+                                     record_time, create_by)
+        VALUES (#{taskId}, #{pointId}, #{executorId}, #{recordType}, #{longitude}, #{latitude},
+                #{distanceM}, #{photoCount}, #{arriveFlag}, #{manualReason}, #{deviceInfo},
+                #{recordTime}, #{createBy})
+    </insert>
+
+    <update id="updateArriveFlag">
+        UPDATE wk_point_record SET arrive_flag = #{arriveFlag} WHERE id = #{id}
+    </update>
+
+</mapper>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 问答消息：模块 qa，作者 M5，日期 2026-12-09 -->
+<mapper namespace="com.senzhi.module.qa.mapper.QaMessageMapper">
+
+    <resultMap id="MessageMap" type="com.senzhi.module.qa.pojo.QaMessage">
+        <id column="id" property="id"/>
+        <result column="session_id" property="sessionId"/>
+        <result column="msg_type" property="msgType"/>
+        <result column="content" property="content"/>
+        <result column="answer_mode" property="answerMode"/>
+        <result column="model_name" property="modelName"/>
+        <result column="reference_count" property="referenceCount"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <sql id="Cols">
+        m.id, m.session_id, m.msg_type, m.content, m.answer_mode, m.model_name,
+        m.reference_count, m.create_by, m.create_time
+    </sql>
+
+    <select id="listBySession" resultMap="MessageMap">
+        SELECT <include refid="Cols"/>
+        FROM qa_message m
+        WHERE m.session_id = #{sessionId}
+        ORDER BY m.id ASC
+    </select>
+
+    <select id="detail" resultMap="MessageMap">
+        SELECT <include refid="Cols"/>
+        FROM qa_message m
+        WHERE m.id = #{id}
+    </select>
+
+    <insert id="insertMessage" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO qa_message (session_id, msg_type, content, answer_mode, model_name, reference_count, create_by)
+        VALUES (#{sessionId}, #{msgType}, #{content}, #{answerMode}, #{modelName}, #{referenceCount}, #{createBy})
+    </insert>
+
+    <select id="countBySession" resultType="int">
+        SELECT COUNT(1) FROM qa_message WHERE session_id = #{sessionId}
+    </select>
+</mapper>

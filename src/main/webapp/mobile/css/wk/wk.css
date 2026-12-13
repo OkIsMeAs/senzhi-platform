@@ -1,0 +1,105 @@
+/* 移动端野外作业样式，适配 360px 与 390px 宽度。模块：wk　作者：M9 */
+* { box-sizing: border-box; }
+
+body.wk-mobile {
+    margin: 0;
+    padding: 0 12px 64px;
+    font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    font-size: 14px;
+    color: #333;
+    background: #f4f6f4;
+}
+
+.wk-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    margin: 0 -12px 12px;
+    padding: 12px;
+    background: #1B5E20;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.wk-card {
+    background: #fff;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+}
+
+.wk-card h4 { margin: 0 0 6px; font-size: 15px; color: #1B5E20; }
+.wk-row { display: flex; justify-content: space-between; padding: 3px 0; color: #666; font-size: 13px; }
+.wk-row b { color: #333; font-weight: 400; }
+
+.wk-tag {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: #e8f5e9;
+    color: #2E7D32;
+    font-size: 12px;
+}
+
+.wk-btn {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 6px;
+    background: #2E7D32;
+    color: #fff;
+    font-size: 14px;
+}
+
+.wk-btn.secondary { background: #9e9e9e; }
+.wk-btn.warn { background: #ff9800; }
+.wk-btn.danger { background: #c62828; }
+
+.wk-input, .wk-select, .wk-textarea {
+    width: 100%;
+    padding: 8px;
+    margin-top: 6px;
+    border: 1px solid #dcdcdc;
+    border-radius: 6px;
+    font-size: 14px;
+    background: #fff;
+}
+
+.wk-empty { text-align: center; color: #999; padding: 24px 0; }
+
+.wk-bar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    display: flex;
+    background: #fff;
+    border-top: 1px solid #e0e0e0;
+}
+
+.wk-bar a {
+    flex: 1;
+    padding: 12px 0;
+    text-align: center;
+    color: #666;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.wk-bar a.on { color: #2E7D32; font-weight: 700; }
+
+.wk-msg {
+    position: fixed;
+    left: 50%;
+    bottom: 72px;
+    transform: translateX(-50%);
+    max-width: 80%;
+    padding: 8px 16px;
+    border-radius: 16px;
+    background: rgba(0, 0, 0, .75);
+    color: #fff;
+    font-size: 13px;
+    display: none;
+}

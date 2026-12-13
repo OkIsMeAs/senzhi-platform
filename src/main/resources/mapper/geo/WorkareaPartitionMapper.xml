@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.module.geo.mapper.WorkareaPartitionMapper">
+    <resultMap id="geoRow" type="com.senzhi.module.geo.pojo.WorkareaPartition">
+        <id column="id" property="id"/>
+        <result column="workarea_id" property="workareaId"/>
+        <result column="parent_partition_id" property="parentPartitionId"/>
+        <result column="partition_name" property="partitionName"/>
+        <result column="geometry_json" property="geometryJson"/>
+        <result column="area_size" property="areaSize"/>
+        <result column="sort_no" property="sortNo"/>
+        <result column="status" property="status"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="geoColumns">
+        id,
+        workarea_id,
+        parent_partition_id,
+        partition_name,
+        geometry_json,
+        area_size,
+        sort_no,
+        status,
+        create_by,
+        create_time,
+        update_by,
+        update_time,
+        is_deleted
+    </sql>
+
+    <sql id="geoQualifiedColumns">
+        t.id,
+        t.workarea_id,
+        t.parent_partition_id,
+        t.partition_name,
+        t.geometry_json,
+        t.area_size,
+        t.sort_no,
+        t.status,
+        t.create_by,
+        t.create_time,
+        t.update_by,
+        t.update_time,
+        t.is_deleted
+    </sql>
+
+    <sql id="geoScope">
+        LEFT JOIN geo_workarea a
+        ON a.id = t.workarea_id
+        <where>
+            AND t.is_deleted = 0
+            AND (t.workarea_id IS NULL OR a.is_deleted = 0)
+            <if test="orgIds != null">
+                <choose>
+                    <when test="orgIds.size() > 0">
+                        AND a.org_id IN
+                        <foreach collection="orgIds" item="allowedOrgId" open="(" separator="," close=")">#{allowedOrgId}</foreach>
+                    </when>
+                    <otherwise>AND 1 = 0</otherwise>
+                </choose>
+            </if>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (t.partition_name LIKE CONCAT('%', #{query.keyword}, '%'))
+            </if>
+            <if test="query.orgId != null">AND a.org_id = #{query.orgId}</if>
+            <if test="query.status != null and query.status != ''">AND t.status = #{query.status}</if>
+            <if test="query.workareaId != null">AND t.workarea_id = #{query.workareaId}</if>
+            <if test="query.createdOn != null">
+                AND t.create_time &gt;= #{query.createdStart,jdbcType=DATE}
+                AND t.create_time &lt; #{query.createdEnd,jdbcType=DATE}
+            </if>
+        </where>
+    </sql>
+
+    <select id="geoPage" resultMap="geoRow">
+        SELECT <include refid="geoQualifiedColumns"/>
+        FROM geo_workarea_partition t<include refid="geoScope"/>
+        ORDER BY t.create_time DESC, t.id DESC
+        LIMIT #{query.offset}, #{query.pageSize}
+    </select>
+
+    <select id="geoCount" resultType="long">
+        SELECT COUNT(t.id)
+        FROM geo_workarea_partition t<include refid="geoScope"/>
+    </select>
+
+    <select id="geoFind" resultMap="geoRow">
+        SELECT <include refid="geoColumns"/>
+        FROM geo_workarea_partition
+        WHERE id = #{id} AND is_deleted = 0
+    </select>
+
+    <select id="geoLock" resultMap="geoRow">
+        SELECT <include refid="geoColumns"/>
+        FROM geo_workarea_partition
+        WHERE id = #{id} AND is_deleted = 0 FOR UPDATE
+    </select>
+
+    <insert id="geoInsert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO geo_workarea_partition (
+            workarea_id,
+            parent_partition_id,
+            partition_name,
+            geometry_json,
+            area_size,
+            sort_no,
+            status,
+            create_by,
+            update_by
+        ) VALUES (
+            #{workareaId},
+            #{parentPartitionId},
+            #{partitionName},
+            #{geometryJson},
+            #{areaSize},
+            #{sortNo},
+            #{status},
+            #{createBy},
+            #{updateBy}
+        )
+    </insert>
+
+    <update id="geoUpdate">
+        UPDATE geo_workarea_partition
+        SET parent_partition_id = #{parentPartitionId},
+            partition_name = #{partitionName},
+            geometry_json = #{geometryJson},
+            area_size = #{areaSize},
+            sort_no = #{sortNo},
+            status = #{status},
+            update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="geoRemove">
+        UPDATE geo_workarea_partition
+        SET is_deleted = 1, update_by = #{operatorId}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <select id="geoListByWorkarea" resultMap="geoRow">
+        SELECT <include refid="geoColumns"/> FROM geo_workarea_partition WHERE workarea_id = #{workareaId} AND is_deleted = 0 ORDER BY sort_no, id
+    </select>
+
+    <select id="geoCountChildren" resultType="long">
+        SELECT COUNT(id) FROM geo_workarea_partition WHERE parent_partition_id = #{parentPartitionId} AND is_deleted = 0
+    </select>
+</mapper>

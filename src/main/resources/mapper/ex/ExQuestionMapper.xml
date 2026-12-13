@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.senzhi.module.ex.mapper.ExQuestionMapper">
+
+    <resultMap id="questionMap" type="com.senzhi.module.ex.pojo.ExQuestion">
+        <id column="id" property="id"/>
+        <result column="question_no" property="questionNo"/>
+        <result column="asker_id" property="askerId"/>
+        <result column="source_type" property="sourceType"/>
+        <result column="source_id" property="sourceId"/>
+        <result column="species_id" property="speciesId"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="org_id" property="orgId"/>
+        <result column="status" property="status"/>
+        <result column="expert_id" property="expertId"/>
+        <result column="assign_by" property="assignBy"/>
+        <result column="assign_time" property="assignTime"/>
+        <result column="accept_time" property="acceptTime"/>
+        <result column="close_time" property="closeTime"/>
+        <result column="is_public" property="isPublic"/>
+        <result column="answer_id" property="answerId"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="questionColumns">
+        q.id, q.question_no, q.asker_id, q.source_type, q.source_id, q.species_id,
+        q.title, q.content, q.org_id, q.status, q.expert_id, q.assign_by, q.assign_time,
+        q.accept_time, q.close_time, q.is_public, q.answer_id,
+        q.create_by, q.create_time, q.update_by, q.update_time, q.is_deleted
+    </sql>
+
+    <sql id="questionWhere">
+        <where>
+            q.is_deleted = 0
+            <if test="q.status != null and q.status != ''">
+                AND q.status = #{q.status}
+            </if>
+            <if test="q.sourceType != null and q.sourceType != ''">
+                AND q.source_type = #{q.sourceType}
+            </if>
+            <if test="q.isPublic != null">
+                AND q.is_public = #{q.isPublic}
+            </if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (q.title LIKE CONCAT('%', #{q.keyword}, '%')
+                     OR q.question_no LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+
+            <if test='q.scope == "mine"'>
+                AND q.asker_id = #{q.askerId}
+            </if>
+            <if test='q.scope == "expert"'>
+                AND q.expert_id = #{q.expertId}
+            </if>
+            <if test='q.scope == "pool"'>
+                AND q.status = 'WAIT_ASSIGN'
+            </if>
+        </where>
+    </sql>
+
+    <select id="countQuestion" resultType="int">
+        SELECT COUNT(1) FROM ex_question q
+        <include refid="questionWhere"/>
+    </select>
+
+    <select id="pageQuestion" resultMap="questionMap">
+        SELECT <include refid="questionColumns"/>
+        FROM ex_question q
+        <include refid="questionWhere"/>
+        ORDER BY q.create_time DESC, q.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="selectById" resultMap="questionMap">
+        SELECT <include refid="questionColumns"/>
+        FROM ex_question q
+        WHERE q.id = #{id} AND q.is_deleted = 0
+    </select>
+
+    <select id="selectByNo" resultMap="questionMap">
+        SELECT <include refid="questionColumns"/>
+        FROM ex_question q
+        WHERE q.question_no = #{questionNo} AND q.is_deleted = 0
+    </select>
+
+    <select id="countByNoPrefix" resultType="int">
+        SELECT COUNT(1) FROM ex_question WHERE question_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+    <insert id="insertQuestion" parameterType="com.senzhi.module.ex.pojo.ExQuestion"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ex_question (
+            question_no, asker_id, source_type, source_id, species_id, title, content,
+            org_id, status, expert_id, assign_by, assign_time, accept_time, close_time,
+            is_public, answer_id, create_by, create_time, update_by, update_time, is_deleted
+        ) VALUES (
+            #{questionNo}, #{askerId}, #{sourceType}, #{sourceId}, #{speciesId}, #{title}, #{content},
+            #{orgId}, #{status}, #{expertId}, #{assignBy}, #{assignTime}, #{acceptTime}, #{closeTime},
+            #{isPublic}, #{answerId}, #{createBy}, NOW(), #{updateBy}, NOW(), 0
+        )
+    </insert>
+
+    <update id="updateAssign">
+        UPDATE ex_question
+        SET expert_id = #{expertId},
+            status = 'WAIT_ACCEPT',
+            assign_by = #{assignBy},
+            assign_time = NOW(),
+            update_by = #{assignBy},
+            update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0 AND status = 'WAIT_ASSIGN'
+    </update>
+
+    <update id="updateAccept">
+        UPDATE ex_question
+        SET status = 'PROCESSING',
+            accept_time = NOW(),
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+          AND status = 'WAIT_ACCEPT' AND expert_id = #{expertId}
+    </update>
+
+    <update id="updateReject">
+        UPDATE ex_question
+        SET status = 'WAIT_ASSIGN',
+            expert_id = NULL,
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+          AND status = 'WAIT_ACCEPT' AND expert_id = #{expertId}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE ex_question
+        SET status = #{status},
+            close_time = #{closeTime},
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateAnswer">
+        UPDATE ex_question
+        SET status = 'ANSWERED',
+            answer_id = #{answerId},
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateContent">
+        UPDATE ex_question
+        SET content = #{content},
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <select id="listPublic" resultMap="questionMap">
+        SELECT <include refid="questionColumns"/>
+        FROM ex_question q
+        WHERE q.is_deleted = 0
+          AND q.is_public = 1
+          AND q.status IN ('ANSWERED', 'CLOSED')
+        ORDER BY q.create_time DESC, q.id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

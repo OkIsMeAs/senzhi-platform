@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.senzhi.module.geo.mapper.WorkareaBoundaryMapper">
+    <resultMap id="geoRow" type="com.senzhi.module.geo.pojo.WorkareaBoundary">
+        <id column="id" property="id"/>
+        <result column="workarea_id" property="workareaId"/>
+        <result column="version" property="version"/>
+        <result column="geometry_json" property="geometryJson"/>
+        <result column="vertex_count" property="vertexCount"/>
+        <result column="changed_by" property="changedBy"/>
+        <result column="change_reason" property="changeReason"/>
+        <result column="is_current" property="isCurrent"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="geoColumns">
+        id,
+        workarea_id,
+        version,
+        geometry_json,
+        vertex_count,
+        changed_by,
+        change_reason,
+        is_current,
+        create_by,
+        create_time,
+        update_by,
+        update_time,
+        is_deleted
+    </sql>
+
+    <insert id="geoInsert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO geo_workarea_boundary (
+            workarea_id,
+            version,
+            geometry_json,
+            vertex_count,
+            changed_by,
+            change_reason,
+            is_current,
+            create_by,
+            update_by
+        ) VALUES (
+            #{workareaId},
+            #{version},
+            #{geometryJson},
+            #{vertexCount},
+            #{changedBy},
+            #{changeReason},
+            #{isCurrent},
+            #{createBy},
+            #{updateBy}
+        )
+    </insert>
+
+    <select id="geoFindCurrent" resultMap="geoRow">
+        SELECT <include refid="geoColumns"/> FROM geo_workarea_boundary WHERE is_deleted = 0 AND workarea_id = #{workareaId} AND version = #{version} AND is_current = 1
+    </select>
+
+    <update id="geoSaveRetire">
+        UPDATE geo_workarea_boundary SET is_current = 0, update_by = #{operatorId} WHERE id = #{id} AND is_deleted = 0 AND is_current = 1
+    </update>
+
+    <select id="geoListByWorkarea" resultMap="geoRow">
+        SELECT <include refid="geoColumns"/> FROM geo_workarea_boundary WHERE is_deleted = 0 AND workarea_id = #{workareaId} ORDER BY version DESC
+    </select>
+</mapper>

@@ -1,11 +1,16 @@
 /* 森知平台公共样式：主题色森系绿 #2E7D32 / #1B5E20。维护人 M1，各模块不得改主色。 */
 * { box-sizing: border-box; }
 
+/* 滚动条常驻：识图等长页面与短页面切换时，避免出现/消失滚动条导致整页横向抖动 */
+html { overflow-y: scroll; scrollbar-gutter: stable; }
+
 body.sz-body {
     margin: 0;
     font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
     background: #f4f6f4;
     color: #333;
+    /* 识图工作台等宽内容不得撑出横向滚动条：否则视口高度变化会连带侧栏抖动 */
+    overflow-x: hidden;
 }
 
 .sz-side {
@@ -16,6 +21,8 @@ body.sz-body {
     color: #e8f5e9;
     padding: 16px 0;
     overflow-y: auto;
+    /* 常驻滚动条槽位：菜单内容多寡变化（如换角色）时侧栏宽度不跳 */
+    scrollbar-gutter: stable;
 }
 
 .sz-logo {
@@ -140,3 +147,31 @@ body.sz-body {
 .sz-ref { font-size:12px; color:#9e9e9e; margin:-6px 0 12px 6px; }
 .sz-chat-foot { border-top:1px solid #eee; padding-top:10px; }
 .sz-chat-foot textarea { min-height:76px; resize:vertical; }
+
+/* 侧边栏当前项高亮：由 sidebar.jsp 按请求路径渲染 active（M1 公共层） */
+/* 高亮用内阴影而不是 border-left：避免高亮时挤动文字或改变项宽 */
+.sz-menu li a.active {
+    background: #2E7D32;
+    color: #ffffff;
+    box-shadow: inset 3px 0 0 #8bc34a;
+}
+.sz-menu li a.active i {
+    color: #c5e1a5;
+}
+
+/* 模块内页签：与卡片面板同风格的轻量 tab，各模块可直接复用，避免各自造样式 */
+.sz-tabs { display: flex; gap: 4px; margin-bottom: 14px; border-bottom: 1px solid #e0e6e0; }
+.sz-tabs a {
+    padding: 8px 14px;
+    color: #555;
+    font-size: 14px;
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+}
+.sz-tabs a:hover { color: #2E7D32; }
+.sz-tabs a.on { color: #1B5E20; font-weight: 700; border-bottom-color: #2E7D32; }
+
+/* 侧栏滚动条收细，深色底上不显眼，避免看起来像一条灰边 */
+.sz-side::-webkit-scrollbar { width: 6px; }
+.sz-side::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .22); border-radius: 3px; }
+.sz-side::-webkit-scrollbar-track { background: transparent; }

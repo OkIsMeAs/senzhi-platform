@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 社区帖子：模块 cm，作者 M6，日期 2026-12-09 -->
+<mapper namespace="com.senzhi.module.cm.mapper.PostMapper">
+
+    <resultMap id="PostMap" type="com.senzhi.module.cm.pojo.CmPost">
+        <id column="id" property="id"/>
+        <result column="author_id" property="authorId"/>
+        <result column="category" property="category"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="status" property="status"/>
+        <result column="observation_id" property="observationId"/>
+        <result column="cover_file_id" property="coverFileId"/>
+        <result column="is_featured" property="isFeatured"/>
+        <result column="view_count" property="viewCount"/>
+        <result column="like_count" property="likeCount"/>
+        <result column="comment_count" property="commentCount"/>
+        <result column="publish_time" property="publishTime"/>
+        <result column="audit_opinion" property="auditOpinion"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="author_name" property="authorName"/>
+    </resultMap>
+
+    <sql id="Cols">
+        p.id, p.author_id, p.category, p.title, p.content, p.status, p.observation_id,
+        p.cover_file_id, p.is_featured, p.view_count, p.like_count, p.comment_count,
+        p.publish_time, p.audit_opinion, p.create_by, p.create_time, p.update_by, p.update_time, p.is_deleted,
+        (SELECT u.real_name FROM sys_user u WHERE u.id = p.author_id) AS author_name
+    </sql>
+
+    <sql id="Cond">
+        <where>
+            p.is_deleted = 0
+            <if test="q.onlyPublished != null and q.onlyPublished">AND p.status = 'PUBLISHED'</if>
+            <if test="q.authorId != null">AND p.author_id = #{q.authorId}</if>
+            <if test="q.category != null and q.category != ''">AND p.category = #{q.category}</if>
+            <if test="q.status != null and q.status != ''">AND p.status = #{q.status}</if>
+            <if test="q.isFeatured != null">AND p.is_featured = #{q.isFeatured}</if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (p.title LIKE CONCAT('%', #{q.keyword}, '%') OR p.content LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1) FROM cm_post p
+        <include refid="Cond"/>
+    </select>
+
+    <select id="page" resultMap="PostMap">
+        SELECT <include refid="Cols"/>
+        FROM cm_post p
+        <include refid="Cond"/>
+        ORDER BY IFNULL(p.publish_time, p.create_time) DESC, p.id DESC
+        LIMIT #{q.offset}, #{q.pageSize}
+    </select>
+
+    <select id="detail" resultMap="PostMap">
+        SELECT <include refid="Cols"/>
+        FROM cm_post p
+        WHERE p.id = #{id} AND p.is_deleted = 0
+    </select>
+
+    <insert id="insertPost" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO cm_post (author_id, category, title, content, status, observation_id, cover_file_id,
+                             is_featured, view_count, like_count, comment_count, publish_time, create_by)
+        VALUES (#{authorId}, #{category}, #{title}, #{content}, #{status}, #{observationId}, #{coverFileId},
+                #{isFeatured}, #{viewCount}, #{likeCount}, #{commentCount}, #{publishTime}, #{createBy})
+    </insert>
+
+    <update id="updatePost">
+        UPDATE cm_post
+        SET category = #{category}, title = #{title}, content = #{content},
+            observation_id = #{observationId}, cover_file_id = #{coverFileId},
+            update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE cm_post
+        SET status = #{status}, audit_opinion = #{opinion}, update_by = #{operatorId}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updatePublished">
+        UPDATE cm_post
+        SET status = 'PUBLISHED', publish_time = NOW(), update_by = #{operatorId}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateFeatured">
+        UPDATE cm_post
+        SET is_featured = #{isFeatured}, update_by = #{operatorId}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateViewCount">
+        UPDATE cm_post SET view_count = view_count + 1 WHERE id = #{id}
+    </update>
+
+    <update id="updateLikeCount">
+        UPDATE cm_post SET like_count = like_count + #{delta} WHERE id = #{id} AND like_count + #{delta} &gt;= 0
+    </update>
+
+    <update id="updateCommentCount">
+        UPDATE cm_post SET comment_count = comment_count + #{delta} WHERE id = #{id} AND comment_count + #{delta} &gt;= 0
+    </update>
+
+    <update id="remove">
+        UPDATE cm_post
+        SET is_deleted = 1, update_by = #{operatorId}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <select id="listFeatured" resultMap="PostMap">
+        SELECT <include refid="Cols"/>
+        FROM cm_post p
+        WHERE p.is_deleted = 0 AND p.status = 'PUBLISHED' AND p.is_featured = 1
+        ORDER BY p.publish_time DESC, p.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="listLatest" resultMap="PostMap">
+        SELECT <include refid="Cols"/>
+        FROM cm_post p
+        WHERE p.is_deleted = 0 AND p.status = 'PUBLISHED'
+        ORDER BY p.publish_time DESC, p.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countByAuthor" resultType="long">
+        SELECT COUNT(1) FROM cm_post WHERE author_id = #{authorId} AND is_deleted = 0
+    </select>
+</mapper>

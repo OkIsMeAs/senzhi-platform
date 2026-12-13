@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：obs　作者：M9　说明：观察记录；跨表只读仅限本模块 wk_task，用于导出与列表显示任务编号 -->
+<mapper namespace="com.senzhi.module.obs.mapper.ObservationMapper">
+
+    <resultMap id="obsMap" type="com.senzhi.module.obs.pojo.ObsObservation">
+        <id column="id" property="id"/>
+        <result column="obs_no" property="obsNo"/>
+        <result column="observer_id" property="observerId"/>
+        <result column="org_id" property="orgId"/>
+        <result column="task_id" property="taskId"/>
+        <result column="point_id" property="pointId"/>
+        <result column="workarea_id" property="workareaId"/>
+        <result column="partition_id" property="partitionId"/>
+        <result column="species_id" property="speciesId"/>
+        <result column="species_name" property="speciesName"/>
+        <result column="observe_time" property="observeTime"/>
+        <result column="longitude" property="longitude"/>
+        <result column="latitude" property="latitude"/>
+        <result column="coord_system" property="coordSystem"/>
+        <result column="habitat" property="habitat"/>
+        <result column="quantity" property="quantity"/>
+        <result column="behavior" property="behavior"/>
+        <result column="remark" property="remark"/>
+        <result column="source_type" property="sourceType"/>
+        <result column="source_id" property="sourceId"/>
+        <result column="media_count" property="mediaCount"/>
+        <result column="identify_status" property="identifyStatus"/>
+        <result column="verify_id" property="verifyId"/>
+        <result column="is_public" property="isPublic"/>
+        <result column="status" property="status"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <resultMap id="obsVoMap" type="com.senzhi.module.obs.vo.ObsObservationVO" extends="obsMap">
+        <result column="task_no" property="taskNo"/>
+    </resultMap>
+
+    <sql id="obsColumns">
+        o.id, o.obs_no, o.observer_id, o.org_id, o.task_id, o.point_id, o.workarea_id, o.partition_id,
+        o.species_id, o.species_name, o.observe_time, o.longitude, o.latitude, o.coord_system, o.habitat,
+        o.quantity, o.behavior, o.remark, o.source_type, o.source_id, o.media_count, o.identify_status,
+        o.verify_id, o.is_public, o.status,
+        o.create_by, o.create_time, o.update_by, o.update_time, o.is_deleted
+    </sql>
+
+    <sql id="obsWhere">
+        <where>
+            o.is_deleted = 0
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (o.obs_no LIKE CONCAT('%', #{q.keyword}, '%')
+                OR o.species_name LIKE CONCAT('%', #{q.keyword}, '%')
+                OR o.remark LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+            <if test="q.status != null and q.status != ''">
+                AND o.status = #{q.status}
+            </if>
+            <if test="q.sourceType != null and q.sourceType != ''">
+                AND o.source_type = #{q.sourceType}
+            </if>
+            <if test="q.identifyStatus != null and q.identifyStatus != ''">
+                AND o.identify_status = #{q.identifyStatus}
+            </if>
+            <if test="q.taskId != null">
+                AND o.task_id = #{q.taskId}
+            </if>
+            <if test="q.workareaId != null">
+                AND o.workarea_id = #{q.workareaId}
+            </if>
+            <if test="q.speciesId != null">
+                AND o.species_id = #{q.speciesId}
+            </if>
+            <if test="q.observerId != null">
+                AND o.observer_id = #{q.observerId}
+            </if>
+            <if test="q.orgId != null">
+                AND o.org_id = #{q.orgId}
+            </if>
+            <if test="q.isPublic != null">
+                AND o.is_public = #{q.isPublic}
+            </if>
+            <if test="q.dateFrom != null and q.dateFrom != ''">
+                AND o.observe_time &gt;= CONCAT(#{q.dateFrom}, ' 00:00:00')
+            </if>
+            <if test="q.dateTo != null and q.dateTo != ''">
+                AND o.observe_time &lt;= CONCAT(#{q.dateTo}, ' 23:59:59')
+            </if>
+        </where>
+    </sql>
+
+    <select id="pageObservation" resultMap="obsVoMap">
+        SELECT <include refid="obsColumns"/>, t.task_no
+        FROM obs_observation o
+        LEFT JOIN wk_task t ON t.id = o.task_id
+        <include refid="obsWhere"/>
+        ORDER BY o.observe_time DESC, o.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="countObservation" resultType="int">
+        SELECT COUNT(1) FROM obs_observation o
+        <include refid="obsWhere"/>
+    </select>
+
+    <select id="selectVoById" resultMap="obsVoMap">
+        SELECT <include refid="obsColumns"/>, t.task_no
+        FROM obs_observation o
+        LEFT JOIN wk_task t ON t.id = o.task_id
+        WHERE o.id = #{id} AND o.is_deleted = 0
+    </select>
+
+    <select id="selectById" resultMap="obsMap">
+        SELECT <include refid="obsColumns"/> FROM obs_observation o WHERE o.id = #{id} AND o.is_deleted = 0
+    </select>
+
+    <select id="selectByObsNo" resultMap="obsMap">
+        SELECT <include refid="obsColumns"/> FROM obs_observation o
+        WHERE o.obs_no = #{obsNo} AND o.is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="listForExport" resultMap="obsVoMap">
+        SELECT <include refid="obsColumns"/>, t.task_no
+        FROM obs_observation o
+        LEFT JOIN wk_task t ON t.id = o.task_id
+        <include refid="obsWhere"/>
+        ORDER BY o.observe_time DESC, o.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countByTask" resultType="int">
+        SELECT COUNT(1) FROM obs_observation o WHERE o.task_id = #{taskId} AND o.is_deleted = 0
+    </select>
+
+    <select id="maxId" resultType="java.lang.Long">
+        SELECT IFNULL(MAX(o.id), 0) FROM obs_observation o
+    </select>
+
+    <insert id="insertObservation" parameterType="com.senzhi.module.obs.pojo.ObsObservation"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO obs_observation (obs_no, observer_id, org_id, task_id, point_id, workarea_id, partition_id,
+                                     species_id, species_name, observe_time, longitude, latitude, coord_system,
+                                     habitat, quantity, behavior, remark, source_type, source_id, media_count,
+                                     identify_status, verify_id, is_public, status, create_by)
+        VALUES (#{obsNo}, #{observerId}, #{orgId}, #{taskId}, #{pointId}, #{workareaId}, #{partitionId},
+                #{speciesId}, #{speciesName}, #{observeTime}, #{longitude}, #{latitude}, #{coordSystem},
+                #{habitat}, #{quantity}, #{behavior}, #{remark}, #{sourceType}, #{sourceId}, #{mediaCount},
+                #{identifyStatus}, #{verifyId}, #{isPublic}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateObservation" parameterType="com.senzhi.module.obs.pojo.ObsObservation">
+        UPDATE obs_observation
+        <set>
+            <if test="taskId != null">task_id = #{taskId},</if>
+            <if test="pointId != null">point_id = #{pointId},</if>
+            <if test="workareaId != null">workarea_id = #{workareaId},</if>
+            <if test="partitionId != null">partition_id = #{partitionId},</if>
+            <if test="speciesId != null">species_id = #{speciesId},</if>
+            <if test="speciesName != null">species_name = #{speciesName},</if>
+            <if test="observeTime != null">observe_time = #{observeTime},</if>
+            <if test="longitude != null">longitude = #{longitude},</if>
+            <if test="latitude != null">latitude = #{latitude},</if>
+            <if test="habitat != null">habitat = #{habitat},</if>
+            <if test="quantity != null">quantity = #{quantity},</if>
+            <if test="behavior != null">behavior = #{behavior},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="identifyStatus != null and identifyStatus != ''">identify_status = #{identifyStatus},</if>
+            <if test="isPublic != null">is_public = #{isPublic},</if>
+            <if test="mediaCount != null">media_count = #{mediaCount},</if>
+            update_by = #{updateBy},
+        </set>
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE obs_observation SET status = #{status}, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateVerify">
+        UPDATE obs_observation
+        SET verify_id = #{verifyId}, status = #{status}, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateMediaCount">
+        UPDATE obs_observation SET media_count = #{mediaCount}, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="logicDelete">
+        UPDATE obs_observation SET is_deleted = 1, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="batchLogicDelete">
+        UPDATE obs_observation SET is_deleted = 1, update_by = #{updateBy}
+        WHERE is_deleted = 0 AND id IN
+        <foreach collection="ids" item="item" open="(" separator="," close=")">#{item}</foreach>
+    </update>
+
+</mapper>

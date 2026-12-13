@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 问答会话：模块 qa，作者 M5，日期 2026-12-09 -->
+<mapper namespace="com.senzhi.module.qa.mapper.QaSessionMapper">
+
+    <resultMap id="SessionMap" type="com.senzhi.module.qa.pojo.QaSession">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="title" property="title"/>
+        <result column="message_count" property="messageCount"/>
+        <result column="last_time" property="lastTime"/>
+        <result column="status" property="status"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="user_name" property="userName"/>
+    </resultMap>
+
+    <sql id="Cols">
+        s.id, s.user_id, s.title, s.message_count, s.last_time, s.status,
+        s.create_by, s.create_time, s.update_by, s.update_time, s.is_deleted,
+        (SELECT u.real_name FROM sys_user u WHERE u.id = s.user_id) AS user_name
+    </sql>
+
+    <sql id="Cond">
+        <where>
+            s.is_deleted = 0
+            <if test="q.userId != null">AND s.user_id = #{q.userId}</if>
+            <if test="q.status != null and q.status != ''">AND s.status = #{q.status}</if>
+            <if test="q.keyword != null and q.keyword != ''">AND s.title LIKE CONCAT('%', #{q.keyword}, '%')</if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1) FROM qa_session s
+        <include refid="Cond"/>
+    </select>
+
+    <select id="page" resultMap="SessionMap">
+        SELECT <include refid="Cols"/>
+        FROM qa_session s
+        <include refid="Cond"/>
+        ORDER BY s.last_time DESC, s.id DESC
+        LIMIT #{q.offset}, #{q.pageSize}
+    </select>
+
+    <select id="detail" resultMap="SessionMap">
+        SELECT <include refid="Cols"/>
+        FROM qa_session s
+        WHERE s.id = #{id} AND s.is_deleted = 0
+    </select>
+
+    <insert id="insertSession" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO qa_session (user_id, title, message_count, last_time, status, create_by)
+        VALUES (#{userId}, #{title}, #{messageCount}, #{lastTime}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateStat">
+        UPDATE qa_session
+        SET title = #{title}, message_count = #{messageCount}, last_time = #{lastTime}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE qa_session
+        SET status = #{status}, update_by = #{operatorId}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="remove">
+        UPDATE qa_session
+        SET is_deleted = 1, update_by = #{operatorId}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <select id="countByUser" resultType="int">
+        SELECT COUNT(1) FROM qa_session WHERE user_id = #{userId} AND is_deleted = 0
+    </select>
+</mapper>

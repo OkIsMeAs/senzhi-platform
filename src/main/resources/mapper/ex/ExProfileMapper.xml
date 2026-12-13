@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.senzhi.module.ex.mapper.ExProfileMapper">
+
+    <resultMap id="profileMap" type="com.senzhi.module.ex.pojo.ExProfile">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="real_name" property="realName"/>
+        <result column="org_id" property="orgId"/>
+        <result column="title_name" property="titleName"/>
+        <result column="expertise" property="expertise"/>
+        <result column="intro" property="intro"/>
+        <result column="cert_file_id" property="certFileId"/>
+        <result column="status" property="status"/>
+        <result column="audit_by" property="auditBy"/>
+        <result column="audit_time" property="auditTime"/>
+        <result column="audit_opinion" property="auditOpinion"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <sql id="profileColumns">
+        p.id, p.user_id, p.real_name, p.org_id, p.title_name, p.expertise, p.intro,
+        p.cert_file_id, p.status, p.audit_by, p.audit_time, p.audit_opinion,
+        p.create_by, p.create_time, p.update_by, p.update_time, p.is_deleted
+    </sql>
+
+    <sql id="profileWhere">
+        <where>
+            p.is_deleted = 0
+            <if test="q.status != null and q.status != ''">
+                AND p.status = #{q.status}
+            </if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (p.real_name LIKE CONCAT('%', #{q.keyword}, '%')
+                     OR p.expertise LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="countProfile" resultType="int">
+        SELECT COUNT(1) FROM ex_profile p
+        <include refid="profileWhere"/>
+    </select>
+
+    <select id="pageProfile" resultMap="profileMap">
+        SELECT <include refid="profileColumns"/>
+        FROM ex_profile p
+        <include refid="profileWhere"/>
+        ORDER BY p.create_time DESC, p.id DESC
+        LIMIT #{offset}, #{pageSize}
+    </select>
+
+    <select id="selectById" resultMap="profileMap">
+        SELECT <include refid="profileColumns"/>
+        FROM ex_profile p
+        WHERE p.id = #{id} AND p.is_deleted = 0
+    </select>
+
+    <select id="selectByUserId" resultMap="profileMap">
+        SELECT <include refid="profileColumns"/>
+        FROM ex_profile p
+        WHERE p.user_id = #{userId} AND p.is_deleted = 0
+    </select>
+
+    <insert id="insertProfile" parameterType="com.senzhi.module.ex.pojo.ExProfile"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO ex_profile (
+            user_id, real_name, org_id, title_name, expertise, intro, cert_file_id,
+            status, create_by, update_by
+        ) VALUES (
+            #{userId}, #{realName}, #{orgId}, #{titleName}, #{expertise}, #{intro}, #{certFileId},
+            #{status}, #{createBy}, #{updateBy}
+        )
+    </insert>
+
+    <update id="updateProfile" parameterType="com.senzhi.module.ex.pojo.ExProfile">
+        UPDATE ex_profile
+        SET real_name = #{realName},
+            org_id = #{orgId},
+            title_name = #{titleName},
+            expertise = #{expertise},
+            intro = #{intro},
+            cert_file_id = #{certFileId},
+            status = #{status},
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="auditProfile">
+        UPDATE ex_profile
+        SET status = #{status},
+            audit_by = #{auditBy},
+            audit_time = NOW(),
+            audit_opinion = #{auditOpinion},
+            update_by = #{auditBy},
+            update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0 AND status = 'PENDING'
+    </update>
+
+</mapper>

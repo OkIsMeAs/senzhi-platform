@@ -1,3 +1,4 @@
+<%@ page pageEncoding="UTF-8" %>
 <%@ include file="taglib.jsp" %>
 <!DOCTYPE html>
 <html lang="zh-CN">

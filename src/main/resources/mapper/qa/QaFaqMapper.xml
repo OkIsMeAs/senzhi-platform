@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 问答样例：模块 qa，作者 M5，日期 2026-12-09 -->
+<mapper namespace="com.senzhi.module.qa.mapper.QaFaqMapper">
+
+    <resultMap id="FaqMap" type="com.senzhi.module.qa.pojo.QaFaq">
+        <id column="id" property="id"/>
+        <result column="topic" property="topic"/>
+        <result column="keywords" property="keywords"/>
+        <result column="question_tpl" property="questionTpl"/>
+        <result column="answer_tpl" property="answerTpl"/>
+        <result column="species_id" property="speciesId"/>
+        <result column="hit_count" property="hitCount"/>
+        <result column="sort_no" property="sortNo"/>
+        <result column="status" property="status"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+        <result column="species_name" property="speciesName"/>
+    </resultMap>
+
+    <sql id="Cols">
+        f.id, f.topic, f.keywords, f.question_tpl, f.answer_tpl, f.species_id,
+        f.hit_count, f.sort_no, f.status, f.create_by, f.create_time,
+        f.update_by, f.update_time, f.is_deleted,
+        (SELECT s.cn_name FROM kn_species s WHERE s.id = f.species_id) AS species_name
+    </sql>
+
+    <sql id="Cond">
+        <where>
+            f.is_deleted = 0
+            <if test="q.topic != null and q.topic != ''">AND f.topic = #{q.topic}</if>
+            <if test="q.status != null and q.status != ''">AND f.status = #{q.status}</if>
+            <if test="q.keyword != null and q.keyword != ''">
+                AND (f.keywords LIKE CONCAT('%', #{q.keyword}, '%') OR f.question_tpl LIKE CONCAT('%', #{q.keyword}, '%'))
+            </if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(1) FROM qa_faq f
+        <include refid="Cond"/>
+    </select>
+
+    <select id="page" resultMap="FaqMap">
+        SELECT <include refid="Cols"/>
+        FROM qa_faq f
+        <include refid="Cond"/>
+        ORDER BY f.sort_no ASC, f.id DESC
+        LIMIT #{q.offset}, #{q.pageSize}
+    </select>
+
+    <select id="detail" resultMap="FaqMap">
+        SELECT <include refid="Cols"/>
+        FROM qa_faq f
+        WHERE f.id = #{id} AND f.is_deleted = 0
+    </select>
+
+    <select id="listEnabled" resultMap="FaqMap">
+        SELECT <include refid="Cols"/>
+        FROM qa_faq f
+        WHERE f.status = 'ENABLED' AND f.is_deleted = 0
+        ORDER BY f.sort_no ASC, f.hit_count DESC, f.id ASC
+        LIMIT 200
+    </select>
+
+    <insert id="insertFaq" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO qa_faq (topic, keywords, question_tpl, answer_tpl, species_id, hit_count, sort_no, status, create_by)
+        VALUES (#{topic}, #{keywords}, #{questionTpl}, #{answerTpl}, #{speciesId}, #{hitCount}, #{sortNo}, #{status}, #{createBy})
+    </insert>
+
+    <update id="updateFaq">
+        UPDATE qa_faq
+        SET topic = #{topic}, keywords = #{keywords}, question_tpl = #{questionTpl},
+            answer_tpl = #{answerTpl}, species_id = #{speciesId}, sort_no = #{sortNo},
+            update_by = #{updateBy}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE qa_faq
+        SET status = #{status}, update_by = #{operatorId}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="remove">
+        UPDATE qa_faq
+        SET is_deleted = 1, update_by = #{operatorId}, update_time = NOW()
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="increaseHit">
+        UPDATE qa_faq SET hit_count = hit_count + 1 WHERE id = #{id}
+    </update>
+</mapper>

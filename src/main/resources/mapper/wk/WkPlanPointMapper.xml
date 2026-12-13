@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 模块：wk　作者：M9　说明：计划点，唯一约束 (task_id, version, point_no) -->
+<mapper namespace="com.senzhi.module.wk.mapper.WkPlanPointMapper">
+
+    <resultMap id="pointMap" type="com.senzhi.module.wk.pojo.WkPlanPoint">
+        <id column="id" property="id"/>
+        <result column="task_id" property="taskId"/>
+        <result column="version" property="version"/>
+        <result column="point_no" property="pointNo"/>
+        <result column="point_name" property="pointName"/>
+        <result column="longitude" property="longitude"/>
+        <result column="latitude" property="latitude"/>
+        <result column="coord_system" property="coordSystem"/>
+        <result column="radius_m" property="radiusM"/>
+        <result column="photo_min" property="photoMin"/>
+        <result column="photo_max" property="photoMax"/>
+        <result column="sort_no" property="sortNo"/>
+        <result column="status" property="status"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="is_deleted" property="isDeleted"/>
+    </resultMap>
+
+    <resultMap id="pointVoMap" type="com.senzhi.module.wk.vo.WkPlanPointVO" extends="pointMap">
+        <result column="record_count" property="recordCount"/>
+        <result column="last_record_time" property="lastRecordTime"/>
+        <result column="last_distance_m" property="lastDistanceM"/>
+        <result column="last_record_type" property="lastRecordType"/>
+    </resultMap>
+
+    <sql id="pointColumns">
+        p.id, p.task_id, p.version, p.point_no, p.point_name, p.longitude, p.latitude, p.coord_system,
+        p.radius_m, p.photo_min, p.photo_max, p.sort_no, p.status,
+        p.create_by, p.create_time, p.update_by, p.update_time, p.is_deleted
+    </sql>
+
+    <sql id="pointRecordColumns">
+        (SELECT COUNT(1) FROM wk_point_record r WHERE r.point_id = p.id) AS record_count,
+        (SELECT r.record_time FROM wk_point_record r WHERE r.point_id = p.id
+          ORDER BY r.record_time DESC, r.id DESC LIMIT 1) AS last_record_time,
+        (SELECT r.distance_m FROM wk_point_record r WHERE r.point_id = p.id
+          ORDER BY r.record_time DESC, r.id DESC LIMIT 1) AS last_distance_m,
+        (SELECT r.record_type FROM wk_point_record r WHERE r.point_id = p.id
+          ORDER BY r.record_time DESC, r.id DESC LIMIT 1) AS last_record_type
+    </sql>
+
+    <select id="listByTask" resultMap="pointVoMap">
+        SELECT <include refid="pointColumns"/>, <include refid="pointRecordColumns"/>
+        FROM wk_plan_point p
+        WHERE p.task_id = #{taskId} AND p.is_deleted = 0
+        <if test="version != null">
+            AND p.version = #{version}
+        </if>
+        ORDER BY p.sort_no ASC, p.point_no ASC, p.id ASC
+    </select>
+
+    <select id="selectById" resultMap="pointMap">
+        SELECT <include refid="pointColumns"/> FROM wk_plan_point p
+        WHERE p.id = #{id} AND p.is_deleted = 0
+    </select>
+
+    <select id="selectByNo" resultMap="pointMap">
+        SELECT <include refid="pointColumns"/> FROM wk_plan_point p
+        WHERE p.task_id = #{taskId} AND p.version = #{version} AND p.point_no = #{pointNo} AND p.is_deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="countByTask" resultType="int">
+        SELECT COUNT(1) FROM wk_plan_point p
+        WHERE p.task_id = #{taskId} AND p.is_deleted = 0
+        <if test="version != null">
+            AND p.version = #{version}
+        </if>
+    </select>
+
+    <select id="countByTaskAndStatus" resultType="int">
+        SELECT COUNT(1) FROM wk_plan_point p
+        WHERE p.task_id = #{taskId} AND p.is_deleted = 0 AND p.status = #{status}
+        <if test="version != null">
+            AND p.version = #{version}
+        </if>
+    </select>
+
+    <insert id="insertPoint" parameterType="com.senzhi.module.wk.pojo.WkPlanPoint"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO wk_plan_point (task_id, version, point_no, point_name, longitude, latitude, coord_system,
+                                   radius_m, photo_min, photo_max, sort_no, status, create_by)
+        VALUES (#{taskId}, #{version}, #{pointNo}, #{pointName}, #{longitude}, #{latitude}, #{coordSystem},
+                #{radiusM}, #{photoMin}, #{photoMax}, #{sortNo}, #{status}, #{createBy})
+    </insert>
+
+    <insert id="batchInsertPoints" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO wk_plan_point (task_id, version, point_no, point_name, longitude, latitude, coord_system,
+                                   radius_m, photo_min, photo_max, sort_no, status, create_by)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.taskId}, #{item.version}, #{item.pointNo}, #{item.pointName}, #{item.longitude},
+             #{item.latitude}, #{item.coordSystem}, #{item.radiusM}, #{item.photoMin}, #{item.photoMax},
+             #{item.sortNo}, #{item.status}, #{item.createBy})
+        </foreach>
+    </insert>
+
+    <update id="updatePoint" parameterType="com.senzhi.module.wk.pojo.WkPlanPoint">
+        UPDATE wk_plan_point
+        <set>
+            <if test="pointNo != null and pointNo != ''">point_no = #{pointNo},</if>
+            <if test="pointName != null">point_name = #{pointName},</if>
+            <if test="longitude != null">longitude = #{longitude},</if>
+            <if test="latitude != null">latitude = #{latitude},</if>
+            <if test="coordSystem != null and coordSystem != ''">coord_system = #{coordSystem},</if>
+            <if test="radiusM != null">radius_m = #{radiusM},</if>
+            <if test="photoMin != null">photo_min = #{photoMin},</if>
+            <if test="photoMax != null">photo_max = #{photoMax},</if>
+            <if test="sortNo != null">sort_no = #{sortNo},</if>
+            <if test="status != null and status != ''">status = #{status},</if>
+            update_by = #{updateBy},
+        </set>
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateStatus">
+        UPDATE wk_plan_point SET status = #{status}, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="updateStatusByTask">
+        UPDATE wk_plan_point SET status = #{status}, update_by = #{updateBy}
+        WHERE task_id = #{taskId} AND is_deleted = 0
+        <if test="version != null">
+            AND version = #{version}
+        </if>
+    </update>
+
+    <update id="logicDelete">
+        UPDATE wk_plan_point SET is_deleted = 1, update_by = #{updateBy}
+        WHERE id = #{id} AND is_deleted = 0
+    </update>
+
+    <update id="batchLogicDelete">
+        UPDATE wk_plan_point SET is_deleted = 1, update_by = #{updateBy}
+        WHERE is_deleted = 0 AND id IN
+        <foreach collection="ids" item="item" open="(" separator="," close=")">#{item}</foreach>
+    </update>
+
+</mapper>
