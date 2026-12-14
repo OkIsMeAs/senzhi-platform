@@ -59,11 +59,13 @@ public class HomeController {
     @Autowired
     private ApplicationContext mvcContext;
 
+    /** 显示平台首页，推荐物种和公告等内容由页面另行请求。 */
     @GetMapping("/index")
     public String index() {
         return "home/index";
     }
 
+    /** 一次返回推荐物种、最新收录、全员公告及已部署模块提供的公开内容。 */
     @GetMapping("/data")
     @ResponseBody
     public Result<Map<String, Object>> data() {
@@ -77,24 +79,28 @@ public class HomeController {
         return "kn/species";
     }
 
+    /** 打开公开物种详情页，页面随后从公开接口读取物种信息。 */
     @GetMapping("/species/detailView")
     public String detailView(Model model) {
         model.addAttribute("knPublic", Boolean.TRUE);
         return "kn/speciesDetail";
     }
 
+    /** 为公开图鉴提供分页数据，筛选范围限定为已发布且分类可见的物种。 */
     @GetMapping("/species/page")
     @ResponseBody
     public Result<PageResult<KnSpecies>> speciesPage(@ModelAttribute SpeciesQuery query) {
         return Result.ok(speciesService.pagePublished(query));
     }
 
+    /** 按物种编号查询详情，要求物种已发布且所属分类分支可见。 */
     @GetMapping("/species/detail")
     @ResponseBody
     public Result<KnSpecies> speciesDetail(@RequestParam("id") Long id) {
         return Result.ok(speciesService.detailPublished(id));
     }
 
+    /** 为已发布物种的详情页补充样本统计和公开观察记录。 */
     @GetMapping("/species/extras")
     @ResponseBody
     public Result<Map<String, Object>> speciesExtras(@RequestParam("id") Long id) {
@@ -111,6 +117,7 @@ public class HomeController {
         return "kn/knowledge";
     }
 
+    /** 显示公开观察记录。传入观察编号时查单条，只传物种编号时查该物种的公开记录。 */
     @GetMapping("/observations/view")
     public String observationView(@RequestParam(value = "id", required = false) Long id,
                                   @RequestParam(value = "speciesId", required = false) Long speciesId, Model model) {
@@ -123,24 +130,28 @@ public class HomeController {
         return "kn/publicObservations";
     }
 
+    /** 公开分类树按层加载，父节点编号为 0 时查询根节点。 */
     @GetMapping("/taxon/children")
     @ResponseBody
     public Result<List<KnTaxon>> children(@RequestParam(value = "parentId", defaultValue = "0") Long parentId) {
         return Result.ok(taxonService.children(parentId));
     }
 
+    /** 为公开分类搜索提供平铺结果，范围限于启用且祖先可见的分类。 */
     @GetMapping("/taxon/list")
     @ResponseBody
     public Result<List<KnTaxon>> taxonList(@ModelAttribute TaxonQuery query) {
         return Result.ok(taxonService.listEnabled(query));
     }
 
+    /** 为公开分类树的节点定位提供详情，其中包含用于展开祖先的 path。 */
     @GetMapping("/taxon/detail")
     @ResponseBody
     public Result<KnTaxon> taxonDetail(@RequestParam("id") Long id) {
         return Result.ok(taxonService.detailEnabled(id));
     }
 
+    /** 返回从根节点到当前分类的完整路径，供公开详情页显示。 */
     @GetMapping("/taxon/ancestors")
     @ResponseBody
     public Result<List<KnTaxon>> taxonAncestors(@RequestParam("id") Long id) {
@@ -149,10 +160,18 @@ public class HomeController {
         return Result.ok(taxonService.ancestors(id));
     }
 
+    /** 为公开物种详情分页提供已发布且当前可见的知识关系。 */
     @GetMapping("/knowledge/relation/page")
     @ResponseBody
     public Result<PageResult<KnKnowledgeRelation>> relations(@ModelAttribute RelationQuery query) {
         return Result.ok(knowledgeService.relationPagePublished(query));
+    }
+
+    /** 为公开图谱查询已发布的食物、生境、分类和生态关系。 */
+    @GetMapping("/knowledge/graph/page")
+    @ResponseBody
+    public Result<PageResult<KnKnowledgeRelation>> graphPage(@ModelAttribute RelationQuery query) {
+        return Result.ok(knowledgeService.graphPage(query));
     }
 
     /**

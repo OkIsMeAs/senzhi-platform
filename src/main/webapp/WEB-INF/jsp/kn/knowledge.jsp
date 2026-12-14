@@ -38,8 +38,6 @@
                     <input type="text" id="entityKw" placeholder="实体名称" class="layui-input sz-input">
                     <select id="entityTypeSel" class="sz-input">
                         <option value="">全部类型</option>
-                        <option value="SPECIES">物种</option><option value="TAXON">分类</option>
-                        <option value="HABITAT">生境</option><option value="OTHER">其他</option>
                     </select>
                     <button class="layui-btn sz-btn-primary" id="btnEntitySearch">查询</button>
                     <button class="layui-btn layui-btn-primary" id="btnEntityReset">重置</button>
@@ -83,19 +81,20 @@
                         <option value="CLASSIFY">分类</option><option value="ECOLOGY">生态</option>
                     </select>
                     <button class="layui-btn layui-btn-primary layui-btn-sm" id="btnGraphReload">刷新图谱</button>
-                    <span class="sz-tip" id="graphTip">仅展示已发布的知识关系，可拖拽与缩放；点击节点查看关联关系</span>
+                    <span class="sz-tip" id="graphTip" aria-live="polite">仅展示已发布的知识关系，可拖拽与缩放；点击节点查看关联关系</span>
                 </div>
                 <div class="sz-kn-graph-wrap">
                     <div id="graphBox" class="sz-kn-graph"></div>
                     <div id="graphPanel" class="sz-kn-graph-panel"></div>
                 </div>
+                <nav id="graphPager" aria-label="关系图谱分页"></nav>
             </div>
         </div>
     </div>
 </div>
 
 <script>
-    layui.use(['table', 'layer', 'element', 'form'], function () {
+    layui.use(['table', 'layer', 'element', 'form', 'laypage'], function () {
         var table = layui.table, layer = layui.layer, form = layui.form, $ = layui.jquery;
         layui.element.init();
 
@@ -105,13 +104,15 @@
         var speciesDetail = sz.ctx + (publicGraph ? '/home/species/detailView?id=' : '/kn/species/detailView?id=');
         var graphChart = null;
         var graphRequest = 0;
+        var graphPageNum = 1;
+        var graphPageSize = 10;
         var graphFitTimer;
         var graphRelations = [];
         var lastEntityPage = null;
         var lastRelPage = null;
         var relationText = {FOOD: '食物', HABITAT: '生境', CLASSIFY: '分类', ECOLOGY: '生态'};
-        var typeText = {SPECIES: '物种', TAXON: '分类', ENTITY: '知识实体', OBSERVATION: '观察记录'};
-        var categoryColor = {SPECIES: '#2E7D32', TAXON: '#1565C0', ENTITY: '#EF6C00', OBSERVATION: '#6A1B9A'};
+        var typeText = {SPECIES: '物种', TAXON: '分类', ENTITY: '知识实体'};
+        var categoryColor = {SPECIES: '#2E7D32', TAXON: '#1565C0', ENTITY: '#EF6C00'};
 
         if (!canManage) {
             var tip = '当前账号为浏览权限：可查看与勾选，新增、编辑、删除需管理员或专家角色';
@@ -145,28 +146,53 @@
             // 快速切换筛选条件时请求可能乱序返回，只有最后一次请求可以更新图谱或显示错误。
             var request = ++graphRequest;
             $('#graphPanel').empty();
-            var params = {relationType: $('#graphTypeSel').val(), pageSize: 100};
+            $('#graphTip').text('正在加载关系…');
+            var params = {
+                relationType: $('#graphTypeSel').val(),
+                pageNum: graphPageNum,
+                pageSize: graphPageSize
+            };
             if (speciesId) {
                 params.nodeType = 'SPECIES';
                 params.nodeId = speciesId;
             }
             sz.ajax({
-                url: sz.ctx + (publicGraph ? '/home/knowledge/relation/page' : '/kn/relation/graph'), type: 'get',
+                url: sz.ctx + (publicGraph ? '/home/knowledge/graph/page' : '/kn/relation/graph'), type: 'get',
                 data: params,
                 error: function () {
                     if (request !== graphRequest) { return; }
                     disposeGraph();
+                    $('#graphTip').empty();
+                    $('#graphPager').empty();
                     $('#graphBox').html(kn.empty('图谱加载失败，请检查网络后重试',
                         '<div style="margin-top:10px"><button type="button" id="btnGraphRetry">重新加载</button></div>'));
                     $('#btnGraphRetry').on('click', loadGraph);
                 },
                 success: function (page) {
                     if (request !== graphRequest) { return; }
-                    var total = page.total;
-                    $('#graphTip').text(total > 100
-                        ? '已发布关系共 ' + total + ' 条，图谱展示前 100 条'
-                        : '点击节点查看关系和来源');
+                    // 删除最后一页的关系后，服务端可能返回上一个有效页。
+                    graphPageNum = page.pageNum;
+                    graphPageSize = page.pageSize;
+                    $('#graphTip').text('点击节点查看本页关系和来源');
+                    renderGraphPager(page.total);
                     renderGraph(page.list, request);
+                }
+            });
+        }
+
+        function renderGraphPager(total) {
+            layui.laypage.render({
+                elem: 'graphPager',
+                count: total,
+                curr: graphPageNum,
+                limit: graphPageSize,
+                limits: [10, 20, 50, 100],
+                layout: total ? ['count', 'prev', 'page', 'next', 'limit', 'skip'] : ['count', 'limit'],
+                jump: function (page, first) {
+                    if (first) { return; }
+                    graphPageNum = page.limit === graphPageSize ? page.curr : 1;
+                    graphPageSize = page.limit;
+                    loadGraph();
                 }
             });
         }
@@ -271,14 +297,13 @@
                         return html;
                     }
                 },
-                legend: {data: ['物种', '分类', '知识实体', '观察记录'], top: 0, left: 0},
+                legend: {data: ['物种', '分类', '知识实体'], top: 0, left: 0},
                 series: [{
                     type: 'graph', layout: 'force', roam: true, draggable: true,
                     categories: [
                         {name: '物种', itemStyle: {color: categoryColor.SPECIES}},
                         {name: '分类', itemStyle: {color: categoryColor.TAXON}},
-                        {name: '知识实体', itemStyle: {color: categoryColor.ENTITY}},
-                        {name: '观察记录', itemStyle: {color: categoryColor.OBSERVATION}}
+                        {name: '知识实体', itemStyle: {color: categoryColor.ENTITY}}
                     ],
                     data: nodes, links: links,
                     label: {show: true, position: 'right', fontSize: 12},
@@ -297,7 +322,7 @@
             graphFitTimer = setTimeout(fitGraph, 1500);
         }
 
-        /** 点击节点：列出与该节点相关的全部关系，并给出详情与观察记录入口。 */
+        /** 点击节点后列出本页的相关关系，物种节点可跳转到详情。 */
         function showNodePanel(node) {
             var related = graphRelations.filter(function (r) {
                 return (r.subjectType === node.nodeType && String(r.subjectId) === String(node.rawId))
@@ -313,10 +338,6 @@
             if (node.nodeType === 'SPECIES') {
                 html += '<div style="margin:8px 0"><a class="layui-btn layui-btn-xs layui-btn-normal" href="'
                     + speciesDetail + node.rawId + '">查看物种详情</a></div>';
-            }
-            if (node.nodeType === 'OBSERVATION') {
-                html += '<div style="margin:8px 0"><a class="layui-btn layui-btn-xs layui-btn-normal" href="'
-                    + sz.ctx + '/home/observations/view?id=' + node.rawId + '">查看经审核的公开观察记录</a></div>';
             }
             html += '<div class="sz-kn-section"><h4>关联关系（' + related.length + '）</h4>';
             if (!related.length) {
@@ -335,14 +356,11 @@
             $('#graphPanel').html(html);
         }
 
-        /** 关系两端若是物种或观察记录，直接给出跳转入口，便于从生境节点跳到关联物种。 */
+        /** 为关系中的物种名称提供详情链接。 */
         function nodeLink(type, id, name) {
             var text = kn.esc(name || (typeText[type] + ' ' + id));
             if (type === 'SPECIES') {
                 return '<a href="' + speciesDetail + id + '">' + text + '</a>';
-            }
-            if (type === 'OBSERVATION') {
-                return '<a href="' + sz.ctx + '/home/observations/view?id=' + id + '">' + text + '</a>';
             }
             return text;
         }
@@ -353,7 +371,10 @@
             }
         });
         $('#btnGraphReload').on('click', loadGraph);
-        $('#graphTypeSel').on('change', loadGraph);
+        $('#graphTypeSel').on('change', function () {
+            graphPageNum = 1;
+            loadGraph();
+        });
         $(window).on('resize', function () {
             if (graphChart) {
                 graphChart.resize();
@@ -367,6 +388,13 @@
         }
 
         /* ================= 知识实体 ================= */
+
+        // 筛选、列表和弹窗共用中文名称，提交时仍使用后端的类型编码。
+        var entityTypes = {SPECIES: '物种', TAXON: '分类', HABITAT: '生境', OTHER: '其他'};
+        var entityOptions = Object.keys(entityTypes).map(function (type) {
+            return '<option value="' + type + '">' + entityTypes[type] + '</option>';
+        }).join('');
+        $('#entityTypeSel').append(entityOptions);
 
         function entityWhere() {
             return {
@@ -407,7 +435,9 @@
                 {field: 'entityName', title: '实体名称', width: 180, templet: function (d) {
                     return kn.esc(d.entityName);
                 }},
-                {field: 'entityType', title: '类型', width: 90},
+                {field: 'entityType', title: '类型', width: 90, templet: function (d) {
+                    return entityTypes[d.entityType] || kn.esc(d.entityType);
+                }},
                 {field: 'intro', title: '简介', minWidth: 200, templet: function (d) {
                     return kn.esc(d.intro);
                 }},
@@ -420,11 +450,19 @@
             ]]
         });
 
+        function relationWhere() {
+            return {
+                auditStatus: $('#relStatusSel').val(), relationType: $('#relTypeSel').val(),
+                sortField: 'id', sortDir: 'asc'
+            };
+        }
+
         table.render({
             elem: '#relationTable', url: sz.ctx + '/kn/knowledge/relation/page',
             request: {pageName: 'pageNum', limitName: 'pageSize'},
             limit: 10,
             page: {limits: [10, 20, 50]},
+            where: relationWhere(),
             headers: {'X-Requested-With': 'XMLHttpRequest'},
             text: {none: '暂无知识关系'},
             parseData: function (res) {
@@ -494,9 +532,7 @@
         }
 
         function reloadRelation(pageNum) {
-            table.reload('relationTable', {where: {
-                auditStatus: $('#relStatusSel').val(), relationType: $('#relTypeSel').val()
-            }, page: {curr: pageNum || 1}});
+            table.reload('relationTable', {where: relationWhere(), page: {curr: pageNum || 1}});
         }
 
         $('#btnEntitySearch').on('click', function () { reloadEntity(1); });
@@ -517,16 +553,11 @@
 
         function openEntity(row) {
             row = row || {};
-            var types = ['SPECIES', 'TAXON', 'HABITAT', 'OTHER'];
-            var opts = '';
-            types.forEach(function (t) {
-                opts += '<option value="' + t + '"' + (row.entityType === t ? ' selected' : '') + '>' + t + '</option>';
-            });
-            var html = '<form class="layui-form sz-dialog" id="entityForm" style="padding:16px 20px">'
+            var html = '<form class="layui-form sz-dialog" id="entityForm" lay-filter="entityForm" style="padding:16px 20px">'
                 + '<div class="layui-form-item"><label class="layui-form-label">名称</label>'
                 + '<div class="layui-input-block"><input name="entityName" value="' + kn.esc(row.entityName) + '" class="layui-input"></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">类型</label>'
-                + '<div class="layui-input-block"><select name="entityType">' + opts + '</select></div></div>'
+                + '<div class="layui-input-block"><select name="entityType">' + entityOptions + '</select></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">来源</label>'
                 + '<div class="layui-input-block"><input name="source" value="' + kn.esc(row.source) + '" class="layui-input"></div></div>'
                 + '<div class="layui-form-item layui-form-text"><label class="layui-form-label">简介</label>'
@@ -535,6 +566,10 @@
             layer.open({
                 type: 1, title: row.id ? '编辑实体' : '新增实体', area: ['600px', '480px'], content: html,
                 btn: ['保存', '取消'],
+                success: function (layero) {
+                    layero.find('select[name="entityType"]').val(row.entityType || 'SPECIES');
+                    form.render('select', 'entityForm');
+                },
                 yes: function (index, layero) {
                     var $btn = layero.find('.layui-layer-btn0');
                     if ($btn.hasClass('layui-btn-disabled')) { return; }
@@ -585,23 +620,31 @@
             });
         }
 
+        // Layui 渲染后的下拉选择通过 form 事件通知，页面只需注册一次。
+        form.on('select(relObjectType)', function (data) {
+            var $form = $(data.elem).closest('form');
+            var isTaxon = data.value === 'TAXON';
+            $form.find('#relEntityBox').toggle(!isTaxon);
+            $form.find('#relTaxonBox').toggle(isTaxon);
+        });
+
         function showRelationForm(speciesOpts, entityOpts, taxonOpts) {
-            var html = '<form class="layui-form sz-dialog" id="relForm" style="padding:16px 20px">'
+            var html = '<form class="layui-form sz-dialog" id="relForm" lay-filter="relForm" style="padding:16px 20px">'
                 + '<div class="layui-form-item"><label class="layui-form-label">主体物种</label>'
-                + '<div class="layui-input-block"><select name="subjectId">' + speciesOpts + '</select></div></div>'
+                + '<div class="layui-input-block"><select name="subjectId" lay-search>' + speciesOpts + '</select></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">关系</label>'
                 + '<div class="layui-input-block"><select name="relationType">'
                 + '<option value="FOOD">食物</option><option value="HABITAT">生境</option>'
                 + '<option value="CLASSIFY">分类</option><option value="ECOLOGY">生态</option>'
                 + '</select></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">客体类型</label>'
-                + '<div class="layui-input-block"><select name="objectType" id="relObjectType">'
+                + '<div class="layui-input-block"><select name="objectType" lay-filter="relObjectType">'
                 + '<option value="ENTITY">知识实体</option><option value="TAXON">分类节点</option>'
                 + '</select></div></div>'
                 + '<div class="layui-form-item" id="relEntityBox"><label class="layui-form-label">客体实体</label>'
-                + '<div class="layui-input-block"><select name="objectEntityId">' + entityOpts + '</select></div></div>'
+                + '<div class="layui-input-block"><select name="objectEntityId" lay-search>' + entityOpts + '</select></div></div>'
                 + '<div class="layui-form-item" id="relTaxonBox" style="display:none"><label class="layui-form-label">客体分类</label>'
-                + '<div class="layui-input-block"><select name="objectTaxonId">' + taxonOpts + '</select></div></div>'
+                + '<div class="layui-input-block"><select name="objectTaxonId" lay-search>' + taxonOpts + '</select></div></div>'
                 + '<div class="layui-form-item"><label class="layui-form-label">来源</label>'
                 + '<div class="layui-input-block"><input name="source" class="layui-input" placeholder="关系依据，如《中国动物志》"></div></div>'
                 + '<div class="layui-form-item layui-form-text"><label class="layui-form-label">说明</label>'
@@ -610,12 +653,8 @@
             layer.open({
                 type: 1, title: '新增知识关系', area: ['620px', '560px'], content: html,
                 btn: ['提交', '取消'],
-                success: function (layero) {
-                    layero.find('#relObjectType').on('change', function () {
-                        var isTaxon = $(this).val() === 'TAXON';
-                        layero.find('#relEntityBox').toggle(!isTaxon);
-                        layero.find('#relTaxonBox').toggle(isTaxon);
-                    });
+                success: function () {
+                    form.render('select', 'relForm');
                 },
                 yes: function (index, layero) {
                     var $btn = layero.find('.layui-layer-btn0');

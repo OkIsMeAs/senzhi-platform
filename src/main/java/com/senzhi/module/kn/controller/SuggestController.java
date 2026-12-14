@@ -39,11 +39,13 @@ public class SuggestController {
     @Autowired
     private SuggestService suggestService;
 
+    /** 打开左侧菜单中的“物种建议”页面。 */
     @GetMapping("")
     public String pageView() {
         return "kn/suggest";
     }
 
+    /** 为物种建议表格分页，查询范围由当前账号的审核权限决定。 */
     @GetMapping("/page")
     @ResponseBody
     public Result<PageResult<KnSpeciesSuggest>> page(@ModelAttribute SuggestQuery query, HttpSession session) {
@@ -55,6 +57,7 @@ public class SuggestController {
         return Result.ok(suggestService.page(query));
     }
 
+    /** 以当前登录用户身份提交对已发布物种的修改建议，初始状态为待审。 */
     @PostMapping("/submit")
     @ResponseBody
     public Result<Void> submit(@ModelAttribute KnSpeciesSuggest suggest, HttpSession session) {
@@ -74,6 +77,7 @@ public class SuggestController {
         return Result.ok("审核完成", null);
     }
 
+    /** 删除单条待审建议，专家只能删除自己提交的记录。 */
     @PostMapping("/remove")
     @ResponseBody
     public Result<Void> remove(@RequestParam("id") Long id, HttpSession session) {
@@ -82,6 +86,7 @@ public class SuggestController {
         return Result.ok("删除成功", null);
     }
 
+    /** 按删除权限和审核状态逐条检查选中的建议，并记录失败原因。 */
     @PostMapping("/batchRemove")
     @ResponseBody
     public Result<BatchResult> batchRemove(@RequestParam("ids") List<Long> ids, HttpSession session) {

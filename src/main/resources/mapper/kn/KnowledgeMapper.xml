@@ -159,6 +159,10 @@
                     )))
                 </if>
             </if>
+            <if test="graphOnly">
+                AND r.relation_type IN ('FOOD', 'HABITAT', 'CLASSIFY', 'ECOLOGY')
+                AND r.object_type IN ('ENTITY', 'TAXON')
+            </if>
             <!-- 此处匹配关系主键 r.id。列表为空时只保留非观察关系，同时避免生成空的 IN 子句。 -->
             <if test="visibleObservationRelations != null">
                 AND (r.object_type != 'OBSERVATION'
@@ -187,6 +191,7 @@
     <!-- 排序字段只接受白名单键值，未命中时按主键倒序，避免拼接用户输入 -->
     <sql id="relationOrder">
         <choose>
+            <when test="q.sortField == 'id' and q.sortDir == 'asc'">ORDER BY r.id ASC</when>
             <when test="q.sortField == 'relationType' and q.sortDir == 'asc'">ORDER BY r.relation_type ASC, r.id DESC</when>
             <when test="q.sortField == 'relationType'">ORDER BY r.relation_type DESC, r.id DESC</when>
             <when test="q.sortField == 'auditStatus' and q.sortDir == 'asc'">ORDER BY r.audit_status ASC, r.id DESC</when>
@@ -198,6 +203,7 @@
     <!-- 先取待核验的观察关系，再由服务层将通过核验的关系编号用于总数和分页查询。 -->
     <select id="listObservationRelations" resultMap="relationMap">
         <bind name="visibleObservationRelations" value="null"/>
+        <bind name="graphOnly" value="false"/>
         SELECT r.id, r.subject_type, r.subject_id, r.object_type, r.object_id
         FROM kn_knowledge_relation r
         <include refid="relationEndpoints"/>

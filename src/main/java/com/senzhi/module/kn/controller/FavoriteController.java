@@ -35,6 +35,7 @@ public class FavoriteController {
     @Autowired
     private FavoriteService favoriteService;
 
+    /** 打开物种档案中的“我的收藏”页面。 */
     @GetMapping("")
     public String pageView() {
         return "kn/favorite";
@@ -48,6 +49,7 @@ public class FavoriteController {
         return Result.ok(favorited ? "已收藏" : "已取消收藏", Boolean.valueOf(favorited));
     }
 
+    /** 按物种编号取消当前账号的收藏，供收藏列表的单条操作调用。 */
     @PostMapping("/remove")
     @ResponseBody
     public Result<Void> remove(@RequestParam("speciesId") Long speciesId, HttpSession session) {
@@ -55,12 +57,14 @@ public class FavoriteController {
         return Result.ok();
     }
 
+    /** 返回当前账号可见的收藏，物种详情用它判断是否已收藏当前物种。 */
     @GetMapping("/list")
     @ResponseBody
     public Result<List<KnSpeciesFavorite>> list(HttpSession session) {
         return Result.ok(favoriteService.listMine(currentId(session)));
     }
 
+    /** 为“我的收藏”表格提供分页数据。 */
     @GetMapping("/page")
     @ResponseBody
     public Result<PageResult<KnSpeciesFavorite>> page(@ModelAttribute FavoriteQuery query, HttpSession session) {
@@ -69,6 +73,7 @@ public class FavoriteController {
         return Result.ok(favoriteService.pageMine(query));
     }
 
+    /** 提交选中的物种编号，逐条取消收藏并返回成功数和失败原因。 */
     @PostMapping("/batchCancel")
     @ResponseBody
     public Result<BatchResult> batchCancel(@RequestParam("speciesIds") List<Long> speciesIds, HttpSession session) {

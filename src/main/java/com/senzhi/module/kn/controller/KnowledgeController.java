@@ -41,17 +41,20 @@ public class KnowledgeController {
     @Autowired
     private KnowledgeService knowledgeService;
 
+    /** 打开知识库页面，实体表格、关系列表和图谱通过各自的数据接口加载。 */
     @GetMapping("/knowledge")
     public String pageView() {
         return "kn/knowledge";
     }
 
+    /** 为知识实体表格分页，支持按名称关键词和实体类型筛选。 */
     @GetMapping("/knowledge/entity/page")
     @ResponseBody
     public Result<PageResult<KnKnowledgeEntity>> entityPage(@ModelAttribute EntityQuery query) {
         return Result.ok(knowledgeService.entityPage(query));
     }
 
+    /** 为新增关系弹窗的客体实体下拉框提供选项，可按实体类型筛选。 */
     @GetMapping("/knowledge/entity/list")
     @ResponseBody
     public Result<List<KnKnowledgeEntity>> entityList(
@@ -59,6 +62,7 @@ public class KnowledgeController {
         return Result.ok(knowledgeService.entityList(entityType));
     }
 
+    /** 新增和编辑实体共用。主键为空时记录创建人，有主键时记录修改人。 */
     @PostMapping("/knowledge/entity/save")
     @ResponseBody
     @RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN, KnConstants.ROLE_EXPERT})
@@ -67,6 +71,7 @@ public class KnowledgeController {
         return Result.ok("保存成功", null);
     }
 
+    /** 按主键逻辑删除单个实体，仍被知识关系引用时由服务层拒绝。 */
     @PostMapping("/knowledge/entity/remove")
     @ResponseBody
     @RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN, KnConstants.ROLE_EXPERT})
@@ -75,6 +80,7 @@ public class KnowledgeController {
         return Result.ok("删除成功", null);
     }
 
+    /** 接收表格勾选的实体编号，逐条校验引用并返回删除结果。 */
     @PostMapping("/knowledge/entity/batchRemove")
     @ResponseBody
     @RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN, KnConstants.ROLE_EXPERT})
@@ -82,11 +88,11 @@ public class KnowledgeController {
         return Result.ok(knowledgeService.batchRemoveEntity(ids, currentId(session)));
     }
 
-    /** 图谱只展示已发布且当前可见的关系，维护人员预览时也遵循这条规则。 */
+    /** 为知识库图谱查询已发布的食物、生境、分类和生态关系。 */
     @GetMapping("/relation/graph")
     @ResponseBody
     public Result<PageResult<KnKnowledgeRelation>> graph(@ModelAttribute RelationQuery query) {
-        return Result.ok(knowledgeService.relationPagePublished(query));
+        return Result.ok(knowledgeService.graphPage(query));
     }
 
     /** 关系列表还承担审核工作，维护人员需要看到待审或已驳回的记录。 */
@@ -99,6 +105,7 @@ public class KnowledgeController {
         return Result.ok(page);
     }
 
+    /** 提交主体、客体和关系来源，保存后进入待审状态。 */
     @PostMapping("/knowledge/relation/save")
     @ResponseBody
     @RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN, KnConstants.ROLE_EXPERT})
@@ -107,6 +114,7 @@ public class KnowledgeController {
         return Result.ok("提交成功，待审核", null);
     }
 
+    /** 处理待审知识关系，审核通过后发布，也可驳回。 */
     @PostMapping("/knowledge/relation/audit")
     @ResponseBody
     @RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN, KnConstants.ROLE_EXPERT})
@@ -117,6 +125,7 @@ public class KnowledgeController {
         return Result.ok("审核完成", null);
     }
 
+    /** 按关系编号逻辑删除单条记录，关系将从列表和图谱查询中移除。 */
     @PostMapping("/knowledge/relation/remove")
     @ResponseBody
     @RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN, KnConstants.ROLE_EXPERT})
@@ -125,6 +134,7 @@ public class KnowledgeController {
         return Result.ok("删除成功", null);
     }
 
+    /** 批量删除选中的知识关系，返回成功数与逐条失败原因。 */
     @PostMapping("/knowledge/relation/batchRemove")
     @ResponseBody
     @RequireRole({KnConstants.ROLE_ADMIN, KnConstants.ROLE_SUPER_ADMIN, KnConstants.ROLE_EXPERT})

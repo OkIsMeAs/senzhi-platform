@@ -59,7 +59,7 @@
                 data.nodeId = speciesId;
             }
             sz.ajax({
-                url: sz.ctx + '/home/knowledge/relation/page', type: 'get', data: data,
+                url: sz.ctx + '/home/knowledge/graph/page', type: 'get', data: data,
                 error: function (res) {
                     tip.textContent = '';
                     document.querySelector('#graphBox').innerHTML = km.failState(res);
@@ -185,15 +185,14 @@
                         return html;
                     }
                 },
-                legend: {data: ['物种', '分类', '知识实体', '观察记录'], top: 0, left: 0, itemWidth: 10, itemHeight: 10,
+                legend: {data: ['物种', '分类', '知识实体'], top: 0, left: 0, itemWidth: 10, itemHeight: 10,
                     textStyle: {fontSize: 11}},
                 series: [{
                     type: 'graph', layout: 'force', roam: true, draggable: true,
                     categories: [
                         {name: '物种', itemStyle: {color: km.nodeColor.SPECIES}},
                         {name: '分类', itemStyle: {color: km.nodeColor.TAXON}},
-                        {name: '知识实体', itemStyle: {color: km.nodeColor.ENTITY}},
-                        {name: '观察记录', itemStyle: {color: km.nodeColor.OBSERVATION}}
+                        {name: '知识实体', itemStyle: {color: km.nodeColor.ENTITY}}
                     ],
                     data: nodes, links: links,
                     label: {show: true, position: 'right', fontSize: 11},
@@ -226,15 +225,10 @@
             if (node.source) {
                 html += '<div class="km-tip">来源：' + km.esc(node.source) + '</div>';
             }
-            html += '<div class="km-links">';
             if (node.nodeType === 'SPECIES') {
-                html += '<a class="km-btn km-btn-plain" href="speciesDetail.html?id=' + node.rawId + '">物种详情</a>';
+                html += '<div class="km-links"><a class="km-btn km-btn-plain" href="speciesDetail.html?id='
+                    + node.rawId + '">物种详情</a></div>';
             }
-            if (node.nodeType === 'OBSERVATION') {
-                html += '<a class="km-btn km-btn-plain" href="' + sz.ctx + '/obs/observation/page?id='
-                    + node.rawId + '">公开观察记录</a>';
-            }
-            html += '</div>';
             html += '<div class="km-h4">关联关系（' + related.length + '）</div>';
             if (!related.length) {
                 html += '<div class="km-tip">暂无关联关系</div>';
@@ -252,14 +246,11 @@
             panel.scrollIntoView({behavior: 'smooth', block: 'nearest'});
         }
 
-        /** 关系两端若是物种或观察记录，直接给出跳转入口，便于从生境节点跳到关联物种。 */
+        /** 为关系中的物种名称提供详情链接。 */
         function nodeLink(type, id, name) {
             var text = km.esc(name || (km.nodeTypeText[type] + ' ' + id));
             if (type === 'SPECIES') {
                 return '<a href="speciesDetail.html?id=' + id + '">' + text + '</a>';
-            }
-            if (type === 'OBSERVATION') {
-                return '<a href="' + sz.ctx + '/obs/observation/page?id=' + id + '">' + text + '</a>';
             }
             return text;
         }

@@ -72,6 +72,9 @@ public interface KnowledgeService {
      */
     PageResult<KnKnowledgeRelation> relationPagePublished(RelationQuery query);
 
+    /** 分页查询图谱用的已发布关系，客体限于知识实体和分类节点。 */
+    PageResult<KnKnowledgeRelation> graphPage(RelationQuery query);
+
     /**
      * 新增知识关系，默认待审。
      *

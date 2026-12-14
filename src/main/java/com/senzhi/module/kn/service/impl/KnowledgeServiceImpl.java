@@ -120,26 +120,31 @@ public class KnowledgeServiceImpl implements KnowledgeService {
     @Override
     public PageResult<KnKnowledgeRelation> relationPage(RelationQuery query) {
         RelationQuery q = query == null ? new RelationQuery() : query;
-        return relationPage(q, null);
+        return relationPage(q, null, false);
     }
 
+    /** 为浏览端关系列表查询已发布且当前可见的知识关系。 */
     @Override
     public PageResult<KnKnowledgeRelation> relationPagePublished(RelationQuery query) {
         RelationQuery q = query == null ? new RelationQuery() : query;
         q.setAuditStatus(KnConstants.AUDIT_PUBLISHED);
-        // 先按观察 ID 向观察模块核验，再收集可见的关系 ID。分页后才过滤会导致总数偏大、当页缺行。
         List<Long> visibleIds = new ArrayList<Long>();
+        // 观察记录可能在关系发布后转为私有。观察模块未部署时，没有可核验的观察关系。
         List<KnKnowledgeRelation> candidates = partnerReads.hasObservations()
                 ? knowledgeMapper.listObservationRelations(q) : Collections.emptyList();
+        // 候选关系的 objectId 是观察记录主键。去重后查询，结果按观察记录主键索引。
         Map<Long, Map<String, Object>> observations = partnerReads.findPublicObservations(
                 candidates.stream().map(KnKnowledgeRelation::getObjectId).collect(Collectors.toSet()));
         for (KnKnowledgeRelation candidate : candidates) {
             Map<String, Object> row = observations.get(candidate.getObjectId());
+            // 观察须已审核且公开。主体为物种时，还要核对观察记录的物种编号。
             if (row != null && matchesObservationSpecies(candidate, row)) {
+                // 分页 SQL 按关系表的主键筛选，所以这里收集关系 ID。
                 visibleIds.add(candidate.getId());
             }
         }
-        PageResult<KnKnowledgeRelation> result = relationPage(q, visibleIds);
+        PageResult<KnKnowledgeRelation> result = relationPage(q, visibleIds, false);
+        // 分页后为本页的观察客体补上展示用的观察编号。
         for (KnKnowledgeRelation relation : result.getList()) {
             if (KnConstants.OBJECT_TYPE_OBSERVATION.equals(relation.getObjectType())) {
                 Map<String, Object> observation = observations.get(relation.getObjectId());
@@ -149,17 +154,31 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         return result;
     }
 
-    /** visibleIds 只限制观察类关系。管理查询传 null，公开查询传空列表时排除全部观察类关系。 */
-    private PageResult<KnKnowledgeRelation> relationPage(RelationQuery query, List<Long> visibleIds) {
-        long total = knowledgeMapper.countRelation(query, visibleIds);
+    @Override
+    public PageResult<KnKnowledgeRelation> graphPage(RelationQuery query) {
+        RelationQuery q = query == null ? new RelationQuery() : query;
+        q.setAuditStatus(KnConstants.AUDIT_PUBLISHED);
+        return relationPage(q, null, true);
+    }
+
+    /**
+     * 查询知识关系并封装分页结果。visibleIds 只用于筛选观察类关系。
+     * 图谱使用固定的关系类型和客体范围。浏览列表按通过核验的关系 ID 筛选观察记录。
+     */
+    private PageResult<KnKnowledgeRelation> relationPage(RelationQuery query, List<Long> visibleIds,
+                                                        boolean graphOnly) {
+        // 计数和取数共用筛选条件，避免分页后再剔除记录造成总数偏大、当页缺行。
+        long total = knowledgeMapper.countRelation(query, visibleIds, graphOnly);
         if (total == 0L) {
             return PageResult.empty(query);
         }
         int lastPage = (int) Math.ceil((double) total / query.getPageSize());
+        // 删除记录或改变筛选条件后，旧页码可能越界。先回到最后一页，再按新页码计算偏移量。
         if (query.getPageNum() > lastPage) {
             query.setPageNum(lastPage);
         }
-        List<KnKnowledgeRelation> rows = knowledgeMapper.pageRelation(query, query.getOffset(), query.getPageSize(), visibleIds);
+        List<KnKnowledgeRelation> rows = knowledgeMapper.pageRelation(
+                query, query.getOffset(), query.getPageSize(), visibleIds, graphOnly);
         return PageResult.of(query, total, rows);
     }
 

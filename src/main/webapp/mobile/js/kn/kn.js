@@ -9,7 +9,7 @@ var km = (function () {
     var categoryText = {ANIMAL: '动物', PLANT: '植物'};
     var relationText = {FOOD: '食物', HABITAT: '生境', CLASSIFY: '分类', ECOLOGY: '生态'};
     var nodeTypeText = {SPECIES: '物种', TAXON: '分类', ENTITY: '知识实体', OBSERVATION: '观察记录'};
-    var nodeColor = {SPECIES: '#2E7D32', TAXON: '#8bc34a', ENTITY: '#00838f', OBSERVATION: '#ef6c00'};
+    var nodeColor = {SPECIES: '#2E7D32', TAXON: '#8bc34a', ENTITY: '#00838f'};
 
     var NAV = [
         {key: 'home', text: '首页', icon: 'layui-icon-home', url: '/mobile/kn/index.html'},
