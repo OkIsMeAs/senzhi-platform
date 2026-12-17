@@ -97,6 +97,6 @@
 </main>
 <jsp:include page="../common/footer.jsp"/>
 <script src="<c:url value='/static/lib/echarts/echarts.min.js'/>"></script>
-<script src="<c:url value='/static/js/module/sm-sample.js'/>"></script>
+<script src="<c:url value='/static/js/module/sm-sample.js?v=night1'/>"></script>
 </body>
 </html>

@@ -11,5 +11,5 @@
 </head>
 <body class="sz-body">
 <script src="${pageContext.request.contextPath}/static/lib/layui/layui.js"></script>
-<script src="${pageContext.request.contextPath}/static/js/sz.core.js"></script>
-<script src="${pageContext.request.contextPath}/static/js/sz.batch.js"></script>
+<script src="${pageContext.request.contextPath}/static/js/sz.core.js?v=night1"></script>
+<script src="${pageContext.request.contextPath}/static/js/sz.batch.js?v=night1"></script>

@@ -206,12 +206,12 @@
             graph.hidden = !labels.length || !window.echarts;
             if (!graph.hidden) {
                 if (!chart) {
-                    chart = echarts.init(graph);
+                    chart = echarts.init(graph, sz.chartTheme);
                     window.addEventListener('resize', function () { if (!graph.hidden) chart.resize(); });
                 }
                 chart.resize();
                 chart.setOption({
-                    color: ['#2E7D32', '#79a79a'],
+                    color: ['#b2e599', '#6ac9c0'],
                     grid: {left: 10, right: 14, top: 42, bottom: 8, containLabel: true},
                     tooltip: {trigger: 'axis'},
                     legend: {data: ['图片', '音频']},

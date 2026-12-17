@@ -162,7 +162,7 @@
     </c:when>
     <c:otherwise>
         <div class="sz-panel">
-            <p style="padding:20px;color:#999">专家复核仅对认证专家与管理员开放。</p>
+            <p style="padding:20px;color:var(--muted)">专家复核仅对认证专家与管理员开放。</p>
         </div>
     </c:otherwise>
 </c:choose>

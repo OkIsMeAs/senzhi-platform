@@ -37,7 +37,7 @@
                 success: function (page) {
                     var list = (page && page.list) || [];
                     if (!list.length) {
-                        $('#sessionList').html('<div style="color:#9e9e9e;padding:12px 0">还没有咨询记录</div>');
+                        $('#sessionList').html('<div style="color:var(--muted);padding:12px 0">还没有咨询记录</div>');
                         return;
                     }
                     var html = '';
@@ -76,7 +76,7 @@
                             html += '<div class="sz-ref">引用：' + esc(r.refName) + '（' + r.refType + '）</div>';
                         });
                     });
-                    if (!html) { html = '<div style="color:#9e9e9e">还没有消息，发出第一条提问吧</div>'; }
+                    if (!html) { html = '<div style="color:var(--muted)">还没有消息，发出第一条提问吧</div>'; }
                     $('#chatBody').html(html);
                     $('#chatBody').scrollTop($('#chatBody')[0].scrollHeight);
                 }});

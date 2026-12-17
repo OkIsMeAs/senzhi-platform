@@ -18,7 +18,8 @@ layui.use(['layer'], function () {
             return '<p class="sz-tip">这张图片只识别过这一次。点击“重新识别”会新建一条记录，本次结果保持不变。</p>';
         }
         var html = '<table class="layui-table" lay-size="sm"><thead><tr><th>任务编号</th><th>任务类型</th>'
-            + '<th>状态</th><th>识别结果</th><th>置信度</th><th>结果来源</th><th>提交时间</th></tr></thead><tbody>';
+            + '<th>状态</th><th>识别结果</th><th>' + idt.confidenceLabel()
+            + '</th><th>结果来源</th><th>提交时间</th></tr></thead><tbody>';
         for (var i = 0; i < list.length; i++) {
             var row = list[i];
             var success = row.status === 'SUCCESS';
@@ -27,8 +28,7 @@ layui.use(['layer'], function () {
                 + '</td><td>' + idt.statusBadge(row.status)
                 + '</td><td>' + (success ? (idt.esc(row.topSpeciesName) || '—') : (idt.esc(row.errorMsg) || '—'))
                 + '</td><td>' + (success ? (idt.percent(row.topScore) || '—') : '—')
-                + '</td><td>' + (success && row.simulated ? idt.mockBadge(row)
-                    : (idt.esc(success ? idt.sourceLabel(row.source) : idt.modeLabel(row.callMode)) || '—'))
+                + '</td><td>' + (idt.esc(success ? idt.sourceLabel(row.source) : idt.modeLabel(row.callMode)) || '—')
                 + '</td><td>' + idt.esc(row.createTime) + '</td></tr>';
         }
         return html + '</tbody></table>';

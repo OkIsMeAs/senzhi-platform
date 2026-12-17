@@ -47,8 +47,8 @@
                 {field: 'roleNames', title: '角色', width: 160},
                 {field: 'email', title: '邮箱', width: 170},
                 {field: 'status', title: '状态', width: 90, templet: function (d) {
-                    return d.status === 'ENABLED' ? '<span style="color:#2E7D32">启用</span>'
-                        : '<span style="color:#c00">禁用</span>';
+                    return d.status === 'ENABLED' ? '<span style="color:var(--mint)">启用</span>'
+                        : '<span style="color:var(--danger)">禁用</span>';
                 }},
                 {field: 'createTime', title: '创建时间', width: 170},
                 {title: '操作', width: 190, templet: function () {

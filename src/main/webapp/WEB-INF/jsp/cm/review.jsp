@@ -7,7 +7,7 @@
     <div class="sz-toolbar">
         <input type="text" id="kw" placeholder="标题关键词" class="layui-input sz-input">
         <button class="layui-btn sz-btn-primary" id="btnSearch">查询</button>
-        <span style="color:#757575;margin-left:8px">审核结果写入 cm_review 留痕，通过后自动发布时间并通知作者。</span>
+        <span style="color:var(--muted);margin-left:8px">审核结果写入 cm_review 留痕，通过后自动发布时间并通知作者。</span>
     </div>
     <table id="reviewTable" lay-filter="reviewTable"></table>
 </div>

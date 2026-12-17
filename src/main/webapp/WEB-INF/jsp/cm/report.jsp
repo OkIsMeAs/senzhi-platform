@@ -13,7 +13,7 @@
             <option value="HANDLED">已处理</option><option value="REJECTED">不予受理</option>
         </select>
         <button class="layui-btn sz-btn-primary" id="btnSearch">查询</button>
-        <span id="pendingTip" style="color:#e64340;margin-left:12px"></span>
+        <span id="pendingTip" style="color:var(--danger);margin-left:12px"></span>
     </div>
     <table id="reportTable" lay-filter="reportTable"></table>
 </div>
@@ -41,7 +41,7 @@
                 {field: 'status', title: '状态', width: 100},
                 {field: 'handleOpinion', title: '处理意见', width: 180},
                 {title: '操作', width: 220, templet: function (d) {
-                    if (d.status !== 'PENDING') { return '<span style="color:#9e9e9e">已处理</span>'; }
+                    if (d.status !== 'PENDING') { return '<span style="color:var(--muted)">已处理</span>'; }
                     return '<a class="layui-btn layui-btn-xs layui-btn-normal" lay-event="handle">违规成立</a>'
                         + '<a class="layui-btn layui-btn-xs layui-btn-warm" lay-event="reject">不予受理</a>';
                 }}

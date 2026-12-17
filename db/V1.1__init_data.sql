@@ -41,7 +41,7 @@ DELETE FROM sys_notice;
 INSERT INTO sys_notice (id, title, content, scope, scope_value, status, publish_by, publish_time, is_top, sort_no, create_by) VALUES
   (1, '森知平台上线公告', '森知——野生动植物识别与知识服务平台已上线，支持识图、知音、图鉴、问答、社区与野外作业。', 'ALL', NULL, 'PUBLISHED', 1, NOW(), 1, 0, 1),
   (2, '野外作业安全提示', '进入作业区前请确认边界与分区，按计划点执行并开启 GPS 定位，异常情况及时上报。', 'ALL', NULL, 'PUBLISHED', 1, NOW(), 0, 10, 1),
-  (3, '识图功能说明', '识图默认使用模拟模型，结果页会标注“模拟结果”，接入真实模型后自动切换来源标识。', 'ALL', NULL, 'DRAFT', NULL, NULL, 0, 20, 1);
+  (3, '识图功能说明', '识图使用 DeepSeek 远程模型，提交后会发送图片进行分析。识别结果仅供参考。', 'ALL', NULL, 'DRAFT', NULL, NULL, 0, 20, 1);
 
 -- 接口配置（密钥仅占位，真实值由管理员在页面维护）
 DELETE FROM sys_interface_config;

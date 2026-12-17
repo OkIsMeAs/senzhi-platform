@@ -6,6 +6,19 @@
 var sz = {
     ctx: window.SZ_CTX || '',
 
+    // Canvas 图表不继承页面文字颜色，统一设置图例、坐标轴和提示框的配色。
+    chartTheme: {
+        color: ['#80dcb7', '#efc883', '#80c4d6', '#e79a83', '#c3ed98'],
+        textStyle: {color: '#d1ded8'},
+        legend: {textStyle: {color: '#d1ded8'}},
+        tooltip: {backgroundColor: '#1b2926', borderColor: '#48625a', textStyle: {color: '#f2f7f4'}},
+        categoryAxis: {axisLine: {lineStyle: {color: '#48625a'}}, axisLabel: {color: '#a4b7af'}},
+        valueAxis: {
+            axisLine: {lineStyle: {color: '#48625a'}}, axisLabel: {color: '#a4b7af'},
+            splitLine: {lineStyle: {color: '#31443e'}}
+        }
+    },
+
     /**
      * 统一请求：自动带 X-Requested-With，统一处理业务码与登录失效。
      * options: {url, type, data, success(data, res), error(res)}

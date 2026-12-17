@@ -1,7 +1,7 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" pageEncoding="UTF-8" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <%-- 识图模块内导航与模块资源。模块：idt　作者：M3　日期：2026-12-08。参数 on：form / history / manage --%>
-<link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/module/idt.css">
+<link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/module/idt.css?v=night2">
 <script src="${pageContext.request.contextPath}/static/js/module/idt-common.js"></script>
 <c:set var="idtRoles" value="${sessionScope.LOGIN_USER.roleCodes}"/>
 <div class="sz-idt-nav">

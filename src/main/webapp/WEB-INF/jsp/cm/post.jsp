@@ -25,7 +25,7 @@
             </div>
             <div class="layui-tab-item">
                 <div class="sz-toolbar">
-                    <span style="color:#757575">我的草稿、待审与已发布帖子，草稿与退回状态可编辑后重新提交。</span>
+                    <span style="color:var(--muted)">我的草稿、待审与已发布帖子，草稿与退回状态可编辑后重新提交。</span>
                 </div>
                 <table id="myTable" lay-filter="myTable"></table>
             </div>

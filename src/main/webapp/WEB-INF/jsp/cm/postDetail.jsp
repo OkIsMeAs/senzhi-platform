@@ -13,7 +13,7 @@
 </div>
 
 <div class="sz-panel">
-    <div class="sz-toolbar"><span style="font-weight:600;color:#1b5e20">评论</span></div>
+    <div class="sz-toolbar"><span style="font-weight:600;color:var(--pine)">评论</span></div>
     <div id="commentList" style="padding:0 4px"></div>
     <div style="padding:12px 4px">
         <textarea id="commentText" class="layui-textarea" placeholder="写下你的看法"></textarea>
@@ -33,11 +33,11 @@
         }
 
         sz.ajax({url: sz.ctx + '/cm/post/detail', type: 'get', data: {id: id}, success: function (p) {
-            var html = '<h2 style="color:#1b5e20;margin-bottom:10px">' + esc(p.title) + '</h2>'
-                + '<div style="color:#9e9e9e;font-size:13px;margin-bottom:16px">作者：' + esc(p.authorName)
+            var html = '<h2 style="color:var(--pine);margin-bottom:10px">' + esc(p.title) + '</h2>'
+                + '<div style="color:var(--muted);font-size:13px;margin-bottom:16px">作者：' + esc(p.authorName)
                 + '　浏览 ' + p.viewCount + '　赞 ' + p.likeCount + '　评论 ' + p.commentCount
                 + (p.publishTime ? '　发布于 ' + p.publishTime : '') + '</div>'
-                + '<div style="line-height:1.9;color:#424242;white-space:pre-wrap">' + esc(p.content) + '</div>';
+                + '<div style="line-height:1.9;color:var(--copy);white-space:pre-wrap">' + esc(p.content) + '</div>';
             $('#postBox').html(html);
             $('#btnLike').text(p.liked === 1 ? '取消点赞' : '点赞');
         }});
@@ -53,13 +53,13 @@
             sz.ajax({url: sz.ctx + '/cm/comment/list', type: 'get', data: {postId: id}, success: function (list) {
                 var html = '';
                 (list || []).forEach(function (c) {
-                    html += '<div style="padding:10px 0;border-bottom:1px dashed #eee">'
-                        + '<div style="color:#2e7d32;font-size:13px">' + esc(c.userName)
+                    html += '<div style="padding:10px 0;border-bottom:1px dashed var(--line)">'
+                        + '<div style="color:var(--mint);font-size:13px">' + esc(c.userName)
                         + (c.parentId > 0 ? '　回复 #' + c.parentId : '')
-                        + '　<span style="color:#9e9e9e">' + (c.createTime || '') + '</span></div>'
-                        + '<div style="margin-top:4px;color:#424242">' + esc(c.content) + '</div></div>';
+                        + '　<span style="color:var(--muted)">' + (c.createTime || '') + '</span></div>'
+                        + '<div style="margin-top:4px;color:var(--copy)">' + esc(c.content) + '</div></div>';
                 });
-                $('#commentList').html(html || '<div style="color:#9e9e9e">还没有评论</div>');
+                $('#commentList').html(html || '<div style="color:var(--muted)">还没有评论</div>');
             }});
         }
         loadComments();

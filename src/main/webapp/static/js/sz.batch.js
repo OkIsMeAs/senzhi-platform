@@ -61,7 +61,7 @@ sz.batch = (function () {
                 .attr('id', barSel.replace('#', ''));
             $('#' + tableId).before($bar);
         }
-        var $tip = $('<span style="line-height:32px;color:#666;margin-right:10px;font-size:13px">未选择</span>');
+        var $tip = $('<span style="line-height:32px;color:var(--muted);margin-right:10px;font-size:13px">未选择</span>');
         $bar.prepend($tip);
 
         var $buttons = [];

@@ -13,7 +13,7 @@
 <div class="sz-panel">
     <div class="sz-toolbar"><strong>我的专家资料</strong>
         <span id="myStatus" style="margin-left:12px"></span>
-        <span style="margin-left:12px;color:#8C8C8C">填写后提交，由管理员审核；通过后自动获得专家身份，可处理专家问题</span>
+        <span style="margin-left:12px;color:var(--muted)">填写后提交，由管理员审核；通过后自动获得专家身份，可处理专家问题</span>
     </div>
     <form class="layui-form" id="myForm" style="max-width:720px">
         <input type="hidden" name="id" id="profileId">
@@ -43,7 +43,7 @@
         <div class="layui-form-item">
             <div class="layui-input-block">
                 <button type="button" class="layui-btn sz-btn-primary" id="btnSubmit">提交申请</button>
-                <span id="auditOpinion" style="color:#D4380D;margin-left:10px"></span>
+                <span id="auditOpinion" style="color:var(--danger);margin-left:10px"></span>
             </div>
         </div>
     </form>
@@ -77,7 +77,7 @@
             url: sz.ctx + '/ex/profile/mine', type: 'get',
             success: function (p) {
                 if (!p) {
-                    $('#myStatus').html(szEx.badge('尚未提交', '#8C8C8C'));
+                    $('#myStatus').html(szEx.badge('尚未提交', '#43534e'));
                     return;
                 }
                 $('#profileId').val(p.id);
@@ -86,8 +86,8 @@
                 $('input[name=expertise]').val(p.expertise || '');
                 $('input[name=certFileId]').val(p.certFileId || '');
                 $('textarea[name=intro]').val(p.intro || '');
-                var color = p.status === 'APPROVED' ? '#2E7D32'
-                    : (p.status === 'REJECTED' ? '#D4380D' : '#FA8C16');
+                var color = p.status === 'APPROVED' ? '#246348'
+                    : (p.status === 'REJECTED' ? '#963e38' : '#83501e');
                 $('#myStatus').html(szEx.badge(szEx.profileStatusText(p.status), color));
                 if (p.auditOpinion) {
                     $('#auditOpinion').text('审核意见：' + p.auditOpinion);
@@ -145,8 +145,8 @@
                     return d.certFileId ? ('#' + d.certFileId) : '未上传';
                 }},
                 {field: 'status', title: '状态', width: 100, templet: function (d) {
-                    var c = d.status === 'APPROVED' ? '#2E7D32'
-                        : (d.status === 'REJECTED' ? '#D4380D' : '#FA8C16');
+                    var c = d.status === 'APPROVED' ? '#246348'
+                        : (d.status === 'REJECTED' ? '#963e38' : '#83501e');
                     return szEx.badge(szEx.profileStatusText(d.status), c);
                 }},
                 {field: 'createTime', title: '提交时间', width: 150, templet: function (d) {
@@ -154,7 +154,7 @@
                 }},
                 {title: '操作', width: 170, templet: function (d) {
                     if (d.status !== 'PENDING') {
-                        return '<span style="color:#999">已处理</span>';
+                        return '<span style="color:var(--muted)">已处理</span>';
                     }
                     return '<a class="layui-btn layui-btn-xs" lay-event="pass">通过</a>'
                         + '<a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="reject">驳回</a>';

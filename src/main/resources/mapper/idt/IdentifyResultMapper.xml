@@ -2,45 +2,46 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
 <!-- 模块：idt　作者：M3　说明：识别结果，流水表，不设 is_deleted，查询不加该条件。 -->
-<mapper namespace="com.senzhi.module.idt.mapper.IdentifyResultMapper">
+<mapper namespace="com.senzhi.module.idt.mapper.IdentifyResultMapper"><!-- 将这些 SQL 和映射绑定到对应的 Java Mapper 接口 -->
 
-    <resultMap id="idtResultMap" type="com.senzhi.module.idt.pojo.IdtResult">
-        <id column="id" property="id"/>
-        <result column="task_id" property="taskId"/>
-        <result column="species_id" property="speciesId"/>
-        <result column="species_name" property="speciesName"/>
-        <result column="score" property="score"/>
-        <result column="rank_no" property="rankNo"/>
-        <result column="individual_no" property="individualNo"/>
-        <result column="target_count" property="targetCount"/>
-        <result column="boxes_json" property="boxesJson"/>
-        <result column="source" property="source"/>
-        <result column="is_top" property="isTop"/>
-        <result column="create_by" property="createBy"/>
-        <result column="create_time" property="createTime"/>
-    </resultMap>
+    <resultMap id="idtResultMap" type="com.senzhi.module.idt.pojo.IdtResult"><!-- 声明 idtResultMap 的结果映射，按下面各行对应关系把列填入 Java 对象 -->
+        <id column="id" property="id"/><!-- 将结果列 id 映射到 id（记录主键），并把它作为同一个对象的识别键 -->
+        <result column="task_id" property="taskId"/><!-- 将结果列 task_id 映射到 taskId（识别任务主键） -->
+        <result column="species_id" property="speciesId"/><!-- 将结果列 species_id 映射到 speciesId（物种图鉴主键） -->
+        <result column="species_name" property="speciesName"/><!-- 将结果列 species_name 映射到 speciesName（候选物种中文名） -->
+        <result column="scientific_name" property="scientificName"/><!-- 将结果列 scientific_name 映射到 scientificName（物种学名） -->
+        <result column="score" property="score"/><!-- 将结果列 score 映射到 score（模型给出的置信度） -->
+        <result column="rank_no" property="rankNo"/><!-- 将结果列 rank_no 映射到 rankNo（候选排名） -->
+        <result column="individual_no" property="individualNo"/><!-- 将结果列 individual_no 映射到 individualNo（参考图对应的个体编号） -->
+        <result column="target_count" property="targetCount"/><!-- 将结果列 target_count 映射到 targetCount（航拍目标总数） -->
+        <result column="boxes_json" property="boxesJson"/><!-- 将结果列 boxes_json 映射到 boxesJson（目标标注框的 JSON） -->
+        <result column="source" property="source"/><!-- 将结果列 source 映射到 source（识别结果来源） -->
+        <result column="is_top" property="isTop"/><!-- 将结果列 is_top 映射到 isTop（是否为最高排名候选） -->
+        <result column="create_by" property="createBy"/><!-- 将结果列 create_by 映射到 createBy（创建人主键） -->
+        <result column="create_time" property="createTime"/><!-- 将结果列 create_time 映射到 createTime（创建时间） -->
+    </resultMap><!-- 结束 resultMap 定义，后续内容不属于此节点 -->
 
-    <sql id="idtResultColumns">
-        id, task_id, species_id, species_name, score, rank_no, individual_no, target_count,
-        boxes_json, source, is_top, create_by, create_time
-    </sql>
+    <sql id="idtResultColumns"><!-- 定义可通过 include 复用的 SQL 片段 idtResultColumns -->
+        id, task_id, species_id, species_name, scientific_name, score, rank_no, individual_no, target_count,<!-- 列出 SQL 片段或写入语句中要使用的列 id, task_id, species_id, species_name, scientific_name, score, rank_no, individual_no, target_count -->
+        boxes_json, source, is_top, create_by, create_time<!-- 列出 SQL 片段或写入语句中要使用的列 boxes_json, source, is_top, create_by, create_time -->
+    </sql><!-- 结束 sql 定义，后续内容不属于此节点 -->
 
-    <insert id="insertBatch">
-        INSERT INTO idt_result (task_id, species_id, species_name, score, rank_no, individual_no,
-                                target_count, boxes_json, source, is_top, create_by)
-        VALUES
-        <foreach collection="list" item="item" separator=",">
-            (#{item.taskId}, #{item.speciesId}, #{item.speciesName}, #{item.score}, #{item.rankNo},
-             #{item.individualNo}, #{item.targetCount}, #{item.boxesJson}, #{item.source},
-             #{item.isTop}, #{item.createBy})
-        </foreach>
-    </insert>
+    <insert id="insertBatch"><!-- 批量写入识别结果 -->
+        INSERT INTO idt_result (task_id, species_id, species_name, scientific_name, score, rank_no, individual_no,<!-- 向 idt_result 写入记录，并列出需要赋值的数据库列 -->
+                                target_count, boxes_json, source, is_top, create_by)<!-- 列出 SQL 片段或写入语句中要使用的列 target_count, boxes_json, source, is_top, create_by) -->
+        VALUES<!-- 按列顺序绑定待写入的对象字段 -->
+        <foreach collection="list" item="item" separator=","><!-- 为列表中的每个候选生成一组插入值，各组用逗号分隔 -->
+            (#{item.taskId}, #{item.speciesId}, #{item.speciesName}, #{item.scientificName}, #{item.score}, #{item.rankNo},<!-- 继续按列的顺序绑定这一行列出的对象字段 -->
+             #{item.individualNo}, #{item.targetCount}, #{item.boxesJson}, #{item.source},<!-- 继续按列的顺序绑定这一行列出的对象字段 -->
+             #{item.isTop}, #{item.createBy})<!-- 继续按列的顺序绑定这一行列出的对象字段 -->
+        </foreach><!-- 结束 foreach 定义，后续内容不属于此节点 -->
+    </insert><!-- 结束 insert 定义，后续内容不属于此节点 -->
 
-    <select id="listByTask" resultMap="idtResultMap">
-        SELECT <include refid="idtResultColumns"/>
-        FROM idt_result
-        WHERE task_id = #{taskId}
-        ORDER BY rank_no ASC, id ASC
-    </select>
+    <select id="listByTask" resultMap="idtResultMap"><!-- 按任务主键查询全部候选结果 -->
+        SELECT <include refid="idtResultColumns"/><!-- 选择查询输出的列 <include refid="idtResultColumns"/>，供结果映射读取 -->
+        FROM idt_result<!-- 从 idt_result 读取记录 -->
+        WHERE task_id = #{taskId}<!-- 仅匹配 task_id = #{taskId} 的记录 -->
+        ORDER BY rank_no ASC, id ASC<!-- 按 rank_no ASC, id ASC 排序，保证返回顺序稳定 -->
+    </select><!-- 结束 select 定义，后续内容不属于此节点 -->
 
-</mapper>
+</mapper><!-- 结束 mapper 定义，后续内容不属于此节点 -->

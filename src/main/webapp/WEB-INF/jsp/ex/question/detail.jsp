@@ -13,7 +13,7 @@
     <h3 id="qTitle" style="margin:8px 0"></h3>
     <p class="sz-meta" id="qMeta"></p>
     <div id="qContent" style="white-space:pre-wrap;line-height:1.8;padding:12px 0;
-         border-top:1px dashed #e6e6e6;border-bottom:1px dashed #e6e6e6"></div>
+         border-top:1px dashed var(--line);border-bottom:1px dashed var(--line)"></div>
 
     <h4 style="margin:18px 0 8px">答复时间线</h4>
     <div id="replyList"></div>
@@ -80,16 +80,16 @@
         function renderReplies(replies) {
             var box = $('#replyList').empty();
             if (!replies || !replies.length) {
-                box.append('<p style="color:#999">还没有答复。</p>');
+                box.append('<p style="color:var(--muted)">还没有答复。</p>');
                 return;
             }
             replies.forEach(function (r) {
                 var isSupplement = r.replyType === 'SUPPLEMENT_REQUEST';
                 var item = $('<div></div>').css({
-                    borderLeft: '3px solid ' + (isSupplement ? '#FA8C16' : '#2E7D32'),
-                    padding: '10px 14px', margin: '10px 0', background: '#FAFBFA'
+                    borderLeft: '3px solid ' + (isSupplement ? 'var(--warning)' : 'var(--mint)'),
+                    padding: '10px 14px', margin: '10px 0', background: 'var(--raised)'
                 });
-                item.append($('<div style="font-size:12px;color:#888"></div>')
+                item.append($('<div style="font-size:12px;color:var(--muted)"></div>')
                     .text((r.expertName || '专家') + '　'
                         + szEx.replyTypeText(r.replyType) + '　' + szEx.time(r.createTime)
                         + (r.isFinal === 1 ? '　[最终答复]' : '')));
@@ -97,7 +97,7 @@
                 item.append($('<div style="margin-top:6px;white-space:pre-wrap;line-height:1.8"></div>')
                     .text(r.content));
                 if (r.speciesName) {
-                    item.append($('<div style="font-size:12px;color:#2E7D32"></div>')
+                    item.append($('<div style="font-size:12px;color:var(--mint)"></div>')
                         .text('结论物种：' + r.speciesName));
                 }
                 box.append(item);

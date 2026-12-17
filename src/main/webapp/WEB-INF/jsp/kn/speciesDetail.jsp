@@ -5,9 +5,10 @@
 <script src="${pageContext.request.contextPath}/static/js/module/kn.js"></script>
 <c:choose>
     <c:when test="${empty sessionScope.LOGIN_USER}">
-        <div style="padding:16px">
+        <div class="atlas-guest">
             <div class="sz-topbar">
-                <a href="${pageContext.request.contextPath}/home/index">平台首页</a>
+                <jsp:include page="../common/brand.jsp"/>
+                <a href="${pageContext.request.contextPath}/home/species">物种图鉴</a>
                 <a href="${pageContext.request.contextPath}/sys/auth/login">登录</a>
             </div>
     </c:when>
@@ -35,7 +36,7 @@
         </div>
 
         <div class="sz-panel" style="margin-top:14px">
-            <div class="sz-toolbar"><span style="font-weight:600;color:#1b5e20">关联知识</span></div>
+            <div class="sz-toolbar"><span style="font-weight:600;color:var(--pine)">关联知识</span></div>
             <table id="relationTable" lay-filter="relationTable"></table>
         </div>
     </div>
@@ -80,7 +81,7 @@
                         + '<div class="sz-kn-title">' + kn.esc(s.cnName) + '<em>' + kn.esc(s.latinName) + '</em></div>'
                         + '<table class="layui-table" lay-even style="margin-top:12px"><tbody>';
                     rows.forEach(function (r) {
-                        html += '<tr><td style="width:140px;background:#fafafa">' + r[0] + '</td>'
+                        html += '<tr><td style="width:140px;background:var(--raised,#fafafa)">' + r[0] + '</td>'
                             + '<td>' + kn.esc(r[1]) + '</td></tr>';
                     });
                     html += '</tbody></table>'

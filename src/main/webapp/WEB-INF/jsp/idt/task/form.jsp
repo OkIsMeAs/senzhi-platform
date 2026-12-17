@@ -7,6 +7,7 @@
 
 <div class="sz-idt-work">
     <div class="sz-panel sz-idt-left">
+        <h3>选择识别方式</h3>
         <div class="sz-idt-types" id="idtTypes">
             <button type="button" class="sz-idt-type" data-type="ANIMAL_IMAGE">动物识别</button>
             <button type="button" class="sz-idt-type" data-type="PLANT_IMAGE">植物识别</button>
@@ -32,11 +33,11 @@
         <div class="sz-idt-ops">
             <button type="button" class="layui-btn layui-btn-primary" id="idtPick">选择图片</button>
             <button type="button" class="layui-btn sz-btn-primary" id="idtStart">开始识别</button>
-            <span class="sz-tip">识别在后台进行，结果会自动显示在右侧</span>
+            <span class="sz-tip">提交后将图片发送至 DeepSeek 识别</span>
         </div>
     </div>
 
-    <div class="sz-panel sz-idt-right" id="idtResult"></div>
+    <div class="sz-panel sz-idt-right" id="idtResult" aria-live="polite"></div>
 </div>
 
 <script src="${pageContext.request.contextPath}/static/js/module/idt-workbench.js"></script>

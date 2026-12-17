@@ -148,7 +148,13 @@
     }
 }
 
-@media (max-width: 992px) {
-    .sz-main { margin-left: 0; padding: 0 12px 40px; }
-    .sz-side { display: none; }
+.atlas-guest { max-width: 1450px; margin: auto; padding: 0 4vw 36px; }
+.atlas-guest .forest-brand { color: var(--pine); }
+.atlas-guest .sz-topbar > a:last-child { color: var(--pine); }
+.atlas-guest .sz-kn-tree { border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--surface-shadow); }
+.atlas-filter .sz-input { flex: 1 1 135px; min-width: 0; }
+@media (max-width: 530px) {
+    .atlas-filter #kw { flex-basis: 55%; }
+    .atlas-filter .sz-input { flex-basis: 40%; }
+    .atlas-guest .forest-brand span { display: none; }
 }

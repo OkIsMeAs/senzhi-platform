@@ -5,9 +5,10 @@
 <script src="${pageContext.request.contextPath}/static/js/module/kn.js"></script>
 <c:choose>
     <c:when test="${empty sessionScope.LOGIN_USER}">
-        <div style="padding:16px">
+        <div class="atlas-guest">
             <div class="sz-topbar">
-                <a href="${pageContext.request.contextPath}/home/index">平台首页</a>
+                <jsp:include page="../common/brand.jsp"/>
+                <a href="${pageContext.request.contextPath}/home/species">物种图鉴</a>
                 <a href="${pageContext.request.contextPath}/sys/auth/login">登录</a>
             </div>
     </c:when>
@@ -24,7 +25,7 @@
 
     <div class="sz-kn-main">
         <div class="sz-panel">
-            <div class="sz-toolbar">
+            <div class="sz-toolbar atlas-filter">
                 <button class="layui-btn layui-btn-primary sz-kn-tree-btn" id="btnTree">分类树</button>
                 <input type="text" id="kw" placeholder="中文名 / 学名 / 编号" class="layui-input sz-input">
                 <select id="categorySel" class="sz-input">
@@ -33,6 +34,7 @@
                     <option value="PLANT">植物</option>
                 </select>
                 <input type="text" id="habitatKw" placeholder="生境" class="layui-input sz-input">
+                <c:if test="${knCanManage}">
                 <select id="statusSel" class="sz-input">
                     <option value="">全部状态</option>
                     <option value="DRAFT">草稿</option>
@@ -40,15 +42,17 @@
                     <option value="PUBLISHED">已发布</option>
                     <option value="REJECTED">已驳回</option>
                 </select>
+                </c:if>
                 <button class="layui-btn sz-btn-primary" id="btnSearch">查询</button>
                 <button class="layui-btn layui-btn-primary" id="btnReset">重置</button>
             </div>
             <div class="sz-toolbar">
+                <c:if test="${knCanManage}">
                 <button class="layui-btn layui-btn-normal" id="btnAdd">新增物种</button>
                 <button class="layui-btn layui-btn-danger layui-btn-disabled" id="btnBatchDel"
                         title="请先勾选记录">批量删除</button>
+                </c:if>
                 <span class="sz-kn-selected" id="selectedCount">已选 0 条</span>
-                <span class="sz-tip" id="permTip"></span>
                 <c:if test="${not empty sessionScope.LOGIN_USER}">
                     <a class="layui-btn layui-btn-primary" href="${pageContext.request.contextPath}/kn/favorite">我的收藏</a>
                 </c:if>
@@ -66,13 +70,7 @@
         var init = kn.params();
         var lastPage = null;
         var canManage = ${knCanManage};
-        if (!canManage) { $('#statusSel').hide(); }
         var statusText = {DRAFT: '草稿', PENDING: '待审', PUBLISHED: '已发布', REJECTED: '已驳回'};
-
-        if (!canManage) {
-            $('#permTip').text('当前账号为浏览权限：可查看与勾选，新增、编辑、删除需管理员或专家角色');
-            $('#btnAdd').addClass('layui-btn-disabled').attr('title', '需要管理员或专家角色');
-        }
 
         $('#kw').val(init.keyword || '');
         $('#habitatKw').val(init.habitat || '');
@@ -82,7 +80,7 @@
         function where() {
             return {
                 keyword: $('#kw').val(), category: $('#categorySel').val(),
-                habitat: $('#habitatKw').val(), auditStatus: $('#statusSel').val(),
+                habitat: $('#habitatKw').val(), auditStatus: $('#statusSel').val() || '',
                 taxonId: init.taxonId || '', pageNum: init.pageNum || 1,
                 sortField: init.sortField || '', sortDir: init.sortDir || ''
             };
@@ -103,7 +101,7 @@
             autoSort: false,
             initSort: init.sortField ? {field: init.sortField, type: init.sortDir || 'desc'} : undefined,
             headers: {'X-Requested-With': 'XMLHttpRequest'},
-            text: {none: '暂无物种档案，可点击「新增物种」添加'},
+            text: {none: canManage ? '暂无物种档案，可点击「新增物种」添加' : '暂无匹配物种，试试其他关键词或重置筛选'},
             parseData: function (res) {
                 return {code: res.code, msg: res.msg, count: res.data ? res.data.total : 0,
                     data: res.data ? res.data.list : [], pageNum: res.data ? res.data.pageNum : 1};
@@ -145,7 +143,8 @@
                 {field: 'updateTime', title: '更新时间', width: 160, sort: true, templet: function (d) {
                     return kn.time(d.updateTime);
                 }},
-                {title: '操作', width: 300, fixed: 'right', templet: function (d) {
+                {title: '操作', width: canManage ? 300 : 80, fixed: window.innerWidth > 960 ? 'right' : false, templet: function (d) {
+                    if (!canManage) return '<a class="layui-btn layui-btn-xs sz-btn-primary" lay-event="detail">详情</a>';
                     var html = writeBtn('edit', '编辑')
                         + '<a class="layui-btn layui-btn-xs layui-btn-normal" lay-event="detail">详情</a>';
                     if (d.auditStatus !== 'PUBLISHED') {
@@ -245,6 +244,9 @@
         }
 
         $('#btnSearch').on('click', function () { reload(1); });
+        $('#kw, #habitatKw').on('keydown', function (event) {
+            if (event.key === 'Enter' && !event.originalEvent.isComposing) reload(1);
+        });
         $('#btnReset').on('click', function () {
             $('#kw').val('');
             $('#habitatKw').val('');

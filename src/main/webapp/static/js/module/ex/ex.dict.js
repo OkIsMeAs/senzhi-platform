@@ -15,14 +15,14 @@ var szEx = {
 
     statusColor: function (code) {
         var map = {
-            'WAIT_ASSIGN': '#FA8C16',
-            'WAIT_ACCEPT': '#FA8C16',
-            'PROCESSING': '#1677FF',
-            'WAIT_SUPPLEMENT': '#D4380D',
-            'ANSWERED': '#2E7D32',
-            'CLOSED': '#8C8C8C'
+            'WAIT_ASSIGN': '#83501e',
+            'WAIT_ACCEPT': '#83501e',
+            'PROCESSING': '#285981',
+            'WAIT_SUPPLEMENT': '#963e38',
+            'ANSWERED': '#246348',
+            'CLOSED': '#43534e'
         };
-        return map[code] || '#8C8C8C';
+        return map[code] || '#43534e';
     },
 
     sourceText: function (code) {
@@ -56,7 +56,7 @@ var szEx = {
 
     badge: function (text, color) {
         return '<span style="display:inline-block;padding:1px 8px;border-radius:10px;'
-            + 'font-size:12px;color:#fff;background:' + (color || '#8C8C8C') + '">'
+            + 'font-size:12px;color:#fff;background:' + (color || '#43534e') + '">'
             + (text || '-') + '</span>';
     },
 

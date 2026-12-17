@@ -90,7 +90,7 @@
         var lastRelPage = null;
         var relationText = {FOOD: '食物', HABITAT: '生境', CLASSIFY: '分类', ECOLOGY: '生态'};
         var typeText = {SPECIES: '物种', TAXON: '分类', ENTITY: '知识实体', OBSERVATION: '观察记录'};
-        var categoryColor = {SPECIES: '#2E7D32', TAXON: '#1565C0', ENTITY: '#EF6C00', OBSERVATION: '#6A1B9A'};
+        var categoryColor = {SPECIES: '#80dcb7', TAXON: '#89bfee', ENTITY: '#efb27c', OBSERVATION: '#c8acee'};
 
         if (!canManage) {
             var tip = '当前账号为浏览权限：可查看与勾选，新增、编辑、删除需管理员或专家角色';
@@ -225,7 +225,7 @@
                             nodeType: item[0], rawId: item[1], intro: extra.intro || '', source: extra.source || '',
                             symbolSize: item[0] === 'SPECIES' ? 34 : 26,
                             category: typeText[item[0]] || item[0],
-                            itemStyle: {color: categoryColor[item[0]] || '#616161'}
+                            itemStyle: {color: categoryColor[item[0]] || '#b7c9c0'}
                         });
                     });
                 links.push({
@@ -239,7 +239,7 @@
             if (graphChart) {
                 graphChart.dispose();
             }
-            graphChart = echarts.init(document.getElementById('graphBox'));
+            graphChart = echarts.init(document.getElementById('graphBox'), sz.chartTheme);
             graphChart.setOption({
                 tooltip: {
                     trigger: 'item',
@@ -271,11 +271,11 @@
                         {name: '观察记录', itemStyle: {color: categoryColor.OBSERVATION}}
                     ],
                     data: nodes, links: links,
-                    label: {show: true, position: 'right', fontSize: 12},
+                    label: {show: true, position: 'right', fontSize: 12, color: '#d1ded8'},
                     edgeSymbol: ['none', 'arrow'], edgeSymbolSize: 8,
-                    edgeLabel: {show: true, fontSize: 11, color: '#616161'},
+                    edgeLabel: {show: true, fontSize: 11, color: '#b7c9c0'},
                     force: {repulsion: 320, edgeLength: 130, gravity: 0.08},
-                    lineStyle: {color: '#9ccc65', width: 1.4, curveness: 0.12}
+                    lineStyle: {color: '#699688', width: 1.4, curveness: 0.12}
                 }]
             });
             graphChart.off('click');

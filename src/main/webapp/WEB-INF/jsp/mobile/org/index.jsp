@@ -12,6 +12,7 @@
     <script defer src="<c:url value='/static/lib/layui/layui.js'/>"></script>
     <script defer src="<c:url value='/static/js/sz.core.js'/>"></script>
     <%@ include file="/WEB-INF/jsp/org/shared/head.jspf" %>
+    <link rel="stylesheet" href="<c:url value='/static/css/workbench.css?v=night2'/>">
 </head>
 <body>
     <main class="sz-org-m8 sz-org-mobile" data-m8-root data-context="<c:out value='${pageContext.request.contextPath}'/>"

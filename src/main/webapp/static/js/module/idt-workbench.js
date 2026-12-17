@@ -31,9 +31,11 @@ layui.use(['layer'], function () {
     function selectType(type) {
         state.type = TYPES.indexOf(type) < 0 ? 'ANIMAL_IMAGE' : type;
         $('#idtTypes .sz-idt-type').each(function () {
-            $(this).toggleClass('sz-idt-type-on', $(this).attr('data-type') === state.type);
+            var selected = $(this).attr('data-type') === state.type;
+            $(this).toggleClass('sz-idt-type-on', selected).attr('aria-pressed', String(selected));
         });
         $('#idtHint').text(idt.typeHint(state.type));
+        $('#idtResult').attr('data-type', state.type);
     }
 
     function fileInfo(text, isError) {
@@ -177,6 +179,21 @@ layui.use(['layer'], function () {
     });
     $(window).on('resize', function () {
         idt.drawBoxes(img, canvas, state.boxes);
+    });
+
+    // 高光只跟随鼠标，触屏操作和减少动态效果模式不触发布局测量。
+    var shineEnabled = window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
+    var shineFrame;
+    document.querySelectorAll('.sz-idt-work > .sz-panel').forEach(function (panel) {
+        panel.addEventListener('pointermove', function (event) {
+            if (!shineEnabled.matches || event.pointerType !== 'mouse') return;
+            cancelAnimationFrame(shineFrame);
+            shineFrame = requestAnimationFrame(function () {
+                var rect = panel.getBoundingClientRect();
+                panel.style.setProperty('--shine-x', (event.clientX - rect.left) + 'px');
+                panel.style.setProperty('--shine-y', (event.clientY - rect.top) + 'px');
+            });
+        });
     });
 
     selectType(idt.parseQuery().type);

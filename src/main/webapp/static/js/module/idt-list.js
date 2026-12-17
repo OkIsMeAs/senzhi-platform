@@ -1,301 +1,297 @@
-/**
- * 识别历史 / 任务管理列表：筛选、分页、勾选、单条与批量删除、重新识别。
- * 模块：idt　作者：M3　日期：2026-12-08
- * 筛选条件与页码写在地址栏里，刷新或从详情页返回后保持不变。
- */
-layui.use(['table', 'layer', 'laydate'], function () {
+/** M3 个人图库和管理台共用查询、分页、选择与任务操作。 */
+layui.use(['layer', 'laydate', 'laypage'], function () {
     'use strict';
-
     var $ = layui.jquery;
-    var table = layui.table;
     var layer = layui.layer;
-    var laydate = layui.laydate;
     var idt = sz.idt;
-    var manage = window.SZ_IDT_MANAGE === true;
-    var TABLE_ID = 'idtTable';
-    var LIMITS = [10, 20, 50];
-    var FILTERS = {
-        keyword: '#idtKeyword', taskType: '#idtTaskType', status: '#idtStatus',
-        callMode: '#idtCallMode', dateFrom: '#idtDateFrom', dateTo: '#idtDateTo'
-    };
+    var esc = idt.esc;
+    var base = sz.ctx + '/idt/task';
+    var manage = $('#idtConsole').length > 0;
+    var root = manage ? $('#idtConsole') : $('#idtLibrary');
     var initial = idt.parseQuery();
-    var lastPage = 1;
+    var sizes = manage ? [10, 20, 50] : [12, 24, 48];
+    var limit = sizes.indexOf(Number(initial.pageSize)) >= 0 ? Number(initial.pageSize) : sizes[0];
+    var page = 1;
+    var rows = [];
+    var applied = {};
+    var generation = 0;
+    var busy = false;
+    var reasons = {
+        '40001': '任务类型不支持', '40002': '缺少图片', '40003': '文件类型不符', '40004': '图片过大',
+        '40006': '图片无法读取', '40007': '图片尺寸超限', '40011': '模型超时', '40012': '模型调用失败',
+        '40013': '模型响应异常', '40014': '模型配置缺失', '40015': '未找到可信匹配',
+        '40016': '识别队列已满', '40017': '服务中断'
+    };
 
-    function filterValues() {
-        var values = {};
-        for (var key in FILTERS) {
-            if (FILTERS.hasOwnProperty(key)) {
-                values[key] = $.trim($(FILTERS[key]).val() || '');
-            }
-        }
-        return values;
-    }
-
-    function buildWhere() {
-        var where = filterValues();
-        if (manage) {
-            where.scope = 'all';
-        }
-        return where;
-    }
-
-    /** 把当前筛选与页码写回地址栏，不产生新的历史记录。 */
-    function saveState(pageNum, pageSize) {
-        var params = filterValues();
-        params.pageNum = pageNum > 1 ? pageNum : '';
-        params.pageSize = pageSize && pageSize !== LIMITS[0] ? pageSize : '';
-        var query = idt.toQuery(params);
-        if (window.history && window.history.replaceState) {
-            window.history.replaceState(null, '', window.location.pathname + (query ? '?' + query : ''));
-        }
-    }
-
-    function updateSelected() {
-        var count = table.checkStatus(TABLE_ID).data.length;
-        $('#idtSelected').text(count);
-        $('#idtBatchRemove').prop('disabled', count === 0).toggleClass('layui-btn-disabled', count === 0);
-    }
-
-    function reload(pageNum) {
-        table.reload(TABLE_ID, {where: buildWhere(), page: {curr: pageNum || 1}});
-    }
-
-    function currentPage() {
-        return lastPage;
-    }
-
-    function isFinished(row) {
+    function finished(row) {
         return row.status === 'SUCCESS' || row.status === 'FAILED';
     }
 
-    function resultCell(row) {
-        if (row.status === 'SUCCESS') {
-            if (row.taskType === 'UAV_COUNT' && row.targetCount !== null && row.targetCount !== undefined) {
-                return idt.esc(row.topSpeciesName || '') + ' × ' + idt.esc(row.targetCount);
-            }
-            return idt.esc(row.topSpeciesName) || '—';
-        }
-        if (row.status === 'FAILED') {
-            return '<span title="' + idt.esc(row.errorMsg) + '">' + (idt.esc(row.errorMsg) || '—') + '</span>';
-        }
-        return '—';
-    }
-
-    function sourceCell(row) {
+    function resultName(row) {
         if (row.status !== 'SUCCESS') {
-            return idt.esc(idt.modeLabel(row.callMode));
+            return idt.statusLabel(row.status);
         }
-        return row.simulated ? idt.mockBadge(row) : idt.esc(idt.sourceLabel(row.source));
+        if (row.taskType === 'UAV_COUNT' && row.targetCount != null) {
+            return row.targetCount + ' 个目标';
+        }
+        if (row.topIndividualNo) {
+            return (row.topSpeciesName || '个体') + ' · ' + row.topIndividualNo;
+        }
+        return row.topSpeciesName || '未给出物种';
     }
 
-    function opCell(row) {
-        var html = '<a class="layui-btn layui-btn-xs sz-btn-primary" href="' + idt.viewUrl(row.id) + '">详情</a>';
-        if (isFinished(row)) {
-            html += '<a class="layui-btn layui-btn-xs layui-btn-primary" lay-event="retry">重新识别</a>'
-                + '<a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="del">删除</a>';
-        }
-        return html;
+    function checkbox(row, index) {
+        return '<input type="checkbox" class="sz-idt-check" data-index="' + index + '" aria-label="选择 '
+            + esc(row.taskNo) + '"' + (finished(row) ? '' : ' disabled') + '>';
     }
 
-    function columns() {
-        var cols = [
-            {type: 'checkbox', fixed: 'left'},
-            {type: 'numbers', title: '序号', width: 60},
-            {field: 'taskNo', title: '任务编号', width: 150, templet: function (row) {
-                return '<a class="sz-idt-link" href="' + idt.viewUrl(row.id) + '">' + idt.esc(row.taskNo) + '</a>';
-            }},
-            {field: 'taskTypeName', title: '任务类型', width: 100, templet: function (row) {
-                return idt.esc(row.taskTypeName || idt.typeLabel(row.taskType));
-            }},
-            {field: 'fileName', title: '原始文件', minWidth: 150, templet: function (row) {
-                return idt.esc(row.fileName) || '<span class="sz-tip">文件已不可用</span>';
-            }},
-            {field: 'topSpeciesName', title: '识别结果', minWidth: 150, templet: resultCell},
-            {field: 'topScore', title: '置信度', width: 90, templet: function (row) {
-                return row.status === 'SUCCESS' ? (idt.percent(row.topScore) || '—') : '—';
-            }},
-            {field: 'status', title: '状态', width: 100, templet: function (row) {
-                return idt.statusBadge(row.status);
-            }},
-            {field: 'source', title: '结果来源', width: 110, templet: sourceCell}
-        ];
+    function actions(row, index) {
+        return '<div class="sz-idt-row-actions"><a href="' + idt.viewUrl(row.id) + '">详情</a>'
+            + (finished(row) ? '<button type="button" class="sz-idt-plain" data-retry="' + index + '">重新识别</button>'
+                + '<button type="button" class="sz-idt-plain sz-idt-danger" data-delete="' + index
+                + '" aria-label="删除 ' + esc(row.taskNo) + '" title="删除"><i class="layui-icon layui-icon-delete"></i></button>' : '')
+            + '</div>';
+    }
+
+    function card(row, index) {
+        var name = resultName(row);
+        var score = row.status === 'SUCCESS' && row.taskType !== 'UAV_COUNT' ? idt.percent(row.topScore) : '';
+        var photo = row.mediaType !== 'AUDIO' && row.fileId && row.fileName;
+        var subtitle = row.status === 'FAILED' ? row.errorMsg : row.topScientificName || row.fileName;
+        return '<article class="sz-idt-photo">'
+            + '<a class="sz-idt-cover" href="' + idt.viewUrl(row.id) + '" aria-label="查看' + esc(name) + '详情">'
+            + '<span class="sz-idt-fallback" aria-hidden="true">' + (row.mediaType === 'AUDIO' ? '声音记录' : '暂无预览') + '</span>'
+            + (photo ? '<img loading="lazy" decoding="async" alt="" src="' + idt.previewUrl(row.fileId) + '">' : '')
+            + '<span class="sz-idt-kind">' + esc(row.taskTypeName || idt.typeLabel(row.taskType)) + '</span>'
+            + '</a>' + checkbox(row, index)
+            + '<div class="sz-idt-caption"><div class="sz-idt-titles"><div><h3 title="' + esc(name) + '">'
+            + '<a href="' + idt.viewUrl(row.id) + '">' + esc(name) + '</a></h3>'
+            + '<small title="' + esc(subtitle) + '">' + esc(subtitle || row.taskNo) + '</small></div>'
+            + (score ? '<div class="sz-idt-reading"><b>' + score + '</b>' + idt.confidenceLabel() + '</div>' : '')
+            + '</div><div class="sz-idt-photo-foot"><time title="' + esc(row.taskNo) + '">'
+            + esc(String(row.createTime || '').slice(0, 16)) + '</time>' + actions(row, index) + '</div></div></article>';
+    }
+
+    function tableRow(row, index) {
+        var name = row.status === 'FAILED' ? row.errorMsg : (row.status === 'SUCCESS' ? resultName(row) : '—');
+        var score = row.status === 'SUCCESS' && row.taskType !== 'UAV_COUNT' ? idt.percent(row.topScore) : '';
+        return '<tr><td>' + checkbox(row, index) + '</td>'
+            + '<td><a href="' + idt.viewUrl(row.id) + '">' + esc(row.taskNo) + '</a><small>' + esc(row.createTime) + '</small></td>'
+            + '<td title="' + esc(row.submitterName) + '">' + esc(row.submitterName || '#' + row.submitterId) + '</td>'
+            + '<td>' + esc(row.taskTypeName || idt.typeLabel(row.taskType)) + '<small title="' + esc(row.fileName) + '">'
+            + esc(row.fileName || '文件不可用') + '</small></td><td title="' + esc(name) + '">' + esc(name || '—')
+            + '<small>' + esc(idt.sourceLabel(row.source) || idt.modeLabel(row.callMode)) + '</small></td>'
+            + '<td>' + (score || '—') + '</td><td>' + idt.statusBadge(row.status) + '</td>'
+            + '<td>' + esc(idt.costText(row.costMs) || '—') + '</td><td>' + actions(row, index) + '</td></tr>';
+    }
+
+    function showStats(groups) {
+        var total = 0, success = 0, failed = 0, duration = 0, timed = 0;
+        var parts = [];
+        groups.forEach(function (group) {
+            var n = Number(group.quantity);
+            total += n;
+            if (group.status === 'SUCCESS') { success += n; }
+            if (group.status === 'FAILED') {
+                failed += n;
+                var reason = reasons[group.errorCode] || (group.errorCode ? '错误 ' + group.errorCode : '原因未记录');
+                parts.push('<span>' + esc(reason) + ' <b>' + n + '</b></span>');
+            }
+            if (finished(group)) {
+                timed += Number(group.timed);
+                duration += Number(group.duration);
+            }
+        });
+        var done = success + failed;
+        $('#idtTotal').text(total);
+        $('#idtActive').text('进行中 ' + (total - done) + ' 条');
+        $('#idtRate').text(done ? idt.percent(success / done) : '—');
+        $('#idtSucceeded').text('成功 ' + success + ' / 已结束 ' + done);
+        $('#idtAverage').text(timed ? idt.costText(Math.round(duration / timed)) : '—');
+        $('#idtFailed').text(failed);
+        $('#idtFailures').text(applied.status === 'FAILED' ? '清除状态筛选 →' : '查看失败任务 →');
+        $('#idtReasons').prop('hidden', !failed).html('<b>失败原因</b>' + parts.join(''));
+    }
+
+    function selected() {
+        return root.find('.sz-idt-check:checked').map(function () { return rows[this.dataset.index]; }).get();
+    }
+
+    function updateSelection() {
+        var checked = selected();
+        var available = root.find('.sz-idt-check:enabled').length;
+        $('#idtSelected').text(checked.length);
+        $('#idtAll').prop('disabled', !available).prop('checked', available > 0 && available === checked.length)
+            .prop('indeterminate', checked.length > 0 && checked.length < available);
+        $('#idtBatchRemove').prop('disabled', busy || !checked.length);
+        $('#idtBatchRetry').prop('disabled', busy || !checked.some(function (r) { return r.status === 'FAILED'; }));
+        root.find('[data-retry],[data-delete]').prop('disabled', busy);
+    }
+
+    function render(data) {
+        rows = data.list;
+        page = data.pageNum;
+        var params = $.extend({}, applied, {scope: '', pageNum: page > 1 ? page : '', pageSize: limit === sizes[0] ? '' : limit});
+        var query = idt.toQuery(params);
+        window.history.replaceState(null, '', location.pathname + (query ? '?' + query : ''));
         if (manage) {
-            cols.push({field: 'submitterName', title: '提交人', width: 100, templet: function (row) {
-                return idt.esc(row.submitterName) || '—';
-            }});
+            $('#idtTable tbody').html(rows.map(tableRow).join(''));
+            $('#idtExport').attr('href', base + '/export?' + idt.toQuery(applied));
+        } else {
+            $('#idtTotal').text(data.total + ' 条');
+            $('#idtGallery').html(rows.map(card).join(''));
         }
-        cols.push({field: 'costMs', title: '耗时', width: 90, templet: function (row) {
-            return idt.esc(idt.costText(row.costMs)) || '—';
-        }});
-        cols.push({field: 'createTime', title: '提交时间', width: 165, templet: function (row) {
-            return idt.esc(row.createTime);
-        }});
-        cols.push({title: '操作', width: 200, fixed: 'right', templet: opCell});
-        return [cols];
-    }
-
-    function emptyText() {
-        var hasFilter = idt.toQuery(filterValues()) !== '';
-        if (hasFilter) {
-            return '没有符合条件的识别任务，请调整筛选条件后重试';
-        }
-        return manage ? '系统里还没有识别任务'
-            : '还没有识别记录，<a class="sz-idt-link" href="' + sz.ctx + '/idt/task">去识图工作台上传第一张图片</a>';
-    }
-
-    /** 批量删除结果：全部成功给轻提示，有失败时列出每条原因。 */
-    function showBatchResult(result, rowsById) {
-        if (!result.failCount) {
-            layer.msg('已删除 ' + result.successCount + ' 条');
-            return;
-        }
-        var html = '<div class="sz-idt-confirm">成功删除 ' + idt.esc(result.successCount) + ' 条，<b>'
-            + idt.esc(result.failCount) + ' 条未删除</b>：<ul class="sz-idt-faillist">';
-        var list = result.failList || [];
-        for (var i = 0; i < list.length; i++) {
-            var row = rowsById[list[i].id];
-            html += '<li>' + idt.esc(row ? row.taskNo : '任务 ' + list[i].id) + '：' + idt.esc(list[i].reason) + '</li>';
-        }
-        layer.alert(html + '</ul></div>', {title: '批量删除结果', area: ['460px', 'auto']});
-    }
-
-    function removeRows(rows) {
-        var ids = [];
-        var rowsById = {};
-        var running = 0;
-        for (var i = 0; i < rows.length; i++) {
-            ids.push(rows[i].id);
-            rowsById[rows[i].id] = rows[i];
-            if (!isFinished(rows[i])) {
-                running++;
-            }
-        }
-        var html = '<div class="sz-idt-confirm">将删除选中的 <b>' + ids.length + '</b> 条识别任务'
-            + (running ? '（其中 ' + running + ' 条仍在进行，会被跳过）' : '') + '。<br>'
-            + '删除后任务及其候选结果不再显示，已上传的图片文件不受影响。<br>此操作不可撤销，确定删除吗？</div>';
-        layer.confirm(html, {title: '删除识别任务', btn: ['确定删除', '取消']}, function (index) {
-            layer.close(index);
-            sz.ajax({
-                url: sz.ctx + '/idt/task/batchRemove',
-                data: {ids: ids.join(',')},
-                success: function (result) {
-                    showBatchResult(result, rowsById);
-                    reload(currentPage());
+        var filtered = idt.toQuery($.extend({}, applied, {scope: ''}));
+        $('#idtEmpty').prop('hidden', !!rows.length).html(filtered ? '没有符合条件的记录，请调整筛选条件。'
+            : manage ? '暂无识别任务' : '暂无识别记录，<a class="sz-idt-link" href="' + base + '">去识图工作台</a>');
+        updateSelection();
+        $('#idtPager').empty();
+        if (data.total > sizes[0]) {
+            layui.laypage.render({
+                elem: 'idtPager', count: data.total, curr: page, limit: limit, limits: sizes, theme: '#18563f',
+                layout: ['prev', 'page', 'next', 'limit'], groups: window.innerWidth < 600 ? 2 : 5,
+                jump: function (obj, first) {
+                    if (first) { return; }
+                    limit = obj.limit;
+                    load(obj.curr);
+                    root[0].scrollIntoView({block: 'start'});
                 }
             });
-        });
-    }
-
-    function removeOne(row) {
-        var html = '<div class="sz-idt-confirm">将删除识别任务 <b>' + idt.esc(row.taskNo) + '</b>（'
-            + idt.esc(row.taskTypeName || idt.typeLabel(row.taskType)) + '）。<br>'
-            + '删除后任务及其候选结果不再显示，已上传的图片文件不受影响。<br>此操作不可撤销，确定删除吗？</div>';
-        layer.confirm(html, {title: '删除识别任务', btn: ['确定删除', '取消']}, function (index) {
-            layer.close(index);
-            sz.ajax({
-                url: sz.ctx + '/idt/task/remove',
-                data: {id: row.id},
-                success: function () {
-                    layer.msg('已删除');
-                    reload(currentPage());
-                }
-            });
-        });
-    }
-
-    function initFilters() {
-        for (var key in FILTERS) {
-            if (FILTERS.hasOwnProperty(key) && initial[key]) {
-                $(FILTERS[key]).val(initial[key]);
-            }
         }
-        laydate.render({elem: '#idtDateFrom'});
-        laydate.render({elem: '#idtDateTo'});
     }
 
-    function initTable() {
-        var pageSize = Number(initial.pageSize);
-        table.render({
-            elem: '#idtTable',
-            id: TABLE_ID,
-            url: sz.ctx + '/idt/task/page',
-            method: 'get',
-            headers: {'X-Requested-With': 'XMLHttpRequest'},
-            request: {pageName: 'pageNum', limitName: 'pageSize'},
-            where: buildWhere(),
-            page: {
-                curr: Number(initial.pageNum) > 0 ? Number(initial.pageNum) : 1,
-                limit: LIMITS.indexOf(pageSize) < 0 ? LIMITS[0] : pageSize,
-                limits: LIMITS,
-                layout: ['count', 'prev', 'page', 'next', 'limit', 'skip']
-            },
-            parseData: sz.tableData,
-            text: {none: emptyText()},
-            cols: columns(),
-            done: function (res, curr) {
-                var rows = res && res.data ? res.data : [];
-                if (!rows.length && curr > 1 && res.count > 0) {
-                    reload(curr - 1);
+    function listError() {
+        root.attr('aria-busy', 'false');
+        rows = [];
+        $('#idtTable tbody,#idtGallery,#idtPager,#idtTotal').empty();
+        $('#idtExport').removeAttr('href');
+        $('#idtEmpty').prop('hidden', false).text('加载失败，请重新查询');
+        updateSelection();
+    }
+
+    function load(number) {
+        var token = ++generation;
+        root.attr('aria-busy', 'true');
+        sz.ajax({
+            url: base + '/page', type: 'get', data: $.extend({}, applied, {pageNum: number, pageSize: limit}),
+            success: function (data) {
+                if (token !== generation) { return; }
+                if (!data.list.length && number > 1) {
+                    load(Math.max(1, data.pages));
                     return;
                 }
-                lastPage = curr;
-                saveState(curr, this.limit);
-                updateSelected();
+                root.attr('aria-busy', 'false');
+                render(data);
             },
-            error: function (xhr) {
-                if (xhr && xhr.status === 401) {
-                    window.location.href = sz.ctx + '/sys/auth/login';
-                }
+            error: function () {
+                if (token === generation) { listError(); }
             }
         });
+        if (manage) {
+            $('.sz-idt-metrics strong').text('—');
+            $('#idtActive,#idtSucceeded').text('汇总中…');
+            $('#idtReasons').prop('hidden', true);
+            sz.ajax({
+                url: base + '/statistics', type: 'get', data: applied,
+                success: function (data) { if (token === generation) { showStats(data); } },
+                error: function () { if (token === generation) { $('#idtActive,#idtSucceeded').text('统计暂不可用'); } }
+            });
+        }
     }
 
-    $('#idtSearch').on('click', function () {
-        var values = filterValues();
+    function search(number) {
+        var values = manage ? {scope: 'all'} : {};
+        $('#idtFilters').serializeArray().forEach(function (entry) {
+            if ($.trim(entry.value)) { values[entry.name] = $.trim(entry.value); }
+        });
         if (values.dateFrom && values.dateTo && values.dateFrom > values.dateTo) {
             layer.msg('开始日期不能晚于结束日期');
             return;
         }
-        table.reload(TABLE_ID, {where: buildWhere(), page: {curr: 1}, text: {none: emptyText()}});
-    });
+        applied = values;
+        load(number || 1);
+    }
 
-    $('#idtKeyword').on('keydown', function (event) {
-        if (event.keyCode === 13) {
-            $('#idtSearch').trigger('click');
-        }
-    });
+    function setBusy(value) {
+        busy = value;
+        updateSelection();
+    }
 
-    $('#idtReset').on('click', function () {
-        for (var key in FILTERS) {
-            if (FILTERS.hasOwnProperty(key)) {
-                $(FILTERS[key]).val('');
-            }
-        }
-        $('#idtSearch').trigger('click');
-    });
-
-    $('#idtBatchRemove').on('click', function () {
-        var rows = table.checkStatus(TABLE_ID).data;
-        if (!rows.length) {
-            layer.msg('请先勾选要删除的识别任务');
-            return;
-        }
-        removeRows(rows);
-    });
-
-    table.on('checkbox(idtTable)', updateSelected);
-
-    table.on('tool(idtTable)', function (obj) {
-        if (obj.event === 'del') {
-            removeOne(obj.data);
-        }
-        if (obj.event === 'retry') {
-            idt.retry(obj.data.id, function (task) {
-                window.location.href = idt.viewUrl(task.id);
+    function batch(items, retry) {
+        if (!items.length || busy) { return; }
+        var message = retry ? '将重新提交 ' + items.length + ' 条失败任务。原记录会保留，图片将再次发送至远程模型，可能产生费用。'
+            : '将删除' + (items.length === 1 ? '任务 ' + esc(items[0].taskNo) : '所选 ' + items.length + ' 条任务')
+                + '及其候选记录。上传的图片文件会保留。此操作不可撤销。';
+        layer.confirm(message, {title: retry ? '重试失败任务' : '删除识别任务', btn: [retry ? '确认重试' : '确认删除', '取消']}, function (index) {
+            layer.close(index);
+            if (busy) { return; }
+            setBusy(true);
+            sz.ajax({
+                url: base + (retry ? '/batchRetry' : '/batchRemove'),
+                data: {ids: items.map(function (row) { return row.id; }).join(',')},
+                success: function (result) {
+                    setBusy(false);
+                    var msg = (retry ? '已重新提交 ' : '已删除 ') + result.successCount + ' 条';
+                    if (result.failCount) {
+                        var details = result.failList.map(function (item) {
+                            var row = items.find(function (entry) { return entry.id === item.id; });
+                            return '<li>' + esc(row ? row.taskNo : item.id) + '：' + esc(item.reason) + '</li>';
+                        });
+                        layer.alert(msg + '，未完成 ' + result.failCount + ' 条<ul class="sz-idt-faillist">' + details.join('') + '</ul>');
+                    } else { layer.msg(msg); }
+                    load(retry ? 1 : page);
+                },
+                error: function () { setBusy(false); }
             });
-        }
-    });
+        });
+    }
 
-    initFilters();
-    initTable();
+    $('#idtAll').on('change', function () {
+        root.find('.sz-idt-check:enabled').prop('checked', this.checked);
+        updateSelection();
+    });
+    root.on('change', '.sz-idt-check', updateSelection);
+    $('#idtPick').on('click', function () {
+        var picking = root.toggleClass('sz-idt-picking').hasClass('sz-idt-picking');
+        $('#idtBatch').prop('hidden', !picking);
+        $(this).attr('aria-pressed', String(picking)).text(picking ? '完成' : '批量管理');
+        root.find('.sz-idt-check').prop('checked', false);
+        updateSelection();
+    });
+    root.on('click', '[data-delete]', function () { batch([rows[this.dataset.delete]], false); });
+    root.on('click', '[data-retry]', function () {
+        if (busy) { return; }
+        setBusy(true);
+        idt.retry(rows[this.dataset.retry].id, function (task) {
+            location.href = idt.viewUrl(task.id);
+        }, function () { setBusy(false); });
+    });
+    $('#idtBatchRemove').on('click', function () { batch(selected(), false); });
+    $('#idtBatchRetry').on('click', function () {
+        batch(selected().filter(function (row) { return row.status === 'FAILED'; }), true);
+    });
+    $('#idtFailures').on('click', function () {
+        $('#idtStatus').val(applied.status === 'FAILED' ? '' : 'FAILED');
+        search();
+    });
+    $('#idtRefresh').on('click', function () { load(page); });
+    $('#idtFilters').on('submit', function (e) { e.preventDefault(); search(); })
+        .on('reset', function () { setTimeout(search, 0); });
+    $('#idtFilters [name]').each(function () {
+        if (initial[this.name]) { $(this).val(initial[this.name]); }
+    });
+    layui.laydate.render({elem: '#idtDateFrom'});
+    layui.laydate.render({elem: '#idtDateTo'});
+    $('#idtScoreHeading').html(idt.confidenceLabel());
+    root[0].addEventListener('error', function (event) {
+        if (event.target.tagName === 'IMG') { event.target.hidden = true; }
+    }, true);
+    // 公共 sz.ajax 在网络错误时仅显示提示，单独恢复本页的交互状态。
+    $(document).on('ajaxError', function (_, xhr, options) {
+        var path = options.url.split('?')[0];
+        if (path === base + '/page') { listError(); }
+        if (path === base + '/statistics') { $('#idtActive,#idtSucceeded').text('统计暂不可用'); }
+        if ([base + '/retry', base + '/batchRetry', base + '/batchRemove'].indexOf(path) >= 0) { setBusy(false); }
+    });
+    search(Math.max(1, parseInt(initial.pageNum, 10) || 1));
 });

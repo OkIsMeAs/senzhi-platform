@@ -1,46 +1,32 @@
 <%@ page pageEncoding="UTF-8" %>
 <%@ include file="../common/taglib.jsp" %>
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="utf-8">
-    <title>登录 - 森知平台</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/static/lib/layui/css/layui.css">
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/static/css/senzhi.css">
-    <script>window.SZ_CTX = '${pageContext.request.contextPath}';</script>
-</head>
-<body class="sz-login-body">
-<script src="${pageContext.request.contextPath}/static/lib/layui/layui.js"></script>
-<script src="${pageContext.request.contextPath}/static/js/sz.core.js"></script>
-
-<div class="sz-login-box">
-    <div class="sz-login-brand">
-        <h1>森知</h1>
-        <p>野生动植物识别与知识服务平台</p>
-    </div>
-    <form class="layui-form" id="loginForm" lay-filter="loginForm">
-        <div class="layui-form-item">
-            <label class="layui-form-label">账号</label>
-            <div class="layui-input-block">
-                <input type="text" name="username" required lay-verify="required" placeholder="登录名" class="layui-input">
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<%@ taglib prefix="sz" tagdir="/WEB-INF/tags" %>
+<sz:account title="登录" pageClass="sign-in">
+    <section class="login-panel" aria-labelledby="login-title">
+        <h1 id="login-title">欢迎回来<span>。</span></h1>
+        <p>登录森知，继续你的自然探索</p>
+        <form class="layui-form" id="loginForm" lay-filter="loginForm" method="post">
+            <label for="loginName">账号</label>
+            <div class="login-field">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                <input id="loginName" type="text" name="username" autocomplete="username" required lay-verify="required" placeholder="请输入登录名" class="layui-input">
             </div>
-        </div>
-        <div class="layui-form-item">
-            <label class="layui-form-label">密码</label>
-            <div class="layui-input-block">
-                <input type="password" name="password" required lay-verify="required" placeholder="密码" class="layui-input">
+            <div class="password-label">
+                <label for="loginPassword">密码</label>
+                <a href="${ctx}/sys/auth/forgot">忘记密码？</a>
             </div>
-        </div>
-        <div class="layui-form-item">
-            <div class="layui-input-block">
-                <button class="layui-btn sz-btn-primary" lay-submit lay-filter="doLogin">登 录</button>
-                <a href="${pageContext.request.contextPath}/sys/auth/register" class="sz-link">注册账号</a>
-                <a href="${pageContext.request.contextPath}/sys/auth/forgot" class="sz-link" style="margin-left:14px">忘记密码</a>
+            <div class="login-field">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/></svg>
+                <input id="loginPassword" type="password" name="password" autocomplete="current-password" required lay-verify="required" placeholder="请输入密码" class="layui-input">
+                <button type="button" aria-label="显示密码" aria-controls="loginPassword" id="showPassword" class="layui-icon layui-icon-eye-invisible"></button>
             </div>
-        </div>
-    </form>
-</div>
-
+            <button type="submit" class="pill primary" lay-submit lay-filter="doLogin">
+                登录 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18m-7-7 7 7-7 7"/></svg>
+            </button>
+        </form>
+        <p class="login-join">还没有账号？ <a href="${ctx}/sys/auth/register">注册账号</a></p>
+    </section>
 <script>
     layui.use(['form', 'layer'], function () {
         var form = layui.form, layer = layui.layer, $ = layui.jquery;
@@ -49,6 +35,12 @@
                 url: sz.ctx + '/sys/auth/login',
                 data: data.field,
                 success: function (user) {
+                    // 首页工作台入口只接受这两个固定目标，普通登录沿用角色分流。
+                    var workbench = new URLSearchParams(location.search).get('workbench');
+                    if (workbench === 'identify' || workbench === 'audio') {
+                        location.href = sz.ctx + (workbench === 'identify' ? '/idt/task' : '/sm/audio');
+                        return;
+                    }
                     var roles = user.roleCodes || [];
                     if (roles.indexOf('ROLE_SUPER_ADMIN') >= 0 || roles.indexOf('ROLE_ADMIN') >= 0) {
                         layer.msg('登录成功');
@@ -65,5 +57,4 @@
         });
     });
 </script>
-</body>
-</html>
+</sz:account>

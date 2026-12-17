@@ -16,7 +16,7 @@
     var TYPES = {
         ANIMAL_IMAGE: {label: '动物识别', hint: '上传野生动物照片，识别物种并给出候选结果。'},
         PLANT_IMAGE: {label: '植物识别', hint: '上传植物的花、叶或整株照片，识别物种并给出候选结果。'},
-        INDIVIDUAL_MATCH: {label: '个体比对', hint: '上传带有斑纹等体表特征的照片，比对出疑似个体编号。'},
+        INDIVIDUAL_MATCH: {label: '个体比对', hint: '上传动物照片，与服务端已编号的参考图比对斑纹等特征。'},
         UAV_COUNT: {label: '无人机计数', hint: '上传航拍照片，统计画面中的目标数量并标出位置。'},
         AUDIO: {label: '声音识别', hint: ''}
     };
@@ -26,8 +26,8 @@
         SUCCESS: {label: '识别成功', cls: 'success'},
         FAILED: {label: '识别失败', cls: 'failed'}
     };
-    var SOURCES = {SIMULATED: '模拟接口', REMOTE: '远程模型', MANUAL: '人工录入'};
-    var MODES = {MOCK: '模拟（MOCK）', REMOTE: '远程（REMOTE）'};
+    var SOURCES = {REMOTE: '远程模型', MANUAL: '人工录入'};
+    var MODES = {REMOTE: '远程（REMOTE）'};
 
     /** HTML 转义，null 与 undefined 输出空串。 */
     function esc(text) {
@@ -58,17 +58,12 @@
         return '<span class="sz-idt-badge sz-idt-badge-' + item.cls + '">' + item.label + '</span>';
     }
 
-    function mockBadge(task) {
-        var simulated = task && (task.simulated || task.callMode === 'MOCK' || task.source === 'SIMULATED');
-        return simulated ? '<span class="sz-idt-badge sz-idt-badge-mock">模拟结果</span>' : '';
-    }
-
     function sourceLabel(source) {
-        return SOURCES[source] || source || '';
+        return SOURCES[source] || (source ? '历史演示数据' : '');
     }
 
     function modeLabel(mode) {
-        return MODES[mode] || mode || '';
+        return MODES[mode] || (mode ? '历史演示数据' : '');
     }
 
     /** 置信度 0—1 转百分比文本，保留一位小数。 */
@@ -278,11 +273,60 @@
         return list.length ? list[0] : null;
     }
 
-    function scoreHtml(score) {
+    function confidenceLabel() {
+        return '<button type="button" class="sz-idt-confidence" aria-describedby="idtConfidenceTip">'
+            + '模型置信度<span aria-hidden="true">?</span></button>';
+    }
+
+    // 卡片和表格都由异步请求生成。共用一个浮层，避免表格的滚动容器裁切说明。
+    layui.use(['jquery'], function () {
+        var $ = layui.jquery;
+        var selector = '.sz-idt-confidence';
+        var tip = $('<div id="idtConfidenceTip" role="tooltip" hidden></div>')
+            .text('分数越高，模型对该结果越有把握。分数由模型估计，不能当作实际准确率。各候选分数之和不一定等于 100%。')
+            .appendTo(document.body)[0];
+        var timer;
+
+        function hide() {
+            tip.hidden = true;
+        }
+
+        function show() {
+            clearTimeout(timer);
+            var rect = this.getBoundingClientRect();
+            tip.hidden = false;
+            var left = rect.left + (rect.width - tip.offsetWidth) / 2;
+            var top = rect.top - tip.offsetHeight - 6;
+            tip.style.left = Math.max(10, Math.min(left, document.documentElement.clientWidth - tip.offsetWidth - 10)) + 'px';
+            tip.style.top = (top < 10 ? rect.bottom + 6 : top) + 'px';
+        }
+
+        $(document).on('mouseenter focusin click', selector, show)
+            .on('mouseleave', selector, function () {
+                timer = setTimeout(hide, 150);
+            })
+            .on('focusout', selector, hide)
+            .on('click', function (event) {
+                if (!$(event.target).closest(selector + ', #idtConfidenceTip').length) {
+                    hide();
+                }
+            })
+            .on('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    hide();
+                }
+            });
+        $(tip).on('mouseenter', function () { clearTimeout(timer); }).on('mouseleave', hide);
+        window.addEventListener('scroll', hide, true);
+        window.addEventListener('resize', hide);
+    });
+
+    function scoreHtml(score, showLabel) {
         if (score === null || score === undefined) {
             return '';
         }
-        return '<div class="sz-idt-score"><div class="sz-idt-score-bar"><i style="width:' + percentWidth(score)
+        return '<div class="sz-idt-score">' + (showLabel ? confidenceLabel() : '')
+            + '<div class="sz-idt-score-bar"><i style="width:' + percentWidth(score)
             + '%"></i></div><span class="sz-idt-score-num">' + percent(score) + '</span></div>';
     }
 
@@ -292,7 +336,7 @@
             ['任务类型', esc(task.taskTypeName || typeLabel(task.taskType))],
             ['任务状态', statusBadge(task.status)],
             ['结果来源', esc(sourceLabel(task.source)) || '—'],
-            ['调用模式', esc(modeLabel(task.callMode))],
+            ['识别模型', esc(task.callMode === 'REMOTE' ? task.modelName : modeLabel(task.callMode)) || '—'],
             ['识别耗时', esc(costText(task.costMs)) || '—'],
             ['提交时间', esc(task.createTime)],
             ['原始文件', esc(task.fileName) || '—']
@@ -306,12 +350,13 @@
 
     function headHtml(task, title) {
         return '<div class="sz-idt-result-head"><span class="sz-idt-result-title">' + title + '</span>'
-            + mockBadge(task) + statusBadge(task.status) + '</div>';
+            + statusBadge(task.status) + '</div>';
     }
 
     function emptyHtml() {
-        return '<div class="sz-idt-empty"><i class="layui-icon layui-icon-camera"></i>'
-            + '选择任务类型并上传图片后，点击“开始识别”<br>识别结果会显示在这里</div>';
+        return '<div class="sz-idt-empty"><h3>识别结果</h3>'
+            + '<div class="sz-idt-orb" aria-hidden="true"><div class="idt-specimen"></div></div>'
+            + '上传图片并开始识别后，可在这里查看结果</div>';
     }
 
     function runningHtml(task) {
@@ -356,7 +401,9 @@
 
     function candidatesHtml(task) {
         var list = task.candidates || [];
-        var html = '<div class="sz-idt-sub-title">候选结果</div><ol class="sz-idt-cands">';
+        var hasScore = list.some(function (item) { return percent(item.score) !== ''; });
+        var html = '<div class="sz-idt-sub-title">候选结果' + (hasScore ? confidenceLabel() : '')
+            + '</div><ol class="sz-idt-cands">';
         for (var i = 0; i < list.length; i++) {
             var item = list[i];
             html += '<li' + (item.isTop === 1 ? ' class="sz-idt-cand-top"' : '') + '>'
@@ -373,20 +420,18 @@
         var top = topCandidate(task) || {};
         var extra = '';
         if (task.taskType === 'UAV_COUNT' && task.targetCount !== null && task.targetCount !== undefined) {
-            extra += '<div class="sz-idt-top-extra"><b>' + esc(task.targetCount) + '</b>个目标，位置已在图上标出</div>';
+            extra += '<div class="sz-idt-top-extra"><b>' + esc(task.targetCount) + '</b>个目标'
+                + (task.boxes && task.boxes.length ? '，已标注 ' + task.boxes.length + ' 个' : '') + '</div>';
         }
         if (top.individualNo) {
             extra += '<div class="sz-idt-top-extra">疑似个体编号：' + esc(top.individualNo) + '</div>';
         }
-        var html = headHtml(task, '识别结果')
-            + '<div class="sz-idt-top"><div class="sz-idt-top-name">' + (esc(top.name) || '未给出物种') + '</div>'
+        return headHtml(task, '识别结果')
+            + '<div class="sz-idt-top"><div class="sz-idt-top-name">' + (esc(top.name) || (task.taskType === 'UAV_COUNT' ? '航拍计数' : '未给出物种')) + '</div>'
             + '<div class="sz-idt-top-latin">' + esc(top.scientificName) + '</div>'
-            + scoreHtml(top.score) + extra + '</div>'
-            + candidatesHtml(task) + metaHtml(task) + actionsHtml(task, options);
-        if (task.simulated) {
-            html += '<p class="sz-idt-note">当前为模拟接口返回的结果，仅用于演示识别流程，不代表真实鉴定结论。</p>';
-        }
-        return html;
+            + scoreHtml(top.score, true) + extra + '</div>'
+            + (task.taskType === 'UAV_COUNT' && !top.name ? '' : candidatesHtml(task))
+            + metaHtml(task) + actionsHtml(task, options);
     }
 
     /**
@@ -493,10 +538,10 @@
         typeHint: typeHint,
         statusLabel: statusLabel,
         statusBadge: statusBadge,
-        mockBadge: mockBadge,
         sourceLabel: sourceLabel,
         modeLabel: modeLabel,
         percent: percent,
+        confidenceLabel: confidenceLabel,
         costText: costText,
         sizeText: sizeText,
         previewUrl: previewUrl,

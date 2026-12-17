@@ -3,7 +3,7 @@
 <jsp:include page="../common/head.jsp"><jsp:param name="title" value="超管概览"/></jsp:include>
 <jsp:include page="../common/sidebar.jsp"><jsp:param name="crumb" value="概览 / 超管概览"/></jsp:include>
 
-<div class="sz-panel">
+<div class="sz-panel overview-filter">
     <div class="sz-toolbar">
         <label class="sz-tip">日期</label>
         <input type="text" id="dateFrom" class="layui-input sz-input sz-input-sm" placeholder="开始日期" readonly>
@@ -26,18 +26,18 @@
 
 <div class="sz-charts">
     <div class="sz-chart">
-        <h3>观测点分布（经纬度散点，点击点位查看明细）</h3>
+        <h3>观测点分布<small>点击点位查看明细</small></h3>
         <div id="chartMap" style="height:340px;"></div>
     </div>
     <div class="sz-chart">
-        <h3>任务进度（点击柱条进入任务列表）</h3>
+        <h3>任务进度<small>点击柱条进入任务列表</small></h3>
         <div id="chartTask" style="height:340px;"></div>
     </div>
 </div>
 
 <div class="sz-charts">
     <div class="sz-chart">
-        <h3>物种类别（点击扇区按类别筛选）</h3>
+        <h3>物种类别<small>点击扇区筛选</small></h3>
         <div id="chartSpecies" style="height:280px;"></div>
     </div>
     <div class="sz-chart">
@@ -67,9 +67,24 @@
         var charts = {};
         var optionsFilled = false;
 
+        function showEmpty(id, message) {
+            const element = document.getElementById(id);
+            if (charts[id]) {
+                charts[id].dispose();
+                delete charts[id];
+            }
+            element.classList.add('chart-empty');
+            element.textContent = message;
+        }
+
         function chart(id) {
+            const element = document.getElementById(id);
+            if (element.classList.contains('chart-empty')) {
+                element.classList.remove('chart-empty');
+                element.textContent = '';
+            }
             if (!charts[id]) {
-                charts[id] = echarts.init(document.getElementById(id));
+                charts[id] = echarts.init(document.getElementById(id), sz.chartTheme);
             }
             return charts[id];
         }
@@ -119,18 +134,15 @@
         }
 
         function renderMap(points) {
+            if (!points || !points.length) {
+                showEmpty('chartMap', '当前条件下暂无观测记录');
+                return;
+            }
             var c = chart('chartMap');
             c.clear();
             var data = (points || []).map(function (p) {
                 return {value: [Number(p.longitude), Number(p.latitude)], name: p.obsNo, raw: p};
             });
-            if (data.length === 0) {
-                c.setOption({
-                    title: {text: '当前筛选条件无观测数据', left: 'center', top: 'middle',
-                        textStyle: {color: '#9aa8a0', fontSize: 13}}
-                });
-                return;
-            }
             var lngs = data.map(function (d) { return d.value[0]; });
             var lats = data.map(function (d) { return d.value[1]; });
             var padLng = Math.max((Math.max.apply(null, lngs) - Math.min.apply(null, lngs)) * 0.15, 0.01);
@@ -163,8 +175,8 @@
                 },
                 series: [{
                     type: 'scatter', symbolSize: 11,
-                    itemStyle: {color: '#2E7D32', opacity: 0.85},
-                    emphasis: {itemStyle: {color: '#B25C2E'}},
+                    itemStyle: {color: '#80dcb7', opacity: 0.85},
+                    emphasis: {itemStyle: {color: '#efb27c'}},
                     data: data
                 }]
             }, true);
@@ -178,13 +190,12 @@
         }
 
         function renderTask(rows) {
-            var c = chart('chartTask');
-            c.clear();
-            if (!rows || rows.length === 0) {
-                c.setOption({title: {text: '暂无任务数据', left: 'center', top: 'middle',
-                    textStyle: {color: '#9aa8a0', fontSize: 13}}});
+            if (!rows || !rows.length) {
+                showEmpty('chartTask', '暂无任务数据');
                 return;
             }
+            var c = chart('chartTask');
+            c.clear();
             var labels = [], values = [];
             rows.forEach(function (r) { labels.push(r.label || r.status); values.push(r.cnt); });
             c.setOption({
@@ -194,8 +205,8 @@
                 yAxis: {type: 'category', data: labels, inverse: true},
                 series: [{
                     type: 'bar', data: values, barMaxWidth: 22,
-                    itemStyle: {color: '#4B8A68', borderRadius: [0, 6, 6, 0]},
-                    label: {show: true, position: 'right'}
+                    itemStyle: {color: '#68c6a4', borderRadius: [0, 6, 6, 0]},
+                    label: {show: true, position: 'right', color: '#d1ded8'}
                 }]
             }, true);
             c.off('click');
@@ -203,21 +214,20 @@
         }
 
         function renderSpecies(rows) {
+            if (!rows || !rows.length) {
+                showEmpty('chartSpecies', '暂无物种数据');
+                return;
+            }
             var c = chart('chartSpecies');
             c.clear();
             var pie = (rows || []).map(function (r) { return {name: r.label || r.name, value: r.cnt, raw: r.name}; });
-            if (pie.length === 0) {
-                c.setOption({title: {text: '暂无物种数据', left: 'center', top: 'middle',
-                    textStyle: {color: '#9aa8a0', fontSize: 13}}});
-                return;
-            }
             c.setOption({
                 tooltip: {trigger: 'item', formatter: '{b}: {c} ({d}%)'},
                 legend: {bottom: 0},
                 series: [{
                     type: 'pie', radius: ['42%', '66%'], center: ['50%', '45%'],
-                    data: pie, label: {formatter: '{b}: {c}'},
-                    itemStyle: {borderColor: '#fff', borderWidth: 2}
+                    data: pie, label: {color: '#d1ded8', formatter: '{b}: {c}'},
+                    itemStyle: {borderColor: '#111b19', borderWidth: 2}
                 }]
             }, true);
             c.off('click');
@@ -231,6 +241,10 @@
         }
 
         function renderSample(media, audit) {
+            if ((!media || !media.length) && (!audit || !audit.length)) {
+                showEmpty('chartSample', '暂无样本数据');
+                return;
+            }
             var c = chart('chartSample');
             c.clear();
             c.setOption({
@@ -238,20 +252,20 @@
                 legend: {bottom: 0},
                 title: [
                     {text: '媒体类型', left: '24%', top: 6, textAlign: 'center',
-                        textStyle: {fontSize: 12, color: '#7a8b80'}},
+                        textStyle: {fontSize: 12, color: '#b3c6be'}},
                     {text: '审核状态', left: '74%', top: 6, textAlign: 'center',
-                        textStyle: {fontSize: 12, color: '#7a8b80'}}
+                        textStyle: {fontSize: 12, color: '#b3c6be'}}
                 ],
                 series: [
                     {
                         type: 'pie', radius: ['34%', '56%'], center: ['25%', '52%'],
                         data: (media || []).map(function (r) { return {name: r.label || r.name, value: r.cnt}; }),
-                        label: {formatter: '{b}\n{c}'}
+                        label: {color: '#d1ded8', formatter: '{b}\n{c}'}
                     },
                     {
                         type: 'pie', radius: ['34%', '56%'], center: ['75%', '52%'],
                         data: (audit || []).map(function (r) { return {name: r.label || r.name, value: r.cnt}; }),
-                        label: {formatter: '{b}\n{c}'}
+                        label: {color: '#d1ded8', formatter: '{b}\n{c}'}
                     }
                 ]
             }, true);
@@ -269,7 +283,7 @@
                 yAxis: {type: 'value'},
                 series: [{
                     type: 'line', smooth: true, data: counts, areaStyle: {opacity: 0.18},
-                    itemStyle: {color: '#2E7D32'}
+                    itemStyle: {color: '#80dcb7'}
                 }]
             }, true);
         }
@@ -311,7 +325,7 @@
                     renderSample(data.sampleMedia, data.sampleAudit);
                     renderUser(data.userMonth);
                     renderTable(data.points);
-                    $('#genTip').text('统计时间 ' + (data.generatedAt || '') + '　筛选口径：日期 / 单位 / 作业区 / 物种类别');
+                    $('#genTip').text('统计时间 ' + (data.generatedAt || ''));
                 }
             });
         }

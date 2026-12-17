@@ -4,102 +4,74 @@ import java.io.File;
 import java.io.Serializable;
 
 /**
- * 识别请求。taskType 取 IdentifyTaskType 的五项之一；md5 为文件内容摘要，模拟规则据此取模。
+ * 识别请求。图片格式与宽高由文件内容确定。
  * 模块：idt　作者：M3　日期：2026-12-08
  */
-public class IdentifyRequest implements Serializable {
+public class IdentifyRequest implements Serializable { // 承载交给识图客户端的任务编码、输入文件、图像尺寸和超时限制
 
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 1L; // 将1L保存到serialVersionUID
 
-    private Long taskId;
-    private String taskType;
-    /** 指定调用模式 MOCK 或 REMOTE；为空时按 model.mode 配置。 */
-    private String callMode;
-    private Long fileId;
-    private transient File file;
-    private String originName;
-    private String md5;
-    private Integer imageWidth;
-    private Integer imageHeight;
-    private int timeoutMs;
+    private Long taskId; // 声明用于保存识别任务主键的字段或局部变量 taskId
+    private String taskType; // 声明用于保存识别任务类型编码的字段或局部变量 taskType
+    private transient File file; // 声明用于保存待处理文件的字段或局部变量 file
+    private String mimeType; // 声明用于保存文件的 MIME 类型的字段或局部变量 mimeType
+    private Integer imageWidth; // 声明用于保存输入图宽度的字段或局部变量 imageWidth
+    private Integer imageHeight; // 声明用于保存输入图高度的字段或局部变量 imageHeight
+    private int timeoutMs; // 声明用于保存超时上限（毫秒）的字段或局部变量 timeoutMs
 
-    public Long getTaskId() {
-        return taskId;
-    }
+    public Long getTaskId() { // 提供读取识别任务主键的方法
+        return taskId; // 把识别任务主键作为当前方法的结果返回
+    } // 结束当前代码块
 
-    public void setTaskId(Long taskId) {
-        this.taskId = taskId;
-    }
+    public void setTaskId(Long taskId) { // 提供写入识别任务主键的方法
+        this.taskId = taskId; // 将识别任务主键保存到识别任务主键（taskId）
+    } // 结束当前代码块
 
-    public String getTaskType() {
-        return taskType;
-    }
+    public String getTaskType() { // 提供读取识别任务类型编码的方法
+        return taskType; // 把识别任务类型编码作为当前方法的结果返回
+    } // 结束当前代码块
 
-    public void setTaskType(String taskType) {
-        this.taskType = taskType;
-    }
+    public void setTaskType(String taskType) { // 提供写入识别任务类型编码的方法
+        this.taskType = taskType; // 将识别任务类型编码保存到识别任务类型编码（taskType）
+    } // 结束当前代码块
 
-    public String getCallMode() {
-        return callMode;
-    }
+    public File getFile() { // 提供读取待处理文件的方法
+        return file; // 把待处理文件作为当前方法的结果返回
+    } // 结束当前代码块
 
-    public void setCallMode(String callMode) {
-        this.callMode = callMode;
-    }
+    public void setFile(File file) { // 提供写入待处理文件的方法
+        this.file = file; // 将待处理文件保存到待处理文件（file）
+    } // 结束当前代码块
 
-    public Long getFileId() {
-        return fileId;
-    }
+    public String getMimeType() { // 提供读取文件的 MIME 类型的方法
+        return mimeType; // 把文件的 MIME 类型作为当前方法的结果返回
+    } // 结束当前代码块
 
-    public void setFileId(Long fileId) {
-        this.fileId = fileId;
-    }
+    public void setMimeType(String mimeType) { // 提供写入文件的 MIME 类型的方法
+        this.mimeType = mimeType; // 将文件的 MIME 类型保存到文件的 MIME 类型（mimeType）
+    } // 结束当前代码块
 
-    public File getFile() {
-        return file;
-    }
+    public Integer getImageWidth() { // 提供读取输入图宽度的方法
+        return imageWidth; // 把输入图宽度作为当前方法的结果返回
+    } // 结束当前代码块
 
-    public void setFile(File file) {
-        this.file = file;
-    }
+    public void setImageWidth(Integer imageWidth) { // 提供写入输入图宽度的方法
+        this.imageWidth = imageWidth; // 将输入图宽度保存到输入图宽度（imageWidth）
+    } // 结束当前代码块
 
-    public String getOriginName() {
-        return originName;
-    }
+    public Integer getImageHeight() { // 提供读取输入图高度的方法
+        return imageHeight; // 把输入图高度作为当前方法的结果返回
+    } // 结束当前代码块
 
-    public void setOriginName(String originName) {
-        this.originName = originName;
-    }
+    public void setImageHeight(Integer imageHeight) { // 提供写入输入图高度的方法
+        this.imageHeight = imageHeight; // 将输入图高度保存到输入图高度（imageHeight）
+    } // 结束当前代码块
 
-    public String getMd5() {
-        return md5;
-    }
+    public int getTimeoutMs() { // 提供读取超时上限（毫秒）的方法
+        return timeoutMs; // 把超时上限（毫秒）作为当前方法的结果返回
+    } // 结束当前代码块
 
-    public void setMd5(String md5) {
-        this.md5 = md5;
-    }
-
-    public Integer getImageWidth() {
-        return imageWidth;
-    }
-
-    public void setImageWidth(Integer imageWidth) {
-        this.imageWidth = imageWidth;
-    }
-
-    public Integer getImageHeight() {
-        return imageHeight;
-    }
-
-    public void setImageHeight(Integer imageHeight) {
-        this.imageHeight = imageHeight;
-    }
-
-    public int getTimeoutMs() {
-        return timeoutMs;
-    }
-
-    public void setTimeoutMs(int timeoutMs) {
-        this.timeoutMs = timeoutMs;
-    }
-}
+    public void setTimeoutMs(int timeoutMs) { // 提供写入超时上限（毫秒）的方法
+        this.timeoutMs = timeoutMs; // 将超时上限（毫秒）保存到超时上限（毫秒）（timeoutMs）
+    } // 结束当前代码块
+} // 结束当前代码块

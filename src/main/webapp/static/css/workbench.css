@@ -1,0 +1,243 @@
+/* 仅由工作台公共布局和移动管理页引入。色值与首页的夜色、薄荷绿一致。 */
+:root {
+    color-scheme: dark;
+    --night: #020505;
+    --sidebar: #103e32;
+    --surface: #263130;
+    --raised: #34423f;
+    --field: #121b1a;
+    --hover: #3b504a;
+    --selected: #28523f;
+    --ink: #f2f7f4;
+    --copy: #dce8e2;
+    --muted: #b6c8c0;
+    --line: #435450;
+    --outline: #5f7870;
+    --pine: #c3f5b5;
+    --on-pine: #0a281c;
+    --mint: #83dfbe;
+    --danger: #ffaaa2;
+    --error-bg: #402326;
+    --warning: #f5cc8b;
+    --warning-bg: #3d301f;
+    --info: #a1d6ff;
+    --info-bg: #193448;
+    --glass-rim: inset 0 1px 1px #edfff528, inset 1px 0 1px #edfff511, inset -1px -1px 1px #bcf5da0d;
+    --surface-shadow: 0 10px 32px #0006, 0 2px 5px #0004;
+    --glass-shadow: var(--glass-rim), 0 12px 36px #0007, 0 2px 4px #0005;
+    --glass-light: linear-gradient(135deg, #35423ff5, #293534f2 53%, #222e2df5);
+}
+html, html:has(.sz-main) { background-color: var(--night); }
+body, body.sz-body { color: var(--ink); }
+#szParticles {
+    background:
+        radial-gradient(ellipse 55% 70% at 86% 6%, #0b39352e, transparent),
+        radial-gradient(ellipse 50% 64% at 39% 4%, #263c261f, transparent),
+        radial-gradient(ellipse 64% 70% at 28% 95%, #0d413923, transparent),
+        radial-gradient(ellipse 50% 54% at 97% 93%, #22372818, transparent),
+        var(--night);
+}
+.sz-side {
+    color: var(--ink); border-color: #9deaca40;
+    background: linear-gradient(145deg, #205746f5, #0e372ff2 68%, #154639f5);
+    box-shadow: inset 0 1px 1px #d7ffec38, inset 1px 0 1px #d7ffec14, 0 14px 36px #0007;
+}
+.sz-menu-title { color: #b0d7c6; }
+.sz-side .forest-brand svg, .sz-side details[open] summary, .sz-side details:has([aria-current]) summary { color: var(--pine); }
+.sz-side :is(.sz-menu,.side-foot) a[aria-current] {
+    background: linear-gradient(115deg,#cff8be,#ade6b6); color: var(--on-pine);
+    box-shadow: inset 0 1px 2px #efffe2a6, inset 0 -1px 3px #a7dea79c, 0 4px 12px #0004;
+}
+.sz-main .sz-user a + a { border-color: var(--outline); }
+.sz-panel, .sz-card, .sz-chart { background-color: #263130f7; border-color: #d8fff126; }
+#cards .sz-card:first-child { background: var(--selected); }
+#cards .sz-card:first-child > div { color: var(--pine); }
+.chart-empty { background-color: var(--field); }
+.chart-empty::before { filter: invert(1) hue-rotate(180deg); mix-blend-mode: screen; }
+.sz-error-msg { color: var(--danger); }
+.sz-tabs, .layui-tab-title { border-color: var(--line); }
+.sz-tabs a, .layui-tab-title { color: var(--copy); }
+.sz-tabs a.on, .layui-tab-brief > .layui-tab-title .layui-this { color: var(--pine); }
+.layui-tab-brief > .layui-tab-title .layui-this::after { border-bottom-color: var(--pine); }
+.sz-main :where(a:not(.layui-btn)), .layui-layer-content :where(a:not(.layui-btn)) { color: var(--pine); }
+.sz-main :where(a:not(.layui-btn)):hover, .layui-layer-content :where(a:not(.layui-btn)):hover { color: #edffe8; }
+
+/* 控件与反馈。保留组件的尺寸、动效及状态区分。 */
+body .layui-btn, .sm-main .sm-primary, .layui-layer-btn .layui-layer-btn0 {
+    background-color: var(--pine); border-color: var(--pine); color: var(--on-pine);
+}
+body .layui-btn.sz-btn-primary { color: var(--on-pine); }
+body .layui-btn:where(:not(.layui-btn-normal,.layui-btn-warm,.layui-btn-danger)):hover,
+.sm-main .sm-primary:hover, .layui-layer-btn .layui-layer-btn0:hover {
+    background-color: #ddffd2; border-color: #ddffd2; color: var(--on-pine);
+}
+body .layui-btn.sz-btn-primary:hover { background-color: #ddffd2 !important; }
+body .layui-btn-primary, .layui-layer-btn a:not(.layui-layer-btn0) {
+    background-color: var(--raised); border-color: var(--outline); color: var(--copy);
+}
+body .layui-btn-primary:hover, .layui-layer-btn a:not(.layui-layer-btn0):hover {
+    background-color: var(--hover); border-color: var(--mint); color: var(--pine);
+}
+body .layui-btn-normal { background-color: #236557; border-color: #347e6d; color: #edfff7; }
+body .layui-btn-warm { background-color: var(--warning-bg); border-color: #825b30; color: var(--warning); }
+body .layui-btn-danger { background-color: var(--error-bg); border-color: #854548; color: var(--danger); }
+body .layui-btn:is(.layui-btn-normal,.layui-btn-danger,.layui-btn-warm):hover { color: white; }
+body .layui-btn:is(.layui-btn-disabled,:disabled,[aria-disabled=true]) {
+    background-color: #20302b !important; border-color: var(--line) !important; color: #91a39c !important;
+}
+input, textarea, select { accent-color: var(--pine); }
+.layui-input, .layui-textarea, .layui-select, select.sz-input, .layui-layer-prompt .layui-layer-input,
+.layui-laypage :is(input,select,button), .layui-table-edit, .layui-table-edit textarea {
+    background-color: var(--field); color: var(--ink); border-color: var(--outline);
+}
+option, optgroup { background-color: var(--surface); color: var(--ink); }
+body :is(input,textarea)::placeholder { color: #91a69d; }
+body :is(.layui-input,.layui-textarea):hover { border-color: #72988a !important; }
+body :is(.layui-input,.layui-textarea,.layui-laypage input,.layui-laypage select):focus {
+    border-color: var(--mint) !important; box-shadow: 0 0 0 3px #83dfbe20;
+}
+body .layui-form-danger:focus { border-color: var(--danger) !important; }
+body .layui-disabled, body .layui-word-aux { color: #91a39c !important; }
+body .layui-form-select dl { background-color: var(--raised); color: var(--copy); border-color: var(--outline); }
+body .layui-form-select dl dd:hover { background-color: var(--hover); }
+body .layui-form-select dl dd.layui-disabled { background-color: var(--surface); }
+body .layui-form-select dl dd.layui-this { background-color: var(--selected); color: var(--pine); }
+body .layui-form-checkbox[lay-skin=primary] > i, body .layui-form-switch {
+    background-color: var(--field); border-color: var(--outline); color: transparent;
+}
+body .layui-form-checkbox[lay-skin=primary] > div { color: var(--copy); }
+body .layui-form-checkbox:not([lay-skin]) { background-color: var(--field); }
+body .layui-form-checkbox:not([lay-skin]) > div { background-color: var(--raised); color: var(--copy); }
+body .layui-form-checked:not([lay-skin]) > div { background-color: var(--selected); color: var(--pine); }
+body .layui-form-checkbox[lay-skin=primary]:hover > i { border-color: var(--mint); color: var(--mint); }
+body .layui-form-checked[lay-skin=primary]:hover > i { color: var(--on-pine); }
+body .layui-form-checked[lay-skin=primary] > i, body .layui-form-onswitch {
+    background-color: var(--pine); border-color: var(--pine) !important; color: var(--on-pine);
+}
+body .layui-form-onswitch > div { color: var(--on-pine) !important; }
+body .layui-form-onswitch > i { background-color: var(--on-pine); }
+body .layui-form-radioed, body .layui-form-radioed > i, body .layui-form-radio:hover > i { color: var(--mint); }
+
+/* 表格、固定列、分页器 */
+body .layui-table, .layui-table-mend, .layui-table-fixed, .layui-table-page,
+.layui-table-tips-main, .layui-table-tool-panel, .layui-dropdown, .layui-dropdown .layui-menu,
+.layui-table-col-set, .layui-table-grid-down, .layui-table-cell-c, .layui-tab-bar {
+    background-color: var(--surface); color: var(--copy); border-color: var(--line);
+}
+body .layui-table-view, body .layui-table-box, body .layui-table-header, body .layui-table-page,
+body .layui-table-total, body .layui-table-tool, body .layui-table-fixed-r,
+body .layui-table :is(th,td), .sz-panel .layui-table :is(th,td) { border-color: var(--line); }
+body .layui-table-view::after { background-color: var(--line); }
+body .layui-table thead tr, .sz-panel .layui-table thead tr, .sz-panel .layui-table-header,
+body .layui-table-header, .layui-table-header .layui-table-mend, body .layui-table-tool,
+body .layui-table-total tr { background-color: var(--raised); color: var(--ink); }
+body .layui-table[lay-even] tbody tr:nth-child(even) { background-color: #15221f; }
+body .layui-table tbody tr:hover, body .layui-table-click, body .layui-table-hover,
+.sz-panel .layui-table-hover, .layui-dropdown .layui-menu li:hover { background-color: var(--hover) !important; }
+body .layui-table tbody tr.layui-table-checked { background-color: var(--selected) !important; }
+body .layui-table-none, body .layui-table-init, body .layui-table-page .layui-laypage span { color: var(--muted); }
+body .layui-table-tool .layui-inline[lay-event] { color: var(--copy); border-color: var(--outline); }
+body .layui-table-tool-panel li:hover, body .layui-table-grid-down:hover { background-color: var(--hover); }
+body .layui-laypage :is(a,span), body .layui-laypage a[data-page] { background-color: var(--surface); border-color: var(--line); color: var(--copy); }
+body .layui-laypage a:hover { background-color: var(--hover); color: var(--pine); }
+body .layui-laypage .layui-laypage-curr .layui-laypage-em { background-color: #26644e !important; }
+body .layui-laypage .layui-laypage-curr em { color: #f0fff4; }
+
+/* 弹窗和日期面板由 Layui 挂载在 body 下。 */
+body .layui-layer:not(.layui-layer-loading,.layui-layer-tips,.layui-layer-photos),
+body .layui-laydate, body .layui-laydate .layui-laydate-list, body .layui-laydate-hint {
+    background-color: var(--surface); color: var(--ink); border-color: var(--outline);
+}
+body .layui-layer-title, body .layui-laydate-header, body .layui-laydate-footer {
+    background-color: var(--raised); color: var(--ink); border-color: var(--line);
+}
+.layui-layer .layui-layer-setwin .layui-icon, .layui-layer .layui-layer-content,
+body .layui-laydate-header i, body .layui-laydate-content :is(th,td), body .layui-laydate-list li,
+body .layui-laydate-footer span { color: var(--copy); border-color: var(--line); }
+body .layui-laydate-content :is(.laydate-day-prev,.laydate-day-next) { color: #7d9188; }
+body .layui-laydate-content td > div:hover, body .layui-laydate-list li:hover,
+body .layui-laydate-footer span:hover { background-color: var(--hover); color: var(--pine); }
+body .layui-laydate .layui-this, body .layui-laydate .layui-this > div {
+    background-color: var(--pine) !important; color: var(--on-pine) !important;
+}
+body .layui-laydate .laydate-disabled, body .layui-laydate .laydate-disabled:hover { color: #70837a !important; }
+
+/* 问答与会话 */
+.sz-chat-left, .sz-chat-head, .sz-chat-foot { border-color: var(--line); }
+.sz-session-item, .sz-msg .bubble { background-color: var(--raised); color: var(--copy); }
+.sz-session-item:hover { background-color: var(--hover); }
+.sz-session-item.active, .sz-msg.mine .bubble { background-color: var(--selected); color: var(--ink); }
+.sz-session-item .t { color: var(--ink); }
+.sz-session-item .m, .sz-msg .bubble .tag, .sz-ref { color: var(--muted); }
+.sz-chat-head { color: var(--pine); }
+
+/* 知音与样本中心 */
+.sm-main {
+    --sm-green: var(--pine);
+    --sm-green-dark: var(--mint);
+    --sm-title: var(--ink);
+    --sm-muted: var(--muted);
+    --sm-border: var(--line);
+    --sm-light: var(--selected);
+    --sm-red: var(--danger);
+}
+.sm-panel { background-color: var(--surface); border-color: var(--line); }
+.sm-title h1 { color: var(--ink); }
+.sm-title p, .sm-row-actions button:disabled { color: var(--muted); }
+.sm-upload-zone label, .sm-empty, .sm-filter :is(input,select), .sm-form-fields :is(input,textarea) {
+    background-color: var(--field); border-color: var(--outline);
+}
+.sm-upload-zone label { border-color: #517767; }
+.sm-empty .layui-icon { color: var(--mint); }
+.sm-batch-bar, .sm-table th { background-color: var(--raised); }
+.sm-table :is(td,th), .sm-table tbody tr { border-color: var(--line); }
+.sm-row:hover { background-color: var(--hover); }
+.sm-audit-pending { background-color: var(--warning-bg); color: var(--warning); }
+.sm-feedback-error, .sm-audit-rejected { background-color: var(--error-bg); color: var(--danger); }
+
+/* 图鉴、分类树、知识库 */
+.sz-kn-tree { background-color: var(--surface); }
+.sz-kn-node:hover, .sz-kn-hits li:hover { background-color: var(--hover); }
+.sz-kn-node.active, .sz-kn-count { background-color: var(--selected); color: var(--pine); }
+.sz-kn-hits li, .sz-kn-rel { border-color: var(--line); }
+.sz-kn-caret, .sz-kn-rank, .sz-kn-empty, .sz-kn-path span, .sz-kn-title em, .sz-kn-selected { color: var(--muted); }
+.sz-kn-hits li, .sz-kn-empty a, .sz-kn-section h4, .sz-kn-graph-panel h4 { color: var(--pine); }
+.sz-kn-title { color: var(--ink); }
+.sz-kn-section h4 { border-color: var(--mint); }
+.sz-kn-path, .sz-kn-text { color: var(--copy); }
+.sz-kn-graph-panel { background-color: var(--field); border-color: var(--line); }
+.sz-kn-rel em { color: var(--warning); }
+
+/* 管理工作台与地图控件。保留地图瓦片和原始影像的颜色。 */
+body .sz-org-m8 { color: var(--ink); }
+body .sz-org-nav a, body .sz-org-m8 a:not(.layui-btn) { color: var(--pine); }
+body .sz-org-m8 .layui-btn:not(.layui-btn-primary,.layui-btn-danger,.layui-btn-warm,.layui-btn-normal) {
+    background-color: var(--pine); color: var(--on-pine);
+}
+body .sz-org-field :is(input:not([type=checkbox]),select,textarea), body .sz-org-tools :is(input,select) {
+    background-color: var(--field); color: var(--ink); border-color: var(--outline);
+}
+body .sz-org-field :is(input,select,textarea):focus, body .sz-org-tools :is(input,select):focus { border-color: var(--mint); }
+body :is(.sz-org-summary,.sz-org-filter,.sz-org-nav,.sz-org-card,.sz-toast) {
+    background-color: var(--surface); border-color: var(--line);
+}
+body .sz-org-filter .sz-org-field > span, body .sz-loading, body .sz-toast-body ul, body .sz-toast-close { color: var(--muted); }
+body .sz-org-nav a[aria-current], body .sz-org-m8 tbody tr:hover { background-color: var(--selected); }
+body .sz-org-empty { border-color: var(--outline); }
+body .sz-spinner { border-color: var(--line); border-top-color: var(--mint); }
+body .sz-toast-body p, body .sz-toast-close:hover { color: var(--ink); }
+body .sz-toast { border-left-color: var(--mint); }
+body .sz-toast-error { border-left-color: var(--danger); }
+body .sz-toast-warn { border-left-color: var(--warning); }
+body .sz-toast-info { border-left-color: var(--info); }
+body .sz-geo-map, .sz-geo-map .leaflet-bar a, .sz-geo-map .leaflet-control-attribution,
+.sz-geo-map .leaflet-popup-content-wrapper, .sz-geo-map .leaflet-popup-tip, .sz-geo-map .leaflet-tooltip {
+    background-color: var(--surface); color: var(--ink); border-color: var(--outline);
+}
+.sz-geo-map .leaflet-bar a:hover { background-color: var(--hover); }
+
+@media (prefers-reduced-transparency: reduce) {
+    #szParticles { background: var(--night); }
+    body.sz-body .sz-side { background: var(--sidebar); }
+    body.sz-body .sz-idt-work .sz-panel, body.sz-body .sz-idt-nav { background: var(--surface); }
+}

@@ -13,7 +13,7 @@
         <button class="layui-btn sz-btn-primary" id="btnSearch">查询</button>
         <button class="layui-btn layui-btn-normal" id="btnReadAll">全部标记已读</button>
         <button class="layui-btn layui-btn-danger" id="btnBatchDel">批量删除</button>
-        <span id="unreadTip" style="color:#e64340;margin-left:12px"></span>
+        <span id="unreadTip" style="color:var(--danger);margin-left:12px"></span>
     </div>
     <table id="noticeTable" lay-filter="noticeTable"></table>
 </div>
@@ -33,7 +33,7 @@
                 cols: [[
                     {type: 'checkbox', width: 50},
                     {field: 'title', title: '标题', width: 240, templet: function (d) {
-                        return (d.isRead === 1 ? '' : '<span style="color:#e64340">[未读] </span>') + d.title;
+                        return (d.isRead === 1 ? '' : '<span style="color:var(--danger)">[未读] </span>') + d.title;
                     }},
                     {field: 'content', title: '内容'},
                     {field: 'bizType', title: '类型', width: 160},

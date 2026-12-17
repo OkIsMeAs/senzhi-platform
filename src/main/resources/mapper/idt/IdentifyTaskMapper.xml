@@ -2,277 +2,294 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
 <!-- 模块：idt　作者：M3　说明：识别任务。只访问 idt_task、idt_result 两张本模块的表。 -->
-<mapper namespace="com.senzhi.module.idt.mapper.IdentifyTaskMapper">
+<mapper namespace="com.senzhi.module.idt.mapper.IdentifyTaskMapper"><!-- 将这些 SQL 和映射绑定到对应的 Java Mapper 接口 -->
 
-    <resultMap id="idtTaskMap" type="com.senzhi.module.idt.pojo.IdtTask">
-        <id column="id" property="id"/>
-        <result column="task_no" property="taskNo"/>
-        <result column="submitter_id" property="submitterId"/>
-        <result column="media_type" property="mediaType"/>
-        <result column="sub_type" property="subType"/>
-        <result column="file_id" property="fileId"/>
-        <result column="client_type" property="clientType"/>
-        <result column="call_mode" property="callMode"/>
-        <result column="model_name" property="modelName"/>
-        <result column="status" property="status"/>
-        <result column="error_code" property="errorCode"/>
-        <result column="error_msg" property="errorMsg"/>
-        <result column="start_time" property="startTime"/>
-        <result column="end_time" property="endTime"/>
-        <result column="cost_ms" property="costMs"/>
-        <result column="create_by" property="createBy"/>
-        <result column="create_time" property="createTime"/>
-        <result column="update_by" property="updateBy"/>
-        <result column="update_time" property="updateTime"/>
-        <result column="is_deleted" property="isDeleted"/>
-    </resultMap>
+    <resultMap id="idtTaskMap" type="com.senzhi.module.idt.pojo.IdtTask"><!-- 声明 idtTaskMap 的结果映射，按下面各行对应关系把列填入 Java 对象 -->
+        <id column="id" property="id"/><!-- 将结果列 id 映射到 id（记录主键），并把它作为同一个对象的识别键 -->
+        <result column="task_no" property="taskNo"/><!-- 将结果列 task_no 映射到 taskNo（业务任务编号） -->
+        <result column="submitter_id" property="submitterId"/><!-- 将结果列 submitter_id 映射到 submitterId（提交人主键） -->
+        <result column="media_type" property="mediaType"/><!-- 将结果列 media_type 映射到 mediaType（媒体类型） -->
+        <result column="sub_type" property="subType"/><!-- 将结果列 sub_type 映射到 subType（识别子类型） -->
+        <result column="file_id" property="fileId"/><!-- 将结果列 file_id 映射到 fileId（输入文件主键） -->
+        <result column="client_type" property="clientType"/><!-- 将结果列 client_type 映射到 clientType（提交端类型） -->
+        <result column="call_mode" property="callMode"/><!-- 将结果列 call_mode 映射到 callMode（模型调用方式） -->
+        <result column="model_name" property="modelName"/><!-- 将结果列 model_name 映射到 modelName（模型名称） -->
+        <result column="status" property="status"/><!-- 将结果列 status 映射到 status（处理状态） -->
+        <result column="error_code" property="errorCode"/><!-- 将结果列 error_code 映射到 errorCode（错误码） -->
+        <result column="error_msg" property="errorMsg"/><!-- 将结果列 error_msg 映射到 errorMsg（失败原因） -->
+        <result column="start_time" property="startTime"/><!-- 将结果列 start_time 映射到 startTime（开始处理时间） -->
+        <result column="end_time" property="endTime"/><!-- 将结果列 end_time 映射到 endTime（处理结束时间） -->
+        <result column="cost_ms" property="costMs"/><!-- 将结果列 cost_ms 映射到 costMs（耗时（毫秒）） -->
+        <result column="create_by" property="createBy"/><!-- 将结果列 create_by 映射到 createBy（创建人主键） -->
+        <result column="create_time" property="createTime"/><!-- 将结果列 create_time 映射到 createTime（创建时间） -->
+        <result column="update_by" property="updateBy"/><!-- 将结果列 update_by 映射到 updateBy（最后修改人主键） -->
+        <result column="update_time" property="updateTime"/><!-- 将结果列 update_time 映射到 updateTime（最后修改时间） -->
+        <result column="is_deleted" property="isDeleted"/><!-- 将结果列 is_deleted 映射到 isDeleted（逻辑删除标记） -->
+    </resultMap><!-- 结束 resultMap 定义，后续内容不属于此节点 -->
 
     <!-- 输出对象的任务部分，列表与详情共用 -->
-    <resultMap id="idtTaskVoBaseMap" type="com.senzhi.module.idt.vo.IdentifyTaskVO">
-        <id column="id" property="id"/>
-        <result column="task_no" property="taskNo"/>
-        <result column="submitter_id" property="submitterId"/>
-        <result column="media_type" property="mediaType"/>
-        <result column="sub_type" property="subType"/>
-        <result column="file_id" property="fileId"/>
-        <result column="client_type" property="clientType"/>
-        <result column="call_mode" property="callMode"/>
-        <result column="model_name" property="modelName"/>
-        <result column="status" property="status"/>
-        <result column="error_code" property="errorCode"/>
-        <result column="error_msg" property="errorMsg"/>
-        <result column="start_time" property="startTime"/>
-        <result column="end_time" property="endTime"/>
-        <result column="cost_ms" property="costMs"/>
-        <result column="create_time" property="createTime"/>
-    </resultMap>
+    <resultMap id="idtTaskVoBaseMap" type="com.senzhi.module.idt.vo.IdentifyTaskVO"><!-- 声明 idtTaskVoBaseMap 的结果映射，按下面各行对应关系把列填入 Java 对象 -->
+        <id column="id" property="id"/><!-- 将结果列 id 映射到 id（记录主键），并把它作为同一个对象的识别键 -->
+        <result column="task_no" property="taskNo"/><!-- 将结果列 task_no 映射到 taskNo（业务任务编号） -->
+        <result column="submitter_id" property="submitterId"/><!-- 将结果列 submitter_id 映射到 submitterId（提交人主键） -->
+        <result column="media_type" property="mediaType"/><!-- 将结果列 media_type 映射到 mediaType（媒体类型） -->
+        <result column="sub_type" property="subType"/><!-- 将结果列 sub_type 映射到 subType（识别子类型） -->
+        <result column="file_id" property="fileId"/><!-- 将结果列 file_id 映射到 fileId（输入文件主键） -->
+        <result column="client_type" property="clientType"/><!-- 将结果列 client_type 映射到 clientType（提交端类型） -->
+        <result column="call_mode" property="callMode"/><!-- 将结果列 call_mode 映射到 callMode（模型调用方式） -->
+        <result column="model_name" property="modelName"/><!-- 将结果列 model_name 映射到 modelName（模型名称） -->
+        <result column="status" property="status"/><!-- 将结果列 status 映射到 status（处理状态） -->
+        <result column="error_code" property="errorCode"/><!-- 将结果列 error_code 映射到 errorCode（错误码） -->
+        <result column="error_msg" property="errorMsg"/><!-- 将结果列 error_msg 映射到 errorMsg（失败原因） -->
+        <result column="start_time" property="startTime"/><!-- 将结果列 start_time 映射到 startTime（开始处理时间） -->
+        <result column="end_time" property="endTime"/><!-- 将结果列 end_time 映射到 endTime（处理结束时间） -->
+        <result column="cost_ms" property="costMs"/><!-- 将结果列 cost_ms 映射到 costMs（耗时（毫秒）） -->
+        <result column="create_time" property="createTime"/><!-- 将结果列 create_time 映射到 createTime（创建时间） -->
+    </resultMap><!-- 结束 resultMap 定义，后续内容不属于此节点 -->
 
     <!-- 列表行：任务 + 最高分候选（一对一，取 is_top = 1 的那条） -->
-    <resultMap id="idtTaskRowMap" type="com.senzhi.module.idt.vo.IdentifyTaskVO" extends="idtTaskVoBaseMap">
-        <result column="top_species_id" property="topSpeciesId"/>
-        <result column="top_species_name" property="topSpeciesName"/>
-        <result column="top_score" property="topScore"/>
-        <result column="top_target_count" property="targetCount"/>
-        <result column="result_source" property="source"/>
-    </resultMap>
+    <resultMap id="idtTaskRowMap" type="com.senzhi.module.idt.vo.IdentifyTaskVO" extends="idtTaskVoBaseMap"><!-- 声明 idtTaskRowMap 的结果映射，按下面各行对应关系把列填入 Java 对象 -->
+        <result column="top_species_id" property="topSpeciesId"/><!-- 将结果列 top_species_id 映射到 topSpeciesId（首选候选的物种主键） -->
+        <result column="top_species_name" property="topSpeciesName"/><!-- 将结果列 top_species_name 映射到 topSpeciesName（首选候选的中文名） -->
+        <result column="top_individual_no" property="topIndividualNo"/><!-- 将结果列 top_individual_no 映射到 topIndividualNo（首选候选的个体编号） -->
+        <result column="top_scientific_name" property="topScientificName"/><!-- 将结果列 top_scientific_name 映射到 topScientificName（首选候选的学名） -->
+        <result column="top_score" property="topScore"/><!-- 将结果列 top_score 映射到 topScore（首选候选的置信度） -->
+        <result column="top_target_count" property="targetCount"/><!-- 将结果列 top_target_count 映射到 targetCount（航拍目标总数） -->
+        <result column="result_source" property="source"/><!-- 将结果列 result_source 映射到 source（识别结果来源） -->
+    </resultMap><!-- 结束 resultMap 定义，后续内容不属于此节点 -->
 
     <!-- 详情：任务 + 全部候选结果（一对多） -->
-    <resultMap id="idtTaskDetailMap" type="com.senzhi.module.idt.vo.IdentifyTaskVO" extends="idtTaskVoBaseMap">
-        <collection property="candidates" ofType="com.senzhi.module.idt.vo.IdentifyCandidateVO">
-            <id column="result_id" property="resultId"/>
-            <result column="species_id" property="speciesId"/>
-            <result column="species_name" property="name"/>
-            <result column="score" property="score"/>
-            <result column="rank_no" property="rank"/>
-            <result column="individual_no" property="individualNo"/>
-            <result column="is_top" property="isTop"/>
-            <result column="target_count" property="targetCount"/>
-            <result column="boxes_json" property="boxesJson"/>
-            <result column="source" property="source"/>
-        </collection>
-    </resultMap>
+    <resultMap id="idtTaskDetailMap" type="com.senzhi.module.idt.vo.IdentifyTaskVO" extends="idtTaskVoBaseMap"><!-- 声明 idtTaskDetailMap 的结果映射，按下面各行对应关系把列填入 Java 对象 -->
+        <collection property="candidates" ofType="com.senzhi.module.idt.vo.IdentifyCandidateVO"><!-- 把同一任务下的多条候选结果汇总到 candidates 集合 -->
+            <id column="result_id" property="resultId"/><!-- 将结果列 result_id 映射到 resultId（候选结果主键），并把它作为同一个对象的识别键 -->
+            <result column="species_id" property="speciesId"/><!-- 将结果列 species_id 映射到 speciesId（物种图鉴主键） -->
+            <result column="species_name" property="name"/><!-- 将结果列 species_name 映射到 name（名称） -->
+            <result column="scientific_name" property="scientificName"/><!-- 将结果列 scientific_name 映射到 scientificName（物种学名） -->
+            <result column="score" property="score"/><!-- 将结果列 score 映射到 score（模型给出的置信度） -->
+            <result column="rank_no" property="rank"/><!-- 将结果列 rank_no 映射到 rank（候选排名） -->
+            <result column="individual_no" property="individualNo"/><!-- 将结果列 individual_no 映射到 individualNo（参考图对应的个体编号） -->
+            <result column="is_top" property="isTop"/><!-- 将结果列 is_top 映射到 isTop（是否为最高排名候选） -->
+            <result column="target_count" property="targetCount"/><!-- 将结果列 target_count 映射到 targetCount（航拍目标总数） -->
+            <result column="boxes_json" property="boxesJson"/><!-- 将结果列 boxes_json 映射到 boxesJson（目标标注框的 JSON） -->
+            <result column="source" property="source"/><!-- 将结果列 source 映射到 source（识别结果来源） -->
+        </collection><!-- 结束 collection 定义，后续内容不属于此节点 -->
+    </resultMap><!-- 结束 resultMap 定义，后续内容不属于此节点 -->
 
-    <sql id="idtTaskColumns">
-        id, task_no, submitter_id, media_type, sub_type, file_id, client_type, call_mode, model_name,
-        status, error_code, error_msg, start_time, end_time, cost_ms,
-        create_by, create_time, update_by, update_time, is_deleted
-    </sql>
+    <sql id="idtTaskColumns"><!-- 定义可通过 include 复用的 SQL 片段 idtTaskColumns -->
+        id, task_no, submitter_id, media_type, sub_type, file_id, client_type, call_mode, model_name,<!-- 列出 SQL 片段或写入语句中要使用的列 id, task_no, submitter_id, media_type, sub_type, file_id, client_type, call_mode, model_name -->
+        status, error_code, error_msg, start_time, end_time, cost_ms,<!-- 列出 SQL 片段或写入语句中要使用的列 status, error_code, error_msg, start_time, end_time, cost_ms -->
+        create_by, create_time, update_by, update_time, is_deleted<!-- 列出 SQL 片段或写入语句中要使用的列 create_by, create_time, update_by, update_time, is_deleted -->
+    </sql><!-- 结束 sql 定义，后续内容不属于此节点 -->
 
-    <sql id="idtTaskVoColumns">
-        t.id,
-        t.task_no,
-        t.submitter_id,
-        t.media_type,
-        t.sub_type,
-        t.file_id,
-        t.client_type,
-        t.call_mode,
-        t.model_name,
-        t.status,
-        t.error_code,
-        t.error_msg,
-        t.start_time,
-        t.end_time,
-        t.cost_ms,
-        t.create_time
-    </sql>
+    <sql id="idtTaskVoColumns"><!-- 定义可通过 include 复用的 SQL 片段 idtTaskVoColumns -->
+        t.id,<!-- 从任务表读取记录主键 -->
+        t.task_no,<!-- 从任务表读取业务任务编号 -->
+        t.submitter_id,<!-- 从任务表读取提交人主键 -->
+        t.media_type,<!-- 从任务表读取媒体类型 -->
+        t.sub_type,<!-- 从任务表读取识别子类型 -->
+        t.file_id,<!-- 从任务表读取输入文件主键 -->
+        t.client_type,<!-- 从任务表读取提交端类型 -->
+        t.call_mode,<!-- 从任务表读取模型调用方式 -->
+        t.model_name,<!-- 从任务表读取模型名称 -->
+        t.status,<!-- 从任务表读取处理状态 -->
+        t.error_code,<!-- 从任务表读取错误码 -->
+        t.error_msg,<!-- 从任务表读取失败原因 -->
+        t.start_time,<!-- 从任务表读取开始处理时间 -->
+        t.end_time,<!-- 从任务表读取处理结束时间 -->
+        t.cost_ms,<!-- 从任务表读取耗时（毫秒） -->
+        t.create_time<!-- 从任务表读取创建时间 -->
+    </sql><!-- 结束 sql 定义，后续内容不属于此节点 -->
 
     <!-- 列表与计数共用的条件，两者必须逐字一致 -->
-    <sql id="idtTaskWhere">
-        <where>
-            t.is_deleted = 0
-            <if test="q.submitterId != null">
-                AND t.submitter_id = #{q.submitterId}
-            </if>
-            <if test="q.mediaType != null and q.mediaType != ''">
-                AND t.media_type = #{q.mediaType}
-            </if>
-            <if test="q.subType != null and q.subType != ''">
-                AND t.sub_type = #{q.subType}
-            </if>
-            <if test="q.status != null and q.status != ''">
-                AND t.status = #{q.status}
-            </if>
-            <if test="q.callMode != null and q.callMode != ''">
-                AND t.call_mode = #{q.callMode}
-            </if>
-            <if test="q.createFrom != null">
-                AND t.create_time &gt;= #{q.createFrom}
-            </if>
-            <if test="q.createTo != null">
-                AND t.create_time &lt; #{q.createTo}
-            </if>
-            <if test="q.keyword != null and q.keyword != ''">
-                AND (t.task_no LIKE CONCAT('%', #{q.keyword}, '%')
-                     OR r.species_name LIKE CONCAT('%', #{q.keyword}, '%'))
-            </if>
-        </where>
-    </sql>
+    <sql id="idtTaskWhere"><!-- 定义可通过 include 复用的 SQL 片段 idtTaskWhere -->
+        <where><!-- 由 MyBatis 按条件生成 WHERE，并自动去掉多余的前置 AND 或 OR -->
+            t.is_deleted = 0<!-- 排除已逻辑删除的任务 -->
+            <if test="q.submitterId != null"><!-- 只在 q.submitterId != null 成立时拼入下方片段 -->
+                AND t.submitter_id = #{q.submitterId}<!-- 进一步限定 t.submitter_id = #{q.submitterId} -->
+            </if><!-- 结束 if 定义，后续内容不属于此节点 -->
+            <if test="q.mediaType != null and q.mediaType != ''"><!-- 只在 q.mediaType != null and q.mediaType != '' 成立时拼入下方片段 -->
+                AND t.media_type = #{q.mediaType}<!-- 进一步限定 t.media_type = #{q.mediaType} -->
+            </if><!-- 结束 if 定义，后续内容不属于此节点 -->
+            <if test="q.subType != null and q.subType != ''"><!-- 只在 q.subType != null and q.subType != '' 成立时拼入下方片段 -->
+                AND t.sub_type = #{q.subType}<!-- 进一步限定 t.sub_type = #{q.subType} -->
+            </if><!-- 结束 if 定义，后续内容不属于此节点 -->
+            <if test="q.status != null and q.status != ''"><!-- 只在 q.status != null and q.status != '' 成立时拼入下方片段 -->
+                AND t.status = #{q.status}<!-- 进一步限定 t.status = #{q.status} -->
+            </if><!-- 结束 if 定义，后续内容不属于此节点 -->
+            <if test="q.callMode != null and q.callMode != ''"><!-- 只在 q.callMode != null and q.callMode != '' 成立时拼入下方片段 -->
+                AND t.call_mode = #{q.callMode}<!-- 进一步限定 t.call_mode = #{q.callMode} -->
+            </if><!-- 结束 if 定义，后续内容不属于此节点 -->
+            <if test="q.createFrom != null"><!-- 只在 q.createFrom != null 成立时拼入下方片段 -->
+                AND t.create_time &gt;= #{q.createFrom}<!-- 进一步限定 t.create_time &gt;= #{q.createFrom} -->
+            </if><!-- 结束 if 定义，后续内容不属于此节点 -->
+            <if test="q.createTo != null"><!-- 只在 q.createTo != null 成立时拼入下方片段 -->
+                AND t.create_time &lt; #{q.createTo}<!-- 进一步限定 t.create_time &lt; #{q.createTo} -->
+            </if><!-- 结束 if 定义，后续内容不属于此节点 -->
+            <if test="q.keyword != null and q.keyword != ''"><!-- 只在 q.keyword != null and q.keyword != '' 成立时拼入下方片段 -->
+                AND (t.task_no LIKE CONCAT('%', #{q.keyword}, '%')<!-- 进一步限定 (t.task_no LIKE CONCAT('%', #{q.keyword}, '%') -->
+                     OR r.species_name LIKE CONCAT('%', #{q.keyword}, '%'))<!-- 也接受候选物种名称包含搜索词的记录 -->
+            </if><!-- 结束 if 定义，后续内容不属于此节点 -->
+        </where><!-- 结束 where 定义，后续内容不属于此节点 -->
+    </sql><!-- 结束 sql 定义，后续内容不属于此节点 -->
 
+    <!-- 写入新识图任务并回填主键 -->
     <insert id="insertTask" parameterType="com.senzhi.module.idt.pojo.IdtTask"
-            useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO idt_task (task_no, submitter_id, media_type, sub_type, file_id, client_type,
-                              call_mode, model_name, status, create_by)
-        VALUES (#{taskNo}, #{submitterId}, #{mediaType}, #{subType}, #{fileId}, #{clientType},
-                #{callMode}, #{modelName}, #{status}, #{createBy})
-    </insert>
+            useGeneratedKeys="true" keyProperty="id"><!-- 插入成功后将数据库生成的主键回填到任务对象的 id 字段 -->
+        INSERT INTO idt_task (task_no, submitter_id, media_type, sub_type, file_id, client_type,<!-- 向 idt_task 写入记录，并列出需要赋值的数据库列 -->
+                              call_mode, model_name, status, create_by)<!-- 列出 SQL 片段或写入语句中要使用的列 call_mode, model_name, status, create_by) -->
+        VALUES (#{taskNo}, #{submitterId}, #{mediaType}, #{subType}, #{fileId}, #{clientType},<!-- 按列顺序绑定待写入的对象字段 -->
+                #{callMode}, #{modelName}, #{status}, #{createBy})<!-- 继续按列的顺序绑定这一行列出的对象字段 -->
+    </insert><!-- 结束 insert 定义，后续内容不属于此节点 -->
 
-    <select id="selectTaskById" resultMap="idtTaskMap">
-        SELECT <include refid="idtTaskColumns"/>
-        FROM idt_task
-        WHERE id = #{id} AND is_deleted = 0
-    </select>
+    <select id="selectTaskById" resultMap="idtTaskMap"><!-- 按主键读取未删除的任务 -->
+        SELECT <include refid="idtTaskColumns"/><!-- 选择查询输出的列 <include refid="idtTaskColumns"/>，供结果映射读取 -->
+        FROM idt_task<!-- 从 idt_task 读取记录 -->
+        WHERE id = #{id} AND is_deleted = 0<!-- 仅匹配 id = #{id} AND is_deleted = 0 的记录 -->
+    </select><!-- 结束 select 定义，后续内容不属于此节点 -->
 
-    <select id="selectDetailById" resultMap="idtTaskDetailMap">
-        SELECT <include refid="idtTaskVoColumns"/>,
-               r.id AS result_id,
-               r.species_id,
-               r.species_name,
-               r.score,
-               r.rank_no,
-               r.individual_no,
-               r.is_top,
-               r.target_count,
-               r.boxes_json,
-               r.source
-        FROM idt_task t
-        LEFT JOIN idt_result r
-               ON r.task_id = t.id
-        WHERE t.id = #{id} AND t.is_deleted = 0
-        ORDER BY r.rank_no ASC, r.id ASC
-    </select>
+    <select id="selectDetailById" resultMap="idtTaskDetailMap"><!-- 按主键查询任务及全部候选 -->
+        SELECT <include refid="idtTaskVoColumns"/>,<!-- 选择查询输出的列 <include refid="idtTaskVoColumns"/>,，供结果映射读取 -->
+               r.id AS result_id,<!-- 从候选表读取记录主键，使用别名 result_id -->
+               r.species_id,<!-- 从候选表读取物种图鉴主键 -->
+               r.species_name,<!-- 从候选表读取候选物种中文名 -->
+               r.scientific_name,<!-- 从候选表读取物种学名 -->
+               r.score,<!-- 从候选表读取模型给出的置信度 -->
+               r.rank_no,<!-- 从候选表读取候选排名 -->
+               r.individual_no,<!-- 从候选表读取参考图对应的个体编号 -->
+               r.is_top,<!-- 从候选表读取是否为最高排名候选 -->
+               r.target_count,<!-- 从候选表读取航拍目标总数 -->
+               r.boxes_json,<!-- 从候选表读取目标标注框的 JSON -->
+               r.source<!-- 从候选表读取识别结果来源 -->
+        FROM idt_task t<!-- 从 idt_task t 读取记录 -->
+        LEFT JOIN idt_result r<!-- 左联接候选结果，保留没有识别结果的任务 -->
+               ON r.task_id = t.id<!-- 按候选的任务主键关联任务 -->
+        WHERE t.id = #{id} AND t.is_deleted = 0<!-- 仅匹配 t.id = #{id} AND t.is_deleted = 0 的记录 -->
+        ORDER BY r.rank_no ASC, r.id ASC<!-- 按 r.rank_no ASC, r.id ASC 排序，保证返回顺序稳定 -->
+    </select><!-- 结束 select 定义，后续内容不属于此节点 -->
 
     <!-- 每个任务至多一条 is_top = 1 的结果，因此联接不会放大行数 -->
-    <select id="pageTask" resultMap="idtTaskRowMap">
-        SELECT <include refid="idtTaskVoColumns"/>,
-               r.species_id AS top_species_id,
-               r.species_name AS top_species_name,
-               r.score AS top_score,
-               r.target_count AS top_target_count,
-               r.source AS result_source
-        FROM idt_task t
-        LEFT JOIN idt_result r
-               ON r.task_id = t.id AND r.is_top = 1
-        <include refid="idtTaskWhere"/>
-        ORDER BY t.create_time DESC, t.id DESC
-        LIMIT #{offset}, #{pageSize}
-    </select>
+    <sql id="taskRowColumns"><!-- 定义可通过 include 复用的 SQL 片段 taskRowColumns -->
+        SELECT <include refid="idtTaskVoColumns"/>,<!-- 选择查询输出的列 <include refid="idtTaskVoColumns"/>,，供结果映射读取 -->
+               r.species_id AS top_species_id,<!-- 从候选表读取物种图鉴主键，使用别名 top_species_id -->
+               r.species_name AS top_species_name,<!-- 从候选表读取候选物种中文名，使用别名 top_species_name -->
+               r.individual_no AS top_individual_no,<!-- 从候选表读取参考图对应的个体编号，使用别名 top_individual_no -->
+               r.scientific_name AS top_scientific_name,<!-- 从候选表读取物种学名，使用别名 top_scientific_name -->
+               r.score AS top_score,<!-- 从候选表读取模型给出的置信度，使用别名 top_score -->
+               r.target_count AS top_target_count,<!-- 从候选表读取航拍目标总数，使用别名 top_target_count -->
+               r.source AS result_source<!-- 从候选表读取识别结果来源，使用别名 result_source -->
+        FROM idt_task t<!-- 从 idt_task t 读取记录 -->
+        LEFT JOIN idt_result r<!-- 左联接候选结果，保留没有识别结果的任务 -->
+               ON r.task_id = t.id AND r.is_top = 1<!-- 按候选的任务主键关联任务，只保留首选候选 -->
+    </sql><!-- 结束 sql 定义，后续内容不属于此节点 -->
 
-    <select id="countTask" resultType="int">
-        SELECT COUNT(1)
-        FROM idt_task t
-        LEFT JOIN idt_result r
-               ON r.task_id = t.id AND r.is_top = 1
-        <include refid="idtTaskWhere"/>
-    </select>
+    <select id="pageTask" resultMap="idtTaskRowMap"><!-- 按条件和分页范围查询任务及首选候选 -->
+        <include refid="taskRowColumns"/><!-- 展开共用 SQL 片段 taskRowColumns -->
+        <include refid="idtTaskWhere"/><!-- 展开共用 SQL 片段 idtTaskWhere -->
+        ORDER BY t.create_time DESC, t.id DESC<!-- 按 t.create_time DESC, t.id DESC 排序，保证返回顺序稳定 -->
+        LIMIT #{offset}, #{pageSize}<!-- 按起始偏移量与每页条数截取当前页 -->
+    </select><!-- 结束 select 定义，后续内容不属于此节点 -->
 
-    <select id="listByFile" resultMap="idtTaskRowMap">
-        SELECT <include refid="idtTaskVoColumns"/>,
-               r.species_id AS top_species_id,
-               r.species_name AS top_species_name,
-               r.score AS top_score,
-               r.target_count AS top_target_count,
-               r.source AS result_source
-        FROM idt_task t
-        LEFT JOIN idt_result r
-               ON r.task_id = t.id AND r.is_top = 1
-        WHERE t.file_id = #{fileId}
-          AND t.is_deleted = 0
-          AND t.id != #{excludeId}
-        <if test="submitterId != null">
-          AND t.submitter_id = #{submitterId}
-        </if>
-        ORDER BY t.create_time DESC, t.id DESC
-        LIMIT 20
-    </select>
+    <select id="countTask" resultType="int"><!-- 统计符合列表筛选条件的任务数 -->
+        SELECT COUNT(1)<!-- 统计符合查询条件的记录条数 -->
+        FROM idt_task t<!-- 从 idt_task t 读取记录 -->
+        LEFT JOIN idt_result r<!-- 左联接候选结果，保留没有识别结果的任务 -->
+               ON r.task_id = t.id AND r.is_top = 1<!-- 按候选的任务主键关联任务，只保留首选候选 -->
+        <include refid="idtTaskWhere"/><!-- 展开共用 SQL 片段 idtTaskWhere -->
+    </select><!-- 结束 select 定义，后续内容不属于此节点 -->
+
+    <select id="groupTasks" resultType="map"><!-- 按状态和错误码聚合任务数量及耗时 -->
+        SELECT t.status AS status, t.error_code AS errorCode, COUNT(*) AS quantity,<!-- 选择查询输出的列 t.status AS status, t.error_code AS errorCode, COUNT(*) AS quantity,，供结果映射读取 -->
+               COUNT(t.cost_ms) AS timed, COALESCE(SUM(t.cost_ms), 0) AS duration<!-- 分别统计有耗时的条数和耗时总和，无耗时时总和取零 -->
+        FROM idt_task t<!-- 从 idt_task t 读取记录 -->
+        LEFT JOIN idt_result r ON r.task_id = t.id AND r.is_top = 1<!-- 左联接候选结果，保留没有识别结果的任务 -->
+        <include refid="idtTaskWhere"/><!-- 展开共用 SQL 片段 idtTaskWhere -->
+        GROUP BY t.status, t.error_code<!-- 按任务状态与错误码分组，分别聚合计数和耗时 -->
+        ORDER BY quantity DESC<!-- 按 quantity DESC 排序，保证返回顺序稳定 -->
+    </select><!-- 结束 select 定义，后续内容不属于此节点 -->
+
+    <select id="listSubmitters" resultType="com.senzhi.module.idt.vo.IdentifyTaskVO"><!-- 查询提交过识图任务的用户 -->
+        SELECT DISTINCT submitter_id AS submitterId FROM idt_task WHERE is_deleted = 0 ORDER BY submitter_id<!-- 查询未删除任务的提交人主键，去重后按主键排序 -->
+    </select><!-- 结束 select 定义，后续内容不属于此节点 -->
+
+    <select id="listByFile" resultMap="idtTaskRowMap"><!-- 查询同一文件的近期历史任务 -->
+        <include refid="taskRowColumns"/><!-- 展开共用 SQL 片段 taskRowColumns -->
+        WHERE t.file_id = #{fileId}<!-- 仅匹配 t.file_id = #{fileId} 的记录 -->
+          AND t.is_deleted = 0<!-- 进一步限定 t.is_deleted = 0 -->
+          AND t.id != #{excludeId}<!-- 进一步限定 t.id != #{excludeId} -->
+        <if test="submitterId != null"><!-- 只在 submitterId != null 成立时拼入下方片段 -->
+          AND t.submitter_id = #{submitterId}<!-- 进一步限定 t.submitter_id = #{submitterId} -->
+        </if><!-- 结束 if 定义，后续内容不属于此节点 -->
+        ORDER BY t.create_time DESC, t.id DESC<!-- 按 t.create_time DESC, t.id DESC 排序，保证返回顺序稳定 -->
+        LIMIT 20<!-- 只取前 20 条匹配记录 -->
+    </select><!-- 结束 select 定义，后续内容不属于此节点 -->
 
     <!-- 任务编号唯一约束覆盖已删除记录，所以这里故意不加 is_deleted 条件 -->
-    <select id="selectMaxSeq" resultType="java.lang.Integer">
-        SELECT MAX(CAST(SUBSTRING(task_no, #{seqStart}) AS UNSIGNED))
-        FROM idt_task
-        WHERE task_no LIKE CONCAT(#{prefix}, '%')
-    </select>
+    <select id="selectMaxSeq" resultType="java.lang.Integer"><!-- 查找指定编号前缀下的最大序号 -->
+        SELECT MAX(CAST(SUBSTRING(task_no, #{seqStart}) AS UNSIGNED))<!-- 截取任务编号的数字部分并求最大值，供生成下一个编号 -->
+        FROM idt_task<!-- 从 idt_task 读取记录 -->
+        WHERE task_no LIKE CONCAT(#{prefix}, '%')<!-- 按同一编号前缀筛选任务，已删除记录也参与序号查找 -->
+    </select><!-- 结束 select 定义，后续内容不属于此节点 -->
 
     <!-- 口径：按任务主键计数，不含已删除；供个人中心等只读引用 -->
-    <select id="countBySubmitter" resultType="int">
-        SELECT COUNT(1)
-        FROM idt_task
-        WHERE submitter_id = #{submitterId} AND is_deleted = 0
-    </select>
+    <select id="countBySubmitter" resultType="int"><!-- 统计指定提交人的未删除任务数量 -->
+        SELECT COUNT(1)<!-- 统计符合查询条件的记录条数 -->
+        FROM idt_task<!-- 从 idt_task 读取记录 -->
+        WHERE submitter_id = #{submitterId} AND is_deleted = 0<!-- 仅匹配 submitter_id = #{submitterId} AND is_deleted = 0 的记录 -->
+    </select><!-- 结束 select 定义，后续内容不属于此节点 -->
 
-    <select id="listUnfinishedIds" resultType="java.lang.Long">
-        SELECT id
-        FROM idt_task
-        WHERE status IN ('PENDING', 'PROCESSING') AND is_deleted = 0
-        ORDER BY id ASC
-    </select>
+    <select id="listUnfinishedIds" resultType="java.lang.Long"><!-- 读取待处理和处理中的任务主键 -->
+        SELECT id<!-- 选择查询输出的列 id，供结果映射读取 -->
+        FROM idt_task<!-- 从 idt_task 读取记录 -->
+        WHERE status IN ('PENDING', 'PROCESSING') AND is_deleted = 0<!-- 仅匹配 status IN ('PENDING', 'PROCESSING') AND is_deleted = 0 的记录 -->
+        ORDER BY id ASC<!-- 按 id ASC 排序，保证返回顺序稳定 -->
+    </select><!-- 结束 select 定义，后续内容不属于此节点 -->
 
-    <update id="updateToProcessing">
-        UPDATE idt_task
-        SET status = 'PROCESSING',
-            start_time = #{startTime}
-        WHERE id = #{id} AND status = 'PENDING' AND is_deleted = 0
-    </update>
+    <update id="updateToProcessing"><!-- 条件更新任务状态为处理中 -->
+        UPDATE idt_task<!-- 更新 idt_task 表中匹配后续条件的记录 -->
+        SET status = 'PROCESSING',<!-- 把处理状态更新为 PROCESSING -->
+            start_time = #{startTime}<!-- 将开始处理时间更新为 #{startTime} -->
+        WHERE id = #{id} AND status = 'PENDING' AND is_deleted = 0<!-- 仅匹配 id = #{id} AND status = 'PENDING' AND is_deleted = 0 的记录 -->
+    </update><!-- 结束 update 定义，后续内容不属于此节点 -->
 
-    <update id="updateToSuccess">
-        UPDATE idt_task
-        SET status = 'SUCCESS',
-            <if test="modelName != null and modelName != ''">model_name = #{modelName},</if>
-            error_code = NULL,
-            error_msg = NULL,
-            end_time = #{endTime},
-            cost_ms = #{costMs}
-        WHERE id = #{id} AND status = 'PROCESSING' AND is_deleted = 0
-    </update>
+    <update id="updateToSuccess"><!-- 把处理中的任务更新为成功 -->
+        UPDATE idt_task<!-- 更新 idt_task 表中匹配后续条件的记录 -->
+        SET status = 'SUCCESS',<!-- 把处理状态更新为 SUCCESS -->
+            <if test="modelName != null and modelName != ''">model_name = #{modelName},</if><!-- 模型名非空时才覆盖原模型名称 -->
+            error_code = NULL,<!-- 将错误码更新为 NULL -->
+            error_msg = NULL,<!-- 将失败原因更新为 NULL -->
+            end_time = #{endTime},<!-- 将处理结束时间更新为 #{endTime} -->
+            cost_ms = #{costMs}<!-- 将耗时（毫秒）更新为 #{costMs} -->
+        WHERE id = #{id} AND status = 'PROCESSING' AND is_deleted = 0<!-- 仅匹配 id = #{id} AND status = 'PROCESSING' AND is_deleted = 0 的记录 -->
+    </update><!-- 结束 update 定义，后续内容不属于此节点 -->
 
-    <update id="updateToFailed">
-        UPDATE idt_task
-        SET status = 'FAILED',
-            error_code = #{errorCode},
-            error_msg = #{errorMsg},
-            end_time = #{endTime},
-            cost_ms = #{costMs}
-        WHERE id = #{id} AND status IN ('PENDING', 'PROCESSING') AND is_deleted = 0
-    </update>
+    <update id="updateToFailed"><!-- 把未结束任务更新为失败 -->
+        UPDATE idt_task<!-- 更新 idt_task 表中匹配后续条件的记录 -->
+        SET status = 'FAILED',<!-- 把处理状态更新为 FAILED -->
+            error_code = #{errorCode},<!-- 将错误码更新为 #{errorCode} -->
+            error_msg = #{errorMsg},<!-- 将失败原因更新为 #{errorMsg} -->
+            end_time = #{endTime},<!-- 将处理结束时间更新为 #{endTime} -->
+            cost_ms = #{costMs}<!-- 将耗时（毫秒）更新为 #{costMs} -->
+        WHERE id = #{id} AND status IN ('PENDING', 'PROCESSING') AND is_deleted = 0<!-- 仅匹配 id = #{id} AND status IN ('PENDING', 'PROCESSING') AND is_deleted = 0 的记录 -->
+    </update><!-- 结束 update 定义，后续内容不属于此节点 -->
 
-    <update id="logicDelete">
-        UPDATE idt_task
-        SET is_deleted = 1,
-            update_by = #{updateBy},
-            update_time = NOW()
-        WHERE id = #{id} AND is_deleted = 0 AND status IN ('SUCCESS', 'FAILED')
-    </update>
+    <update id="logicDelete"><!-- 把符合状态要求的单条任务标记为删除 -->
+        UPDATE idt_task<!-- 更新 idt_task 表中匹配后续条件的记录 -->
+        SET is_deleted = 1,<!-- 设置逻辑删除标记，保留数据库中的原始记录 -->
+            update_by = #{updateBy},<!-- 将最后修改人主键更新为 #{updateBy} -->
+            update_time = NOW()<!-- 将最后修改时间更新为 NOW() -->
+        WHERE id = #{id} AND is_deleted = 0 AND status IN ('SUCCESS', 'FAILED')<!-- 仅匹配 id = #{id} AND is_deleted = 0 AND status IN ('SUCCESS', 'FAILED') 的记录 -->
+    </update><!-- 结束 update 定义，后续内容不属于此节点 -->
 
-    <update id="batchLogicDelete">
-        UPDATE idt_task
-        SET is_deleted = 1,
-            update_by = #{updateBy},
-            update_time = NOW()
-        WHERE id IN
-        <foreach collection="ids" item="id" open="(" separator="," close=")">
-            #{id}
-        </foreach>
-          AND is_deleted = 0 AND status IN ('SUCCESS', 'FAILED')
-    </update>
+    <update id="batchLogicDelete"><!-- 一次标记多条已结束任务为删除 -->
+        UPDATE idt_task<!-- 更新 idt_task 表中匹配后续条件的记录 -->
+        SET is_deleted = 1,<!-- 设置逻辑删除标记，保留数据库中的原始记录 -->
+            update_by = #{updateBy},<!-- 将最后修改人主键更新为 #{updateBy} -->
+            update_time = NOW()<!-- 将最后修改时间更新为 NOW() -->
+        WHERE id IN<!-- 仅更新下方集合包含的任务 -->
+        <foreach collection="ids" item="id" open="(" separator="," close=")"><!-- 逐个绑定任务主键，用逗号分隔并加括号组成 IN 参数列表 -->
+            #{id}<!-- 用预编译参数绑定当前循环中的任务主键 -->
+        </foreach><!-- 结束 foreach 定义，后续内容不属于此节点 -->
+          AND is_deleted = 0 AND status IN ('SUCCESS', 'FAILED')<!-- 进一步限定 is_deleted = 0 AND status IN ('SUCCESS', 'FAILED') -->
+    </update><!-- 结束 update 定义，后续内容不属于此节点 -->
 
-</mapper>
+</mapper><!-- 结束 mapper 定义，后续内容不属于此节点 -->
