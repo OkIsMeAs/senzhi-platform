@@ -84,8 +84,7 @@
 
         var canManage = ${knCanManage};
         var graphChart = null;
-        var graphNodes = {};
-        var graphRelations = [];
+        var graphLinks = [];
         var lastEntityPage = null;
         var lastRelPage = null;
         var relationText = {FOOD: '食物', HABITAT: '生境', CLASSIFY: '分类', ECOLOGY: '生态'};
@@ -112,55 +111,30 @@
 
         function loadGraph() {
             $('#graphPanel').empty();
+            $('#graphTip').text('仅展示已发布的知识关系，可拖拽与缩放；点击节点查看关联关系');
+            var type = $('#graphTypeSel').val();
             sz.ajax({
-                url: sz.ctx + '/kn/knowledge/relation/page', type: 'get',
-                data: {auditStatus: 'PUBLISHED', pageNum: 1, pageSize: 100},
+                url: sz.ctx + '/kn/knowledge/graph', type: 'get',
+                data: {relationType: type || '', limit: 200},
                 error: function () {
                     $('#graphBox').html(kn.empty('图谱加载失败，请检查网络后重试',
                         '<div style="margin-top:10px"><a href="javascript:void(0);" id="btnGraphRetry">重新加载</a></div>'));
                     $('#btnGraphRetry').on('click', loadGraph);
                 },
-                success: function (page) {
-                    var list = (page && page.list) || [];
-                    var total = (page && page.total) || list.length;
-                    if (!list.length) {
-                        $('#graphBox').html(kn.empty('暂无已发布的知识关系'));
+                success: function (data) {
+                    var links = (data && data.links) || [];
+                    var total = (data && data.total) || links.length;
+                    if (!links.length) {
+                        $('#graphBox').html(kn.empty(type ? '该关系类型下暂无已发布关系' : '暂无已发布的知识关系'));
                         return;
                     }
-                    if (total > 200) {
-                        $('#graphTip').text('已发布关系共 ' + total + ' 条，图谱仅展示前 200 条，'
+                    if (total > links.length) {
+                        $('#graphTip').text('已发布关系共 ' + total + ' 条，图谱仅展示前 ' + links.length + ' 条，'
                             + '完整数据请到「知识关系」页查看');
                     }
-                    loadEntityIntro(function () {
-                        renderGraph(list);
-                    });
+                    renderGraph(data);
                 }
             });
-        }
-
-        /** 生境等实体的简介来自实体表，图谱节点提示与侧栏都要用。 */
-        function loadEntityIntro(done) {
-            sz.ajax({
-                url: sz.ctx + '/kn/knowledge/entity/page', type: 'get',
-                data: {pageNum: 1, pageSize: 100},
-                success: function (page) {
-                    ((page && page.list) || []).forEach(function (e) {
-                        graphNodes['ENTITY:' + e.id] = {intro: e.intro || '', source: e.source || ''};
-                    });
-                    if (done) {
-                        done();
-                    }
-                },
-                error: function () {
-                    if (done) {
-                        done();
-                    }
-                }
-            });
-        }
-
-        function nodeKey(type, id) {
-            return type + ':' + id;
         }
 
         /** 力导布局会把节点推到画布外，布局稳定后按节点包围盒缩放居中。 */
@@ -191,48 +165,33 @@
             });
         }
 
-        function renderGraph(list, retry) {
-            var type = $('#graphTypeSel').val();
-            var rows = list.filter(function (r) {
-                return !type || r.relationType === type;
-            });
-            if (!rows.length) {
-                $('#graphBox').html(kn.empty('该关系类型下暂无已发布关系'));
-                return;
-            }
+        function renderGraph(data, retry) {
             if (!document.getElementById('graphBox').clientHeight) {
                 // 标签页刚切换时容器还没显示，此时初始化会得到 0 高度
                 if ((retry || 0) < 20) {
                     setTimeout(function () {
-                        renderGraph(list, (retry || 0) + 1);
+                        renderGraph(data, (retry || 0) + 1);
                     }, 120);
                 }
                 return;
             }
-            graphRelations = rows;
-            var nodes = [], links = [], seen = {};
-            rows.forEach(function (r) {
-                [[r.subjectType, r.subjectId, r.subjectName], [r.objectType, r.objectId, r.objectName]]
-                    .forEach(function (item) {
-                        var key = nodeKey(item[0], item[1]);
-                        if (seen[key]) {
-                            return;
-                        }
-                        seen[key] = true;
-                        var extra = graphNodes[key] || {};
-                        nodes.push({
-                            id: key, name: item[2] || (typeText[item[0]] + ' ' + item[1]),
-                            nodeType: item[0], rawId: item[1], intro: extra.intro || '', source: extra.source || '',
-                            symbolSize: item[0] === 'SPECIES' ? 34 : 26,
-                            category: typeText[item[0]] || item[0],
-                            itemStyle: {color: categoryColor[item[0]] || '#b7c9c0'}
-                        });
-                    });
-                links.push({
-                    source: nodeKey(r.subjectType, r.subjectId), target: nodeKey(r.objectType, r.objectId),
-                    relationType: r.relationType, description: r.description || '', source2: r.source || '',
+            graphLinks = data.links || [];
+            var nodes = (data.nodes || []).map(function (n) {
+                return {
+                    id: n.id, name: n.name || ((typeText[n.nodeType] || n.nodeType) + ' ' + n.refId),
+                    nodeType: n.nodeType, rawId: n.refId, intro: n.intro || '', source: n.source || '',
+                    symbolSize: n.nodeType === 'SPECIES' ? 34 : 26,
+                    category: typeText[n.nodeType] || n.nodeType,
+                    itemStyle: {color: categoryColor[n.nodeType] || '#b7c9c0'}
+                };
+            });
+            var links = graphLinks.map(function (r) {
+                return {
+                    source: r.source, target: r.target,
+                    relationType: r.relationType, description: r.description || '',
+                    relationSource: r.relationSource || '',
                     label: {show: true, formatter: relationText[r.relationType] || r.relationType}
-                });
+                };
             });
 
             $('#graphBox').empty();
@@ -248,7 +207,7 @@
                             var d = params.data;
                             return '关系：' + (relationText[d.relationType] || d.relationType)
                                 + '<br>说明：' + kn.esc(d.description || '—')
-                                + '<br>来源：' + kn.esc(d.source2 || '—');
+                                + '<br>来源：' + kn.esc(d.relationSource || '—');
                         }
                         var n = params.data;
                         var html = kn.esc(n.name) + '（' + (typeText[n.nodeType] || n.nodeType) + '）';
@@ -289,7 +248,7 @@
 
         /** 点击节点：列出与该节点相关的全部关系，并给出详情与观察记录入口。 */
         function showNodePanel(node) {
-            var related = graphRelations.filter(function (r) {
+            var related = graphLinks.filter(function (r) {
                 return (r.subjectType === node.nodeType && String(r.subjectId) === String(node.rawId))
                     || (r.objectType === node.nodeType && String(r.objectId) === String(node.rawId));
             });
@@ -318,7 +277,7 @@
                     + ' <em>' + (relationText[r.relationType] || r.relationType) + '</em> '
                     + nodeLink(r.objectType, r.objectId, r.objectName)
                     + (r.description ? '<div class="sz-tip">' + kn.esc(r.description) + '</div>' : '')
-                    + (r.source ? '<div class="sz-tip">来源：' + kn.esc(r.source) + '</div>' : '')
+                    + (r.relationSource ? '<div class="sz-tip">来源：' + kn.esc(r.relationSource) + '</div>' : '')
                     + '</div>';
             });
             html += '</div>';

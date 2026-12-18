@@ -208,6 +208,21 @@
         WHERE r.id = #{id} AND r.is_deleted = 0
     </select>
 
+    <!-- 图谱同步：与图谱页一致，只取已发布且两端可见的关系，由 Neo4j 负责展示查询 -->
+    <select id="listGraphRelations" resultMap="relationMap">
+        SELECT r.id, r.subject_type, r.subject_id, r.relation_type, r.object_type, r.object_id,
+               r.description, r.source, r.audit_status, r.create_by, r.create_time, r.update_by,
+               r.update_time, r.is_deleted,
+               COALESCE(s.cn_name, st.taxon_name) AS subject_name,
+               COALESCE(e.entity_name, ot.taxon_name) AS object_name,
+               e.intro AS object_intro, e.source AS object_source
+        FROM kn_knowledge_relation r
+        <include refid="relationEndpoints"/>
+        <include refid="relationWhere"/>
+        ORDER BY r.id DESC
+        LIMIT #{limit}
+    </select>
+
     <select id="countRelationBySubject" resultType="int">
         SELECT COUNT(1) FROM kn_knowledge_relation
         WHERE subject_type = #{subjectType} AND subject_id = #{subjectId} AND is_deleted = 0

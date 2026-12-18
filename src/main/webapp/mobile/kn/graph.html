@@ -46,49 +46,40 @@
         var tip = document.querySelector('#graphTip');
         var panel = document.querySelector('#nodePanel');
         var chart = null;
-        var relations = [];
-        var intros = {};
+        var links = [];
 
         km.topbar(speciesId ? '物种关系图谱' : '关系图谱', 'javascript:history.back();');
 
         function load() {
             tip.textContent = '加载中…';
-            var data = {auditStatus: 'PUBLISHED', pageNum: 1, pageSize: 100};
+            var data = {limit: 100};
+            if (typeSel.value) {
+                data.relationType = typeSel.value;
+            }
             if (speciesId) {
                 data.nodeType = 'SPECIES';
                 data.nodeId = speciesId;
             }
             sz.ajax({
-                url: sz.ctx + '/home/knowledge/relation/page', type: 'get', data: data,
+                url: sz.ctx + '/home/knowledge/graph', type: 'get', data: data,
                 error: function (res) {
                     tip.textContent = '';
                     document.querySelector('#graphBox').innerHTML = km.failState(res);
                 },
-                success: function (page) {
-                    var list = (page && page.list) || [];
-                    var total = (page && page.total) || list.length;
-                    tip.textContent = total > 100
-                        ? '已发布关系共 ' + total + ' 条，图谱展示前 100 条' : '';
-                    if (!list.length) {
-                        document.querySelector('#graphBox').innerHTML = km.empty('暂无已发布的知识关系');
+                success: function (graph) {
+                    var rows = (graph && graph.links) || [];
+                    var total = (graph && graph.total) || rows.length;
+                    tip.textContent = total > rows.length
+                        ? '已发布关系共 ' + total + ' 条，图谱展示前 ' + rows.length + ' 条' : '';
+                    if (!rows.length) {
+                        document.querySelector('#graphBox').innerHTML =
+                            km.empty(typeSel.value ? '该关系类型下暂无已发布关系' : '暂无已发布的知识关系');
                         return;
                     }
-                    intros = {};
-                    list.forEach(function (relation) {
-                        if (relation.objectType === 'ENTITY') {
-                            intros['ENTITY:' + relation.objectId] = {
-                                intro: relation.objectIntro || '', source: relation.objectSource || ''
-                            };
-                        }
-                    });
-                    relations = list;
-                    render();
+                    links = rows;
+                    render(graph);
                 }
             });
-        }
-
-        function nodeKey(type, id) {
-            return type + ':' + id;
         }
 
         /** 力导布局会把节点推到画布外，布局稳定后按节点包围盒缩放居中，保证手机上一屏能看全。 */
@@ -118,43 +109,26 @@
             });
         }
 
-        function render() {
-            var type = typeSel.value;
-            var rows = relations.filter(function (r) {
-                return !type || r.relationType === type;
-            });
+        function render(graph) {
             var graphBox = document.querySelector('#graphBox');
-            if (!rows.length) {
-                graphBox.innerHTML = km.empty('该关系类型下暂无已发布关系');
-                return;
-            }
-            var nodes = [], links = [], seen = {};
-            rows.forEach(function (r) {
-                [[r.subjectType, r.subjectId, r.subjectName], [r.objectType, r.objectId, r.objectName]]
-                    .forEach(function (item) {
-                        var key = nodeKey(item[0], item[1]);
-                        if (seen[key]) {
-                            return;
-                        }
-                        seen[key] = true;
-                        var extra = intros[key] || {};
-                        nodes.push({
-                            id: key,
-                            name: item[2] || (km.nodeTypeText[item[0]] + ' ' + item[1]),
-                            nodeType: item[0], rawId: item[1],
-                            intro: extra.intro || '', source: extra.source || '',
-                            symbolSize: item[0] === 'SPECIES' ? 26 : 20,
-                            category: km.nodeTypeText[item[0]] || item[0],
-                            itemStyle: {color: km.nodeColor[item[0]] || '#616161'}
-                        });
-                    });
-                links.push({
-                    source: nodeKey(r.subjectType, r.subjectId),
-                    target: nodeKey(r.objectType, r.objectId),
+            var nodes = (graph.nodes || []).map(function (n) {
+                return {
+                    id: n.id,
+                    name: n.name || (km.nodeTypeText[n.nodeType] + ' ' + n.refId),
+                    nodeType: n.nodeType, rawId: n.refId,
+                    intro: n.intro || '', source: n.source || '',
+                    symbolSize: n.nodeType === 'SPECIES' ? 26 : 20,
+                    category: km.nodeTypeText[n.nodeType] || n.nodeType,
+                    itemStyle: {color: km.nodeColor[n.nodeType] || '#616161'}
+                };
+            });
+            var chartLinks = links.map(function (r) {
+                return {
+                    source: r.source, target: r.target,
                     relationType: r.relationType,
-                    description: r.description || '', from: r.source || '',
+                    description: r.description || '', relationSource: r.relationSource || '',
                     label: {show: true, formatter: km.relationText[r.relationType] || r.relationType}
-                });
+                };
             });
 
             graphBox.innerHTML = '';
@@ -170,7 +144,7 @@
                             var d = params.data;
                             return '关系：' + km.esc(km.relationText[d.relationType] || d.relationType)
                                 + '<br>说明：' + km.esc(d.description || '—')
-                                + '<br>来源：' + km.esc(d.from || '—');
+                                + '<br>来源：' + km.esc(d.relationSource || '—');
                         }
                         var n = params.data;
                         var html = km.esc(n.name) + '（' + km.esc(km.nodeTypeText[n.nodeType] || n.nodeType) + '）';
@@ -193,7 +167,7 @@
                         {name: '知识实体', itemStyle: {color: km.nodeColor.ENTITY}},
                         {name: '观察记录', itemStyle: {color: km.nodeColor.OBSERVATION}}
                     ],
-                    data: nodes, links: links,
+                    data: nodes, links: chartLinks,
                     label: {show: true, position: 'right', fontSize: 11},
                     edgeSymbol: ['none', 'arrow'], edgeSymbolSize: 6,
                     edgeLabel: {show: true, fontSize: 10, color: '#616161'},
@@ -211,7 +185,7 @@
         }
 
         function showNode(node) {
-            var related = relations.filter(function (r) {
+            var related = links.filter(function (r) {
                 return (r.subjectType === node.nodeType && String(r.subjectId) === String(node.rawId))
                     || (r.objectType === node.nodeType && String(r.objectId) === String(node.rawId));
             });
@@ -242,7 +216,7 @@
                     + '<em>' + km.esc(km.relationText[r.relationType] || r.relationType) + '</em>'
                     + nodeLink(r.objectType, r.objectId, r.objectName)
                     + (r.description ? '<div class="km-tip">' + km.esc(r.description) + '</div>' : '')
-                    + (r.source ? '<div class="km-tip">来源：' + km.esc(r.source) + '</div>' : '')
+                    + (r.relationSource ? '<div class="km-tip">来源：' + km.esc(r.relationSource) + '</div>' : '')
                     + '</div>';
             });
             panel.innerHTML = html;
@@ -262,7 +236,7 @@
         }
 
         document.querySelector('#btnReload').addEventListener('click', load);
-        typeSel.addEventListener('change', render);
+        typeSel.addEventListener('change', load);
         window.addEventListener('resize', function () {
             if (chart) {
                 chart.resize();

@@ -100,6 +100,15 @@ public interface KnowledgeMapper {
     KnKnowledgeRelation detailRelation(@Param("id") Long id);
 
     /**
+     * 查询需要同步到 Neo4j 图谱的关系，带出两端展示名与实体简介。
+     *
+     * @param q     查询条件，调用方固定传入已发布状态
+     * @param limit 最大条数
+     * @return 关系集合
+     */
+    List<KnKnowledgeRelation> listGraphRelations(@Param("q") RelationQuery q, @Param("limit") int limit);
+
+    /**
      * 新增知识关系。
      *
      * @param relation 关系对象

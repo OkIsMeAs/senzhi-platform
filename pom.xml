@@ -34,6 +34,10 @@
     <jstl.version>1.2</jstl.version>
     <fileupload.version>1.3.3</fileupload.version>
     <commons.io.version>2.6</commons.io.version>
+
+    <!-- 知识图谱（M2）：JDK 8 兼容的 Neo4j 官方驱动，连接 Neo4j 5.26 -->
+    <neo4j.version>4.4.12</neo4j.version>
+    <javax.annotation.version>1.2</javax.annotation.version>
   </properties>
 
   <dependencies>
@@ -93,6 +97,13 @@
       <version>${mysql.version}</version>
     </dependency>
 
+    <!-- ================= 知识图谱：Neo4j 驱动 ================= -->
+    <dependency>
+      <groupId>org.neo4j.driver</groupId>
+      <artifactId>neo4j-java-driver</artifactId>
+      <version>${neo4j.version}</version>
+    </dependency>
+
     <!-- ================= JSON 序列化 ================= -->
     <dependency>
       <groupId>com.fasterxml.jackson.core</groupId>
@@ -131,6 +142,13 @@
       <groupId>javax.servlet</groupId>
       <artifactId>javax.servlet-api</artifactId>
       <version>${servlet.version}</version>
+      <scope>provided</scope>
+    </dependency>
+    <!-- JDK 11+ 编译时需要；运行时由 Tomcat 的 annotations-api.jar 提供 -->
+    <dependency>
+      <groupId>javax.annotation</groupId>
+      <artifactId>javax.annotation-api</artifactId>
+      <version>${javax.annotation.version}</version>
       <scope>provided</scope>
     </dependency>
     <dependency>

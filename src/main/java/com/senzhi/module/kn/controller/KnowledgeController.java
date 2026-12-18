@@ -22,10 +22,12 @@ import com.senzhi.common.Result;
 import com.senzhi.common.SessionKeys;
 import com.senzhi.module.kn.constant.KnConstants;
 import com.senzhi.module.kn.pojo.BatchResult;
+import com.senzhi.module.kn.pojo.KnGraphData;
 import com.senzhi.module.kn.pojo.KnKnowledgeEntity;
 import com.senzhi.module.kn.pojo.KnKnowledgeRelation;
 import com.senzhi.module.kn.query.EntityQuery;
 import com.senzhi.module.kn.query.RelationQuery;
+import com.senzhi.module.kn.service.KnowledgeGraphService;
 import com.senzhi.module.kn.service.KnowledgeService;
 import com.senzhi.module.kn.util.KnRoleUtil;
 
@@ -40,6 +42,9 @@ public class KnowledgeController {
 
     @Autowired
     private KnowledgeService knowledgeService;
+
+    @Autowired
+    private KnowledgeGraphService knowledgeGraphService;
 
     @GetMapping("/knowledge")
     public String pageView() {
@@ -82,13 +87,23 @@ public class KnowledgeController {
         return Result.ok(knowledgeService.batchRemoveEntity(ids, currentId(session)));
     }
 
-    @GetMapping({"/knowledge/relation/page", "/relation/graph"})
+    @GetMapping("/knowledge/relation/page")
     @ResponseBody
     public Result<PageResult<KnKnowledgeRelation>> relationPage(@ModelAttribute RelationQuery query,
                                                                 HttpSession session) {
         PageResult<KnKnowledgeRelation> page = KnRoleUtil.canManage(currentUser(session))
                 ? knowledgeService.relationPage(query) : knowledgeService.relationPagePublished(query);
         return Result.ok(page);
+    }
+
+    /** 关系图谱数据从 Neo4j 读取，始终只包含已发布关系。 */
+    @GetMapping({"/knowledge/graph", "/relation/graph"})
+    @ResponseBody
+    public Result<KnGraphData> graphView(@RequestParam(value = "relationType", required = false) String relationType,
+                                         @RequestParam(value = "nodeType", required = false) String nodeType,
+                                         @RequestParam(value = "nodeId", required = false) Long nodeId,
+                                         @RequestParam(value = "limit", defaultValue = "200") int limit) {
+        return Result.ok(knowledgeGraphService.graphView(relationType, nodeType, nodeId, limit));
     }
 
     @PostMapping({"/knowledge/relation/save", "/relation/save"})

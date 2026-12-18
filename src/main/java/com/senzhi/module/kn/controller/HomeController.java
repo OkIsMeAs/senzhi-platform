@@ -23,6 +23,7 @@ import com.senzhi.common.Result;
 import com.senzhi.common.SessionKeys;
 import com.senzhi.common.PageResult;
 import com.senzhi.module.kn.constant.KnConstants;
+import com.senzhi.module.kn.pojo.KnGraphData;
 import com.senzhi.module.kn.pojo.KnKnowledgeRelation;
 import com.senzhi.module.kn.pojo.KnSpecies;
 import com.senzhi.module.kn.pojo.KnTaxon;
@@ -30,6 +31,7 @@ import com.senzhi.module.kn.query.RelationQuery;
 import com.senzhi.module.kn.query.SpeciesQuery;
 import com.senzhi.module.kn.query.TaxonQuery;
 import com.senzhi.module.kn.service.HomeService;
+import com.senzhi.module.kn.service.KnowledgeGraphService;
 import com.senzhi.module.kn.service.KnowledgeService;
 import com.senzhi.module.kn.service.SpeciesService;
 import com.senzhi.module.kn.service.TaxonService;
@@ -54,6 +56,9 @@ public class HomeController {
 
     @Autowired
     private KnowledgeService knowledgeService;
+
+    @Autowired
+    private KnowledgeGraphService knowledgeGraphService;
 
     @Autowired
     private ApplicationContext mvcContext;
@@ -128,6 +133,16 @@ public class HomeController {
     @ResponseBody
     public Result<PageResult<KnKnowledgeRelation>> relations(@ModelAttribute RelationQuery query) {
         return Result.ok(knowledgeService.relationPagePublished(query));
+    }
+
+    /** 移动端图谱页：从 Neo4j 查询已发布知识关系，游客可访问。 */
+    @GetMapping("/knowledge/graph")
+    @ResponseBody
+    public Result<KnGraphData> graph(@RequestParam(value = "relationType", required = false) String relationType,
+                                     @RequestParam(value = "nodeType", required = false) String nodeType,
+                                     @RequestParam(value = "nodeId", required = false) Long nodeId,
+                                     @RequestParam(value = "limit", defaultValue = "100") int limit) {
+        return Result.ok(knowledgeGraphService.graphView(relationType, nodeType, nodeId, limit));
     }
 
     /**

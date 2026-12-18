@@ -22,6 +22,7 @@ import com.senzhi.module.kn.mapper.TaxonMapper;
 import com.senzhi.module.kn.pojo.BatchResult;
 import com.senzhi.module.kn.pojo.KnTaxon;
 import com.senzhi.module.kn.query.TaxonQuery;
+import com.senzhi.module.kn.service.KnowledgeGraphService;
 import com.senzhi.module.kn.service.TaxonService;
 
 /**
@@ -49,6 +50,9 @@ public class TaxonServiceImpl implements TaxonService {
 
     @Autowired
     private SpeciesMapper speciesMapper;
+
+    @Autowired
+    private KnowledgeGraphService knowledgeGraphService;
 
     @Override
     public List<KnTaxon> tree() {
@@ -246,6 +250,7 @@ public class TaxonServiceImpl implements TaxonService {
             taxon.setUpdateBy(operatorId);
             taxonMapper.updateTaxon(taxon);
         }
+        knowledgeGraphService.markDirty();
     }
 
     @Override
@@ -260,6 +265,7 @@ public class TaxonServiceImpl implements TaxonService {
         if (taxonMapper.remove(id, operatorId) == 0) {
             throw new BusinessException(KnErrorCode.TAXON_NOT_FOUND, "分类节点不存在或已删除");
         }
+        knowledgeGraphService.markDirty();
     }
 
     @Override
@@ -274,6 +280,7 @@ public class TaxonServiceImpl implements TaxonService {
         }
         detail(id);
         taxonMapper.updateStatus(id, status, operatorId);
+        knowledgeGraphService.markDirty();
     }
 
     /** 填充每个节点下（含所有下级）的物种数量，供分类目录与列表展示。 */

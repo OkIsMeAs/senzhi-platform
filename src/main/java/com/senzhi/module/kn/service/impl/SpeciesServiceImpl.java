@@ -20,6 +20,7 @@ import com.senzhi.module.kn.pojo.BatchResult;
 import com.senzhi.module.kn.pojo.KnSpecies;
 import com.senzhi.module.kn.pojo.KnTaxon;
 import com.senzhi.module.kn.query.SpeciesQuery;
+import com.senzhi.module.kn.service.KnowledgeGraphService;
 import com.senzhi.module.kn.service.SpeciesService;
 import com.senzhi.module.kn.service.TaxonService;
 
@@ -35,6 +36,9 @@ public class SpeciesServiceImpl implements SpeciesService {
 
     @Autowired
     private TaxonService taxonService;
+
+    @Autowired
+    private KnowledgeGraphService knowledgeGraphService;
 
     @Override
     public PageResult<KnSpecies> page(SpeciesQuery query) {
@@ -137,6 +141,7 @@ public class SpeciesServiceImpl implements SpeciesService {
                 throw new BusinessException(KnErrorCode.SPECIES_NOT_FOUND, "物种不存在");
             }
         }
+        knowledgeGraphService.markDirty();
     }
 
     @Override
@@ -144,6 +149,7 @@ public class SpeciesServiceImpl implements SpeciesService {
         if (speciesMapper.remove(id, operatorId) == 0) {
             throw new BusinessException(KnErrorCode.SPECIES_NOT_FOUND, "物种不存在或已删除");
         }
+        knowledgeGraphService.markDirty();
     }
 
     @Override
@@ -161,6 +167,7 @@ public class SpeciesServiceImpl implements SpeciesService {
         if (speciesMapper.updateStatus(id, auditStatus, operatorId) == 0) {
             throw new BusinessException(KnErrorCode.SPECIES_NOT_FOUND, "物种不存在或已删除");
         }
+        knowledgeGraphService.markDirty();
     }
 
     @Override

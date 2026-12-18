@@ -22,6 +22,8 @@ public final class KnErrorCode {
     public static final int SPECIES_NOT_PUBLISHED = 30007;
     /** 分类层级取值不合法 */
     public static final int TAXON_RANK_INVALID = 30008;
+    /** 图谱服务不可用 */
+    public static final int GRAPH_UNAVAILABLE = 30009;
 
     private KnErrorCode() {
     }

@@ -22,6 +22,7 @@ import com.senzhi.module.kn.pojo.KnKnowledgeEntity;
 import com.senzhi.module.kn.pojo.KnKnowledgeRelation;
 import com.senzhi.module.kn.query.EntityQuery;
 import com.senzhi.module.kn.query.RelationQuery;
+import com.senzhi.module.kn.service.KnowledgeGraphService;
 import com.senzhi.module.kn.service.KnowledgeService;
 
 /**
@@ -39,6 +40,9 @@ public class KnowledgeServiceImpl implements KnowledgeService {
 
     @Autowired
     private TaxonService taxonService;
+
+    @Autowired
+    private KnowledgeGraphService knowledgeGraphService;
 
     @Override
     public PageResult<KnKnowledgeEntity> entityPage(EntityQuery query) {
@@ -90,6 +94,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
                 throw new BusinessException(KnErrorCode.ENTITY_NOT_FOUND, "知识实体不存在");
             }
         }
+        knowledgeGraphService.markDirty();
     }
 
     @Override
@@ -102,6 +107,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         if (knowledgeMapper.removeEntity(id, operatorId) == 0) {
             throw new BusinessException(KnErrorCode.ENTITY_NOT_FOUND, "知识实体不存在");
         }
+        knowledgeGraphService.markDirty();
     }
 
     @Override
@@ -162,6 +168,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
                 throw new BusinessException(ErrorCode.PARAM_ERROR, "该知识关系已存在");
             }
         }
+        knowledgeGraphService.markDirty();
     }
 
     @Override
@@ -182,6 +189,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         if (knowledgeMapper.updateRelationAudit(id, auditStatus, operatorId) == 0) {
             throw new BusinessException(ErrorCode.STATUS_NOT_ALLOWED, "关系已审核或删除，请刷新");
         }
+        knowledgeGraphService.markDirty();
     }
 
     @Override
@@ -189,6 +197,7 @@ public class KnowledgeServiceImpl implements KnowledgeService {
         if (knowledgeMapper.removeRelation(id, operatorId) == 0) {
             throw new BusinessException(KnErrorCode.RELATION_NOT_FOUND, "知识关系不存在");
         }
+        knowledgeGraphService.markDirty();
     }
 
     @Override
